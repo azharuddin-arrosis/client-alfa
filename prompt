@@ -1,0 +1,18 @@
+saya ada sebuah project untuk membuat aplikasi resto yang mempunyai beberapa cabang
+dimana apps nya nanti menyangkut inventory dan system kasir / point of sale
+
+1. client ini punya beberapa cabang 
+2. saya butuh analisa terlebih untuk apps ini
+3. buatkan diagram flow dan detailkan dengan rbac nya se detail detail nya nanti bedakan misal nya 
+    -- login.md
+    -- rbac.md ( jelaskan semua sampain end to end process bisnis nya )
+    -- inventory.md 
+        -> role.md ( ini penjabaran terkait role yang ada di inventory)
+        -> stock opname dsb
+
+    ininya bagi tiap proses bisnis ya ( dan buat md terkait dashboard tiap role )
+
+4. coba kasih suggest saya terkait design.md
+5. suggest tech yang akan digunakan
+
+semua ini nantinya akan menghasilkan prd tiap diagram flow dan test case ya, simpan di docs dan buatkan agent dan skill nya khusus project ini ya, entah pm ahli tentang apps resto dsb ya kita diskusi dulu
