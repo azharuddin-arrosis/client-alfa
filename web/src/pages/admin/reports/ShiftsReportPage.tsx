@@ -4,7 +4,7 @@ import { DataTable } from '../../../components/DataTable'
 import { rupiah } from '../../../lib/format'
 import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { ReportQuery, ShiftRow } from '../../../lib/reports'
-import { ReportFilters, ReportTabs, useReportData } from './shared'
+import { ReportFilters, useReportData } from './shared'
 import './reports.css'
 import { ExportButton } from '../../../components/ExportButton'
 
@@ -126,8 +126,6 @@ export function ShiftsReportPage() {
           ]}
         />
       </div>
-
-      <ReportTabs />
       <ReportFilters value={query} onChange={setQuery} />
 
       {error && (

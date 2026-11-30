@@ -12,7 +12,6 @@ import type { BranchOption, StockTransfer } from '../../../../lib/purchase'
 import { ItemsEditor, TransferPill, dateLabel, emptyLine } from '../purchase/shared'
 import type { LineDraft } from '../purchase/shared'
 import '../purchase.css'
-import { PurchaseTabs } from '../../../../components/PurchaseTabs'
 import { Select } from '../../../../components/Select'
 
 type WarehouseWithBranch = Warehouse & { branch_id?: number }
@@ -255,8 +254,6 @@ export function TransferPage() {
           Buat transfer
         </button>
       </div>
-
-      <PurchaseTabs />
 
       {error && !creating && !action && (
         <p className="form-error" role="alert">

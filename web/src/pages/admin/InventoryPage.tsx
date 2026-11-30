@@ -11,7 +11,6 @@ import { qk } from '../../lib/queryClient'
 import { inventoryApi } from '../../lib/inventory'
 import type { InventoryCategory, InventoryItem, PageMeta } from '../../lib/inventory'
 import './inventory.css'
-import { InventoryTabs } from '../../components/InventoryTabs'
 
 const PER_PAGE = 10
 
@@ -172,8 +171,6 @@ export function InventoryPage() {
           </Link>
         </div>
       </div>
-
-      <InventoryTabs />
 
 
       {error && (

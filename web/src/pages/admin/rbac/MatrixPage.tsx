@@ -3,7 +3,6 @@ import { roleLabels } from '../../../lib/mock'
 import { rbac } from '../../../lib/rbac'
 import type { RbacMatrix } from '../../../lib/rbac'
 import type { Role } from '../../../lib/types'
-import { RbacTabs } from './RbacTabs'
 import './rbac.css'
 
 const roleLabel = (name: string) => roleLabels[name as Role] ?? name.replace(/_/g, ' ')
@@ -41,8 +40,6 @@ export function MatrixPage() {
           <p>Peta izin seluruh role. Hanya baca — ubah lewat halaman Role &amp; permission.</p>
         </div>
       </div>
-
-      <RbacTabs />
 
       {error && (
         <p className="form-error" role="alert">

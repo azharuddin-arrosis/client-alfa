@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { number, rupiah } from '../../../lib/format'
 import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { ReportQuery, SalesReport } from '../../../lib/reports'
-import { ColumnChart, ReportFilters, ReportTabs, shortDate, useReportData } from './shared'
+import { ColumnChart, ReportFilters, shortDate, useReportData } from './shared'
 import './reports.css'
 import { ExportButton } from '../../../components/ExportButton'
 
@@ -41,8 +41,6 @@ export function SalesReportPage() {
           ]}
         />
       </div>
-
-      <ReportTabs />
       <ReportFilters value={query} onChange={setQuery} />
 
       {error && (

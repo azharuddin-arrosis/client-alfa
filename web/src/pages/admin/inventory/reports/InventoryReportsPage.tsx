@@ -14,7 +14,6 @@ import type {
   VarianceReportRow,
 } from '../../../../lib/opname'
 import '../opname/opname.css'
-import { InventoryTabs } from '../../../../components/InventoryTabs'
 import { Select } from '../../../../components/Select'
 
 type Tab = 'valuation' | 'low' | 'mutations' | 'variance'
@@ -298,8 +297,6 @@ export function InventoryReportsPage() {
             <p>Anda tidak punya izin melihat laporan inventory (perlu <code>report.inventory</code>).</p>
           </div>
         </div>
-
-        <InventoryTabs />
       </>
     )
   }
@@ -360,8 +357,6 @@ export function InventoryReportsPage() {
           </Link>
         </div>
       </div>
-
-      <InventoryTabs />
 
       <div className="opn-tabs-bar">
         <div className="seg seg-light" role="group" aria-label="Jenis laporan">

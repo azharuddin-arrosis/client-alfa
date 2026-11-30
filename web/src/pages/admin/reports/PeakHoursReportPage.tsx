@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { number, rupiah } from '../../../lib/format'
 import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { PeakHour, ReportQuery } from '../../../lib/reports'
-import { ColumnChart, ReportFilters, ReportTabs, useReportData } from './shared'
+import { ColumnChart, ReportFilters, useReportData } from './shared'
 import './reports.css'
 import { ExportButton } from '../../../components/ExportButton'
 
@@ -46,8 +46,6 @@ export function PeakHoursReportPage() {
           ]}
         />
       </div>
-
-      <ReportTabs />
       <ReportFilters value={query} onChange={setQuery} />
 
       {error && (

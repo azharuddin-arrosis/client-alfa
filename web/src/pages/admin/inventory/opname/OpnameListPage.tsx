@@ -14,7 +14,6 @@ import type { Warehouse } from '../../../../lib/inventory'
 import { OPNAME_STATUS_LABEL, opnameApi } from '../../../../lib/opname'
 import type { OpnameRow, OpnameStatus, PageMeta } from '../../../../lib/opname'
 import './opname.css'
-import { InventoryTabs } from '../../../../components/InventoryTabs'
 import { Select } from '../../../../components/Select'
 
 const PER_PAGE = 20
@@ -196,8 +195,6 @@ export function OpnameListPage() {
           + Buat opname
         </button>
       </div>
-
-      <InventoryTabs />
 
 
       {error && !creating && (

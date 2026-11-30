@@ -3,7 +3,6 @@ import type { FormEvent } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { Drawer } from '../../components/Drawer'
-import { RbacTabs } from './rbac/RbacTabs'
 import { Toast } from '../../components/Toast'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
@@ -270,8 +269,6 @@ export function UsersPage() {
           {error}
         </p>
       )}
-
-        <RbacTabs />
 
       <DataTable
         actions={

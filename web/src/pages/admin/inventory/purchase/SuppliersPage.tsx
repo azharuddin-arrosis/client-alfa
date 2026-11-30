@@ -8,7 +8,6 @@ import { Toast } from '../../../../components/Toast'
 import { purchaseApi } from '../../../../lib/purchase'
 import type { BranchOption, Supplier, SupplierPayload } from '../../../../lib/purchase'
 import '../purchase.css'
-import { PurchaseTabs } from '../../../../components/PurchaseTabs'
 import { Select } from '../../../../components/Select'
 
 const emptyForm = (): SupplierPayload => ({
@@ -193,8 +192,6 @@ export function SuppliersPage() {
           Tambah supplier
         </button>
       </div>
-
-      <PurchaseTabs />
 
       {error && !creating && (
         <p className="form-error" role="alert">

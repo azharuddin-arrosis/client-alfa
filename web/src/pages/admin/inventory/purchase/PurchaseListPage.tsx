@@ -20,7 +20,6 @@ import type {
 import { ItemsEditor, PurchasePill, dateLabel, emptyLine, today } from './shared'
 import type { LineDraft } from './shared'
 import '../purchase.css'
-import { PurchaseTabs } from '../../../../components/PurchaseTabs'
 import { Select } from '../../../../components/Select'
 
 const PER_PAGE = 10
@@ -207,8 +206,6 @@ export function PurchaseListPage() {
           </button>
         </div>
       </div>
-
-      <PurchaseTabs />
 
 
       {error && !creating && (

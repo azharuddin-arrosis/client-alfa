@@ -8,7 +8,6 @@ import { rbac } from '../../../lib/rbac'
 import type { RbacPermissionGroup, RbacRole } from '../../../lib/rbac'
 import { roleLabels } from '../../../lib/mock'
 import type { Role } from '../../../lib/types'
-import { RbacTabs } from './RbacTabs'
 import './rbac.css'
 
 interface EditorState {
@@ -233,8 +232,6 @@ export function RolesPage() {
           Buat role custom
         </button>
       </div>
-
-      <RbacTabs />
 
 
       {error && (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useIsFetching } from '@tanstack/react-query'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
@@ -112,6 +112,7 @@ export function AdminLayout() {
   const location = useLocation()
 
   const [contentLoading, setContentLoading] = useState(false)
+  const navStartedAt = useRef(0)
   const renderedPath = useRef(location.pathname)
   const firstPaint = useRef(true)
   renderedPath.current = location.pathname
@@ -223,7 +224,18 @@ export function AdminLayout() {
         label: 'Tim & Performa',
         items: [
           { label: 'Pengguna', icon: 'users', to: '/admin/users', permission: 'user.manage' },
-          { label: 'Akses & Role', icon: 'users', to: '/admin/rbac/users', permission: 'user.manage' },
+          {
+            label: 'Akses & Role',
+            icon: 'users',
+            to: '/admin/users',
+            permission: 'user.manage',
+            children: [
+              { label: 'Pengguna', to: '/admin/users', end: true, permission: 'user.manage' },
+              { label: 'Role & permission', to: '/admin/rbac/roles', permission: 'user.manage' },
+              { label: 'Role pengguna', to: '/admin/rbac/users', permission: 'user.manage' },
+              { label: 'Matriks RBAC', to: '/admin/rbac/matrix', permission: 'user.manage' },
+            ],
+          },
           { label: 'Absensi', icon: 'check', to: '/admin/attendance', permission: 'attendance.manage' },
         ],
       },
@@ -231,7 +243,20 @@ export function AdminLayout() {
         key: 'laporan',
         label: 'Laporan',
         items: [
-          { label: 'Laporan & Performa', icon: 'report', to: '/admin/reports', permission: 'report.sales' },
+          {
+            label: 'Laporan & Performa',
+            icon: 'report',
+            to: '/admin/reports',
+            permission: 'report.sales',
+            children: [
+              { label: 'Penjualan', to: '/admin/reports', end: true, permission: 'report.sales' },
+              { label: 'Produk terlaris', to: '/admin/reports/products', permission: 'report.sales' },
+              { label: 'Jam sibuk', to: '/admin/reports/peak-hours', permission: 'report.sales' },
+              { label: 'Service level', to: '/admin/reports/service', permission: 'report.sales' },
+              { label: 'Shift & kas', to: '/admin/reports/shifts', permission: 'report.sales' },
+              { label: 'Multi-outlet', to: '/admin/reports/outlets', permission: 'report.sales' },
+            ],
+          },
           { label: 'Laporan Inventory', icon: 'inventory', to: '/admin/inventory/reports', permission: 'report.inventory' },
         ],
       },
@@ -262,20 +287,16 @@ export function AdminLayout() {
       firstPaint.current = false
       return
     }
+    navStartedAt.current = Date.now()
     setContentLoading(true)
-    const started = Date.now()
-
-    return () => {
-      const elapsed = Date.now() - started
-      window.setTimeout(() => setContentLoading(false), Math.max(0, 250 - elapsed))
-    }
   }, [location.pathname])
 
   useEffect(() => {
-    if (fetching > 0) return
-    const timer = window.setTimeout(() => setContentLoading(false), 120)
+    if (!contentLoading || fetching > 0) return
+    const elapsed = Date.now() - navStartedAt.current
+    const timer = window.setTimeout(() => setContentLoading(false), Math.max(0, 300 - elapsed))
     return () => window.clearTimeout(timer)
-  }, [fetching])
+  }, [contentLoading, fetching, location.pathname])
 
   // Watchdog: kalau SPA navigation macet (konten tidak berganti), fallback reload penuh.
   useEffect(() => {
@@ -382,8 +403,9 @@ export function AdminLayout() {
 
                 {open && (
                   <div className="nav-group-items">
-                    {group.items.map((item) =>
-                      item.to && item.external ? (
+                    {group.items.map((item) => (
+                      <Fragment key={item.label}>
+                      {item.to && item.external ? (
                         <a
                           key={item.label}
                           href={item.to}
@@ -415,11 +437,9 @@ export function AdminLayout() {
                           <span>{item.label}</span>
                           {item.soon && <em className="soon-pill">Soon</em>}
                         </span>
-                      ),
-                    )}
+                      )}
 
-                    {group.items.flatMap((item) =>
-                      (item.children ?? []).map((child) => (
+                      {(item.children ?? []).map((child) => (
                         <Link
                           key={`${item.label}-${child.to}`}
                           to={child.to}
@@ -436,8 +456,9 @@ export function AdminLayout() {
                           <span className="nav-subdot" />
                           <span>{child.label}</span>
                         </Link>
-                      )),
-                    )}
+                      ))}
+                      </Fragment>
+                    ))}
                   </div>
                 )}
               </div>

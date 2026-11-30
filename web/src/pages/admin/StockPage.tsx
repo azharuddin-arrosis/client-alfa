@@ -13,7 +13,6 @@ import { number } from '../../lib/format'
 import { inventoryApi, WASTE_REASONS } from '../../lib/inventory'
 import type { StockRow, Warehouse } from '../../lib/inventory'
 import './inventory.css'
-import { InventoryTabs } from '../../components/InventoryTabs'
 
 type ActionKind = 'adjust' | 'waste'
 
@@ -243,8 +242,6 @@ export function StockPage() {
           Riwayat mutasi
         </Link>
       </div>
-
-      <InventoryTabs />
 
 
       {selectedWarehouse && (

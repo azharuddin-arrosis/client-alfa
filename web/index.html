@@ -140,23 +140,6 @@
 
         var shownAt = Date.now()
 
-        // Tampilkan lagi saat user klik link navigasi internal (full reload).
-        document.addEventListener(
-          'click',
-          function (event) {
-            var link = event.target && event.target.closest ? event.target.closest('a[data-nav-link]') : null
-            if (!link || !link.href || link.target === '_blank') return
-            if (link.origin !== location.origin) return
-            splash.classList.remove('is-hidden')
-            shownAt = Date.now()
-          },
-          true,
-        )
-
-        document.getElementById('boot-reload').addEventListener('click', function () {
-          location.reload()
-        })
-
         window.__bootSplashSlow = function () {
           var main = document.getElementById('boot-copy-main')
           var sub = document.getElementById('boot-copy-sub')

@@ -8,7 +8,6 @@ import { roleLabels } from '../../../lib/mock'
 import { rbac } from '../../../lib/rbac'
 import type { RbacRole, RbacUser, RbacUserDetail } from '../../../lib/rbac'
 import type { Role } from '../../../lib/types'
-import { RbacTabs } from './RbacTabs'
 import './rbac.css'
 
 const roleLabel = (name: string) => roleLabels[name as Role] ?? name.replace(/_/g, ' ')
@@ -217,8 +216,6 @@ export function UsersRolesPage() {
           </p>
         </div>
       </div>
-
-      <RbacTabs />
 
 
       {error && (

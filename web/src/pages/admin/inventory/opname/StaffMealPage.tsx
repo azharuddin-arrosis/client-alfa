@@ -13,7 +13,6 @@ import type { InventoryItem } from '../../../../lib/inventory'
 import { staffMealApi } from '../../../../lib/opname'
 import type { PageMeta, StaffMealRow } from '../../../../lib/opname'
 import './opname.css'
-import { InventoryTabs } from '../../../../components/InventoryTabs'
 
 const PER_PAGE = 20
 
@@ -187,8 +186,6 @@ export function StaffMealPage() {
           Laporan inventory
         </Link>
       </div>
-
-      <InventoryTabs />
 
       {error && (
         <p className="form-error" role="alert">

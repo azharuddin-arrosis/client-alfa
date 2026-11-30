@@ -4,7 +4,7 @@ import { DataTable } from '../../../components/DataTable'
 import { number, rupiah } from '../../../lib/format'
 import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { ReportQuery, ServiceLevel, WaiterPerformance } from '../../../lib/reports'
-import { duration, ReportFilters, ReportTabs, useReportData } from './shared'
+import { duration, ReportFilters, useReportData } from './shared'
 import { ExportButton } from '../../../components/ExportButton'
 import './reports.css'
 
@@ -79,8 +79,6 @@ export function ServiceLevelReportPage() {
           ]}
         />
       </div>
-
-      <ReportTabs />
       <ReportFilters value={query} onChange={setQuery} />
 
       {error && (

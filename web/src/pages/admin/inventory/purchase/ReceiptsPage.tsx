@@ -15,7 +15,6 @@ import type { GoodsReceipt, PageMeta, Supplier } from '../../../../lib/purchase'
 import { ItemsEditor, dateLabel, emptyLine, today } from './shared'
 import type { LineDraft } from './shared'
 import '../purchase.css'
-import { PurchaseTabs } from '../../../../components/PurchaseTabs'
 import { Select } from '../../../../components/Select'
 
 const PER_PAGE = 10
@@ -190,8 +189,6 @@ export function ReceiptsPage() {
           </button>
         </div>
       </div>
-
-      <PurchaseTabs />
 
 
       {error && !creating && (
