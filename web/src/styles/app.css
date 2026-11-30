@@ -1843,3 +1843,11 @@ textarea.is-invalid {
 .dt-export-pop button:hover { background: #f5f7fa; }
 .dt-export-pop span { font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .dt-export-pop small { font-size: 11px; color: var(--muted); }
+
+/* Loader konten (SPA) — hanya area konten, sidebar & tab tetap */
+.content-loading {
+  position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  gap: 10px; background: rgba(247, 249, 251, 0.72); backdrop-filter: blur(2px);
+  font-size: 12.5px; color: var(--muted); border-radius: 12px;
+}
+.admin-content { position: relative; }

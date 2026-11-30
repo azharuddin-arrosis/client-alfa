@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useIsFetching } from '@tanstack/react-query'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
+import { Spinner } from '../../components/LoadingOverlay'
 import { Select } from '../../components/Select'
 import { OfflineBanner } from '../../components/OfflineBanner'
 import type { IconName } from '../../components/Icon'
@@ -106,6 +108,12 @@ export function AdminLayout() {
   const { user, logout, demo } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+
+  const [contentLoading, setContentLoading] = useState(false)
+  const renderedPath = useRef(location.pathname)
+  const firstPaint = useRef(true)
+  renderedPath.current = location.pathname
+  const fetching = useIsFetching()
 
   const [openGroups, setOpenGroups] = useState<string[]>(() => {
     try {
@@ -222,6 +230,44 @@ export function AdminLayout() {
     [canOpenFloor, canOpenKds, canOpenPos, can],
   )
 
+  useEffect(() => {
+    if (firstPaint.current) {
+      firstPaint.current = false
+      return
+    }
+    setContentLoading(true)
+    const started = Date.now()
+
+    return () => {
+      const elapsed = Date.now() - started
+      window.setTimeout(() => setContentLoading(false), Math.max(0, 250 - elapsed))
+    }
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (fetching > 0) return
+    const timer = window.setTimeout(() => setContentLoading(false), 120)
+    return () => window.clearTimeout(timer)
+  }, [fetching])
+
+  // Watchdog: kalau SPA navigation macet (konten tidak berganti), fallback reload penuh.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const anchor = (event.target as Element | null)?.closest?.('a[data-spa-nav]') as HTMLAnchorElement | null
+      if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || anchor.target === '_blank') return
+      const target = new URL(anchor.href)
+      if (target.origin !== window.location.origin) return
+      window.setTimeout(() => {
+        if (renderedPath.current !== target.pathname) {
+          window.location.assign(target.href)
+        }
+      }, 1400)
+    }
+
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [])
+
   // Buka otomatis grup yang memuat halaman aktif.
   useEffect(() => {
     const active = groups.find((group) =>
@@ -323,10 +369,10 @@ export function AdminLayout() {
                           <span>{item.label}</span>
                         </a>
                       ) : item.to ? (
-                        <a
+                        <Link
                           key={item.label}
-                          href={item.to}
-                          data-nav-link
+                          to={item.to}
+                          data-spa-nav
                           className={`nav-item${
                             (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to))
                               ? ' is-active'
@@ -335,7 +381,7 @@ export function AdminLayout() {
                         >
                           <Icon name={item.icon} />
                           <span>{item.label}</span>
-                        </a>
+                        </Link>
                       ) : (
                         <span key={item.label} className="nav-item is-disabled" aria-disabled="true">
                           <Icon name={item.icon} />
@@ -415,6 +461,12 @@ export function AdminLayout() {
         </header>
 
         <main className="admin-content">
+          {contentLoading && (
+            <div className="content-loading" role="status" aria-live="polite">
+              <Spinner size={22} />
+              <span>Memuat halaman…</span>
+            </div>
+          )}
           {blockedBy ? (
             <section className="card" style={{ padding: 28, textAlign: 'center' }}>
               <h2 style={{ marginBottom: 6 }}>Akses ditolak</h2>

@@ -117,19 +117,39 @@ export function DataTable<T>({
   const [filterOpen, setFilterOpen] = useState(false)
   const [columnsOpen, setColumnsOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
+  const [internalQuery, setInternalQuery] = useState('')
   const columnsRef = useRef<HTMLDivElement>(null)
   const exportRef = useRef<HTMLDivElement>(null)
 
   const activeFilters = countActiveFilters(fields, filters)
-  const hasToolbar =
-    Boolean(onQueryChange) || fields.length > 0 || Boolean(toolbarExtra) || Boolean(actions)
+  const canSearch = Boolean(onQueryChange) || !page
+  const hasToolbar = true
+
+  const serverSearch = Boolean(onQueryChange)
+  const activeQuery = serverSearch ? (query ?? '') : internalQuery
+
+  const rows = useMemo(() => {
+    if (serverSearch) return data
+    const term = activeQuery.trim().toLowerCase()
+    if (!term) return data
+
+    return data.filter((row) =>
+      Object.values(row as Record<string, unknown>).some((value) => {
+        if (value === null || value === undefined) return false
+        if (typeof value === 'string') return value.toLowerCase().includes(term)
+        if (typeof value === 'number') return String(value).includes(term)
+        if (typeof value === 'boolean') return String(value).includes(term)
+        return false
+      }),
+    )
+  }, [data, activeQuery, serverSearch])
 
   const size = pageSize ?? page?.perPage ?? 10
   const viewPage = page ?? {
     current: 1,
     last: 1,
-    total: data.length,
-    perPage: Math.max(1, data.length),
+    total: rows.length,
+    perPage: Math.max(1, rows.length),
   }
   const showPager = Boolean(page)
 
@@ -220,14 +240,14 @@ export function DataTable<T>({
       ? window.location.pathname.replace(/^\/+|\/+$/g, '').replace(/\//g, '-')
       : 'data')
 
-  const exportRows = () => downloadCsv(csvFilename(exportName || 'data'), exportColumns, data)
+  const exportRows = () => downloadCsv(csvFilename(exportName || 'data'), exportColumns, rows)
 
   const exportExcel = () =>
-    downloadExcel(csvFilename(exportName || 'data'), exportColumns, data)
+    downloadExcel(csvFilename(exportName || 'data'), exportColumns, rows)
 
   // ---- table ----
   const table = useReactTable({
-    data,
+    data: rows,
     columns,
     state: { sorting: sorting ?? [], columnVisibility: visibility },
     onColumnVisibilityChange: setVisibility,
@@ -334,20 +354,26 @@ export function DataTable<T>({
             </button>
           )}
 
-          {onQueryChange && (
+          {canSearch && (
             <div className="dt-search">
               <Icon name="search" size={16} />
               <input
-                value={query ?? ''}
-                onChange={(event) => onQueryChange(event.target.value)}
+                value={activeQuery}
+                onChange={(event) =>
+                  serverSearch
+                    ? onQueryChange?.(event.target.value)
+                    : setInternalQuery(event.target.value)
+                }
                 placeholder={placeholder}
                 aria-label={placeholder}
               />
-              {query && (
+              {activeQuery && (
                 <button
                   type="button"
                   className="dt-search-clear"
-                  onClick={() => onQueryChange('')}
+                  onClick={() =>
+                    serverSearch ? onQueryChange?.('') : setInternalQuery('')
+                  }
                   aria-label="Bersihkan pencarian"
                 >
                   ✕
@@ -414,7 +440,7 @@ export function DataTable<T>({
                   type="button"
                   className={`dt-tool-btn ${exportOpen ? 'is-active' : ''}`}
                   onClick={() => setExportOpen((value) => !value)}
-                  disabled={data.length === 0}
+                  disabled={rows.length === 0}
                   title="Export"
                   aria-label="Export"
                   aria-haspopup="true"

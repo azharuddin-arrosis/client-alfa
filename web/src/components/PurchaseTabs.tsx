@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useCan } from '../lib/useCan'
 
 const TABS: { to: string; label: string; end?: boolean; permission?: string }[] = [
@@ -19,10 +19,10 @@ export function PurchaseTabs() {
   return (
     <nav className="dt-tabs" aria-label="Navigasi purchasing">
       {tabs.map((tab) => (
-        <a
+        <Link
           key={tab.to}
-          href={tab.to}
-          data-nav-link
+          to={tab.to}
+          data-spa-nav
           className={`dt-tab ${
             (tab.end ? location.pathname === tab.to : location.pathname.startsWith(tab.to))
               ? 'is-active'
@@ -30,7 +30,7 @@ export function PurchaseTabs() {
           }`}
         >
           {tab.label}
-        </a>
+        </Link>
       ))}
     </nav>
   )

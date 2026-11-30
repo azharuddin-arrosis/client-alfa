@@ -41,6 +41,7 @@ export function WaitingListPage() {
   const [branches, setBranches] = useState<ApiBranch[]>([])
   const [branchId, setBranchId] = useState('')
   const [rows, setRows] = useState<WaitingEntry[]>([])
+  const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -137,6 +138,14 @@ export function WaitingListPage() {
     }
   }
 
+  const visibleRows = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    if (!term) return rows
+    return rows.filter(
+      (row) => row.name.toLowerCase().includes(term) || row.phone.toLowerCase().includes(term),
+    )
+  }, [rows, query])
+
   const columns = useMemo<ColumnDef<WaitingEntry, unknown>[]>(
     () => [
       {
@@ -229,14 +238,6 @@ export function WaitingListPage() {
           <h1>Waiting List</h1>
           <p>Antrean tamu per cabang. Kirim notifikasi WhatsApp saat meja siap.</p>
         </div>
-        <button
-          type="button"
-          className="btn-primary"
-          disabled={!branchId}
-          onClick={() => setForm(emptyForm)}
-        >
-          Tambah antrean
-        </button>
       </div>
 
       <div className="ax-filters">
@@ -260,10 +261,26 @@ export function WaitingListPage() {
       )}
 
         <DataTable
+          title="Daftar antrean"
+          subtitle="Tamu menunggu meja. Kirim notifikasi WhatsApp saat meja siap."
+          tableId="waiting-list"
           rowNumber
           columns={columns}
-          data={rows}
+          data={visibleRows}
           loading={loading}
+          query={query}
+          onQueryChange={setQuery}
+          placeholder="Cari nama atau nomor HP…"
+          actions={
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={!branchId}
+              onClick={() => setForm(emptyForm)}
+            >
+              Tambah antrean
+            </button>
+          }
           emptyText={branchId ? 'Antrean kosong. Taman sedang lengang.' : 'Pilih cabang dulu.'}
         />
 
