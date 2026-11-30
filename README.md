@@ -90,7 +90,13 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/menu` | Menu & harga: kartu (ribbon promo/terlaris, badge diskon, harga coret) atau tabel (TanStack), paging 12/halaman, toggle 86 |
 | `/admin/menu/new`, `/admin/menu/:id` | Detail menu: form + promo (searchable select) + upload multi-foto (pilih gambar utama) + pratinjau kartu POS |
 | `/admin/branches` | Daftar cabang dari API + tambah/ubah |
-| `/admin/orders` | Transaksi POS: filter periode/cabang/status/metode/tipe + detail item & pembayaran |
+| `/admin/orders` | Transaksi POS: filter periode/cabang/status/metode/tipe, detail, void (PIN) |
+| `/kds` | Kitchen Display System: antrean dapur/bar, timer, queued→cooking→ready |
+| `/admin/floor-plan` | Denah meja: status kosong/terisi/bill/dirty, occupy/release/clean |
+| `/admin/inventory` | Bahan baku: kategori, multi-UoM, yield, shelf life, HPP rata-rata |
+| `/admin/inventory/stock` | Stok per gudang + badge kritis, sesuaikan & waste |
+| `/admin/inventory/mutations` | Riwayat mutasi stok (append-only) |
+| `/admin/sync` | Diagnostik antrean offline (outbox) |
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
 | `/pos` | POS kasir: shift, katalog API, modal item + add-on, voucher & potongan langsung, pembayaran, struk, daftar transaksi shift, blind close |
 
@@ -116,7 +122,7 @@ Contoh implementasi: `pages/admin/MenuPage.tsx` (server-side) dan `pages/admin/U
 2. ✅ Auth + RBAC (users, branches, 9 role, PIN) + UI login/admin/POS
 3. ✅ Master data admin: menu + kategori + harga + foto, meja, cabang, pengguna (API nyata)
 4. ✅ POS transaksi: shift buka/tutup (float, petty cash, blind close), order, payment, struk — tersimpan di DB
-5. ⏳ Inventory inti (items, multi-UoM, BOM, stock ledger)
-6. ⏳ Offline sync (outbox, idempotensi)
+5. 🟡 Inventory: item + multi-UoM + gudang + stock ledger ✅ · BOM/opname/PO/transfer ⏳
+6. 🟡 Offline: outbox transaksi + service worker ✅ · sinkronisasi master & konflik ⏳
 7. ⏳ Dashboard & laporan
 8. ⏳ QA/UAT & deploy

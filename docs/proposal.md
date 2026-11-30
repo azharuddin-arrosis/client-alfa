@@ -97,7 +97,7 @@ flowchart TB
     A5 --> C3
 
     classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
-    class A2,B1,B2,B3,B4,B5,C1 f2;
+    class B1,B2,B3,B4,B5,C1 f2;
 ```
 
 ### 4.2 Alur Inventory (6 Proses) — Fase 2
@@ -113,9 +113,10 @@ flowchart LR
     C --> G["UoM + yield + expiry"]
     D --> G
     G --> H["Siap dipakai (FEFO)"]
-    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
-    class A,B,C,D,E,F,G,H f2;
 ```
+
+> Master data bahan (item, kategori, multi-UoM, yield, shelf life, HPP rata-rata) dan
+> stok per gudang sudah berjalan. Pemakaian FEFO per batch masuk Fase 2.
 
 #### (2) Resep (BOM) & Costing
 ```mermaid
@@ -249,7 +250,7 @@ flowchart TB
     class H,L,M f2;
 ```
 
-#### (6) Offline-First & Edge Cases — Fase 2
+#### (6) Offline-First & Edge Cases
 ```mermaid
 flowchart LR
     A["Internet mati"] --> B["POS tetap: order, struk lokal, tunai"]
@@ -259,7 +260,7 @@ flowchart LR
     G["Printer gagal"] --> H["Re-print / notifikasi"]
     I["paid / void"] --> J["Webhook: potong stok + jurnal"]
     classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
-    class A,B,C,D,E,F,G,H,I,J f2;
+    class E,F,G,H,I,J f2;
 ```
 
 ### 4.4 Multi-Cabang & Sinkronisasi Offline — Fase 2

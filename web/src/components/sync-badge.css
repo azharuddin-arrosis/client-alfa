@@ -1,0 +1,50 @@
+/* Badge status sinkronisasi — dipakai di mode operasional maupun manajemen. */
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-badge__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sync-badge__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(79, 157, 105, 0.16);
+}
+
+.sync-badge__dot.is-offline {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px rgba(232, 163, 61, 0.16);
+}
+
+.sync-badge__button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sync-badge__button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sync-badge__button {
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+}

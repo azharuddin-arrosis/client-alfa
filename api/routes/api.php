@@ -7,6 +7,11 @@ use App\Modules\Branch\Controllers\DiningTableController;
 use App\Modules\Menu\Controllers\MenuCategoryController;
 use App\Modules\Menu\Controllers\MenuImageController;
 use App\Modules\Menu\Controllers\MenuItemController;
+use App\Modules\Inventory\Controllers\InventoryCategoryController;
+use App\Modules\Inventory\Controllers\InventoryItemController;
+use App\Modules\Inventory\Controllers\StockController;
+use App\Modules\Inventory\Controllers\StockMutationController;
+use App\Modules\Inventory\Controllers\WarehouseController;
 use App\Modules\Pos\Controllers\CatalogController;
 use App\Modules\Pos\Controllers\OrderController;
 use App\Modules\Pos\Controllers\ShiftController;
@@ -85,4 +90,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('orders/{order}', [OrderController::class, 'show']);
     Route::post('orders/{order}/payments', [OrderController::class, 'pay']);
     Route::post('orders/{order}/void', [OrderController::class, 'void']);
+
+    // Inventory
+    Route::get('inventory/items', [InventoryItemController::class, 'index']);
+    Route::get('inventory/items/{item}', [InventoryItemController::class, 'show']);
+    Route::post('inventory/items', [InventoryItemController::class, 'store']);
+    Route::patch('inventory/items/{item}', [InventoryItemController::class, 'update']);
+
+    Route::get('inventory/categories', [InventoryCategoryController::class, 'index']);
+    Route::post('inventory/categories', [InventoryCategoryController::class, 'store']);
+    Route::patch('inventory/categories/{category}', [InventoryCategoryController::class, 'update']);
+
+    Route::get('inventory/warehouses', [WarehouseController::class, 'index']);
+    Route::post('inventory/warehouses', [WarehouseController::class, 'store']);
+
+    Route::get('inventory/stock', [StockController::class, 'index']);
+    Route::post('inventory/stock/adjust', [StockController::class, 'adjust']);
+    Route::post('inventory/stock/waste', [StockController::class, 'waste']);
+
+    Route::get('inventory/mutations', [StockMutationController::class, 'index']);
 });

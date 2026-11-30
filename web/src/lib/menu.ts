@@ -185,3 +185,39 @@ export interface AdminOrder {
   items: { id: number; name: string; qty: number; unit_price: number; line_total: number; note: string | null }[]
   payments: { id: number; method: string; amount: number; change_amount: number }[]
 }
+
+
+export interface KitchenItem {
+  id: number
+  name: string
+  qty: number
+  note: string | null
+  station: 'kitchen' | 'bar'
+  kitchen_status: 'queued' | 'cooking' | 'ready' | 'served'
+  next_status: 'cooking' | 'ready' | 'served' | null
+  timer_seconds: number
+}
+
+export interface KitchenOrder {
+  order_id: number
+  code: string
+  type: string
+  status: string
+  guest_count: number
+  table: { id: number; code: string; area: string | null } | null
+  ordered_at: string
+  aging_seconds: number
+  items: KitchenItem[]
+}
+
+export interface FloorTable {
+  id: number
+  branch_id: number
+  code: string
+  area: string | null
+  capacity: number
+  status: 'available' | 'occupied' | 'bill_printed' | 'dirty'
+  pax: number | null
+  occupied_at: string | null
+  current_order_code: string | null
+}

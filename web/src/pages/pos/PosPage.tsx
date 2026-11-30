@@ -2,9 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
+import { SyncBadge } from '../../components/SyncBadge'
 import { Spinner } from '../../components/LoadingOverlay'
 import { useAuth } from '../../lib/authContext'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
+import { enqueue } from '../../lib/offline/outbox'
+import { createSyncEngine } from '../../lib/offline/sync'
+import { useConnectionStatus } from '../../hooks/useConnectionStatus'
 import { clock, rupiah } from '../../lib/format'
 import type {
   AdminOrder,
@@ -80,6 +84,12 @@ export function PosPage() {
   const [manualReason, setManualReason] = useState('')
   const [approvalPin, setApprovalPin] = useState('')
   const [receipt, setReceipt] = useState<PosOrder | null>(null)
+  const [offlineReceipt, setOfflineReceipt] = useState<null | {
+    code: string
+    total: number
+    method: string
+    change: number
+  }>(null)
 
   const [shiftOpen, setShiftOpen] = useState(false)
   const [floatCash, setFloatCash] = useState('500000')
@@ -93,6 +103,8 @@ export function PosPage() {
   const [txOpen, setTxOpen] = useState(false)
   const [txOrders, setTxOrders] = useState<AdminOrder[]>([])
   const [txLoading, setTxLoading] = useState(false)
+  const connection = useConnectionStatus()
+  const [syncTrigger, setSyncTrigger] = useState<null | (() => void)>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -125,6 +137,27 @@ export function PosPage() {
   useEffect(() => {
     void loadData()
   }, [loadData])
+
+  // Outbox: transaksi yang dibuat saat offline dikirim ulang otomatis.
+  useEffect(() => {
+    const engine = createSyncEngine({
+      send: async (entry) => {
+        if (entry.type !== 'order') return
+        const body = entry.payload as {
+          order: Record<string, unknown>
+          payment: Record<string, unknown>
+        }
+
+        const created = (await api.pos.createOrder(body.order)) as { data: PosOrder }
+        await api.pos.payOrder(created.data.id, body.payment)
+      },
+    })
+
+    engine.start()
+    setSyncTrigger(() => () => void engine.trigger())
+
+    return () => engine.stop()
+  }, [])
 
   const flatItems = useMemo(() => catalog.flatMap((group) => group.items), [catalog])
 
@@ -283,10 +316,67 @@ export function PosPage() {
     }
   }
 
+  const buildOrderPayload = () => {
+    const tableId = tables.find((table) => table.code === tableCode)?.id ?? null
+    const scheduled = orderType === 'delivery' ? `${deliveryDate}T${deliveryTime}:00` : null
+
+    return {
+      branch_id: branchId,
+      shift_id: shift?.id ?? null,
+      type: orderType,
+      table_id: orderType === 'dine_in' ? tableId : null,
+      guest_count: pax,
+      address: orderType === 'delivery' ? address : null,
+      plate_number: orderType === 'drive_thru' ? plate : null,
+      scheduled_at: scheduled,
+      voucher_code: voucher?.code ?? null,
+      manual_discount: manualValue,
+      manual_discount_reason: manualValue > 0 ? manualReason || 'Potongan langsung kasir' : null,
+      approval_pin: manualValue > 0 ? approvalPin : null,
+      items: lines.map((line) => ({
+        menu_item_id: line.menuId,
+        qty: line.qty,
+        note: line.note || null,
+      })),
+    }
+  }
+
+  const queueOffline = async () => {
+    await enqueue('order', {
+      order: buildOrderPayload(),
+      payment: {
+        method,
+        amount: total,
+        tendered: method === 'tunai' ? cashValue : null,
+      },
+    })
+
+    setOfflineReceipt({
+      code: 'OFFLINE-' + new Date().toISOString().slice(11, 19).replace(/:/g, ''),
+      total,
+      method: METHODS.find((item) => item.id === method)?.label ?? 'Tunai',
+      change: method === 'tunai' ? change : 0,
+    })
+    setCheckoutOpen(false)
+    setLines([])
+    setCash('')
+    setVoucher(null)
+    setVoucherInput('')
+    setManualDiscount('')
+    setManualReason('')
+    setApprovalPin('')
+  }
+
   const pay = async () => {
     if (!shift) return
     setBusy(true)
     setError(null)
+
+    if (!navigator.onLine) {
+      await queueOffline()
+      setBusy(false)
+      return
+    }
 
     try {
       const tableId = tables.find((table) => table.code === tableCode)?.id ?? null
@@ -332,6 +422,12 @@ export function PosPage() {
       setPlate('')
       void loadData()
     } catch (cause) {
+      // Jaringan putus di tengah transaksi → simpan ke outbox, jangan buang pesanan.
+      if (cause instanceof ApiError && cause.status === 0) {
+        await queueOffline()
+        return
+      }
+
       setError(cause instanceof Error ? cause.message : 'Pembayaran gagal diproses.')
     } finally {
       setBusy(false)
@@ -415,6 +511,14 @@ export function PosPage() {
         </span>
         {demo && <span className="pill warn">Mode demo</span>}
         <span className="grow" />
+        <SyncBadge
+          online={connection.online}
+          pending={connection.pending}
+          onTrigger={() => {
+            syncTrigger?.()
+            connection.refresh()
+          }}
+        />
         <span className="status-item">{clock()}</span>
         <span className="status-sep" />
         <button
@@ -1136,6 +1240,31 @@ export function PosPage() {
                   onClick={() => window.print()}
                 >
                   Cetak struk
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {offlineReceipt && (
+        <div className="pos-overlay">
+          <div className="pay-panel">
+            <div className="receipt">
+              <span className="receipt-mark" style={{ background: '#fdf3e2', borderColor: '#f2dfba', color: '#7a5312' }}>
+                <Icon name="alert" size={24} />
+              </span>
+              <h2>Transaksi tersimpan offline</h2>
+              <p>{offlineReceipt.code} · {offlineReceipt.method}</p>
+              <p className="receipt-total">{rupiah(offlineReceipt.total)}</p>
+              {offlineReceipt.change > 0 && <p>Kembalian {rupiah(offlineReceipt.change)}</p>}
+              <p style={{ fontSize: 11.5 }}>
+                Belum terkirim ke server. Antrean akan dikirim otomatis saat koneksi kembali
+                (tidak dobel, memakai <code>client_uuid</code>).
+              </p>
+              <div className="receipt-actions">
+                <button type="button" className="btn-pay" onClick={() => setOfflineReceipt(null)}>
+                  Tutup
                 </button>
               </div>
             </div>

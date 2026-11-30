@@ -214,6 +214,30 @@ export const api = {
       authorized(`/orders/${orderId}/void`, json({ reason, approval_pin: approvalPin })),
   },
 
+  kitchen: {
+    queue: (branchId?: number) =>
+      authorized<{ data: unknown[]; meta: unknown }>(
+        `/kitchen/queue${branchId ? `?branch_id=${branchId}` : ''}`,
+      ),
+    advance: (itemId: number, status: 'queued' | 'cooking' | 'ready' | 'served') =>
+      authorized(`/kitchen/items/${itemId}`, patch({ status })),
+  },
+
+  floorPlan: {
+    list: (branchId?: number) =>
+      authorized<{ data: unknown[]; meta: unknown }>(
+        `/floor-plan${branchId ? `?branch_id=${branchId}` : ''}`,
+      ),
+    occupy: (tableId: number, pax: number) =>
+      authorized(`/floor-plan/tables/${tableId}/occupy`, json({ pax })),
+    release: (tableId: number) =>
+      authorized(`/floor-plan/tables/${tableId}/release`, json({})),
+    clean: (tableId: number) =>
+      authorized(`/floor-plan/tables/${tableId}/clean`, json({})),
+    update: (tableId: number, body: unknown) =>
+      authorized(`/floor-plan/tables/${tableId}`, patch(body)),
+  },
+
   users: {
     list: () => authorized<{ data: unknown[] }>('/users'),
     create: (body: unknown) => authorized('/users', json(body)),

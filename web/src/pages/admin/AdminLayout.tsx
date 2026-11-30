@@ -3,7 +3,7 @@ import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
 import { useAuth } from '../../lib/authContext'
 import { branches, roleLabels } from '../../lib/mock'
-import { POS_ROLES } from '../../lib/roles'
+import { FLOOR_ROLES, KDS_ROLES, POS_ROLES } from '../../lib/roles'
 
 interface NavItem {
   label: string
@@ -19,6 +19,11 @@ const pageTitles: Record<string, string> = {
   '/admin/menu': 'Menu & harga',
   '/admin/branches': 'Cabang',
   '/admin/orders': 'Transaksi',
+  '/admin/floor-plan': 'Denah meja',
+  '/admin/inventory': 'Inventory',
+  '/admin/inventory/stock': 'Stok gudang',
+  '/admin/inventory/mutations': 'Mutasi stok',
+  '/admin/sync': 'Sinkronisasi',
 }
 
 export function AdminLayout() {
@@ -29,10 +34,16 @@ export function AdminLayout() {
   if (!user) return null
 
   const canOpenPos = user.roles.some((role) => POS_ROLES.includes(role))
+  const canOpenKds = user.roles.some((role) => KDS_ROLES.includes(role))
+  const canOpenFloor = user.roles.some((role) => FLOOR_ROLES.includes(role))
   const roleName = roleLabels[user.roles[0]] ?? 'Pengguna'
   const pageTitle =
     pageTitles[location.pathname] ??
-    (location.pathname.startsWith('/admin/menu/') ? 'Menu & harga' : 'Dashboard')
+    (location.pathname.startsWith('/admin/menu/')
+      ? 'Menu & harga'
+      : location.pathname.startsWith('/admin/inventory/')
+        ? 'Inventory'
+        : 'Dashboard')
   const initials = user.name
     .split(' ')
     .map((part) => part[0])
@@ -46,6 +57,8 @@ export function AdminLayout() {
         { label: 'Dashboard', icon: 'dashboard', to: '/admin', end: true },
         { label: 'POS', icon: 'pos', to: canOpenPos ? '/pos' : undefined, soon: !canOpenPos },
         { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
+        { label: 'KDS', icon: 'pos', to: '/kds', soon: !canOpenKds },
+        { label: 'Denah meja', icon: 'branch', to: '/admin/floor-plan', soon: !canOpenFloor },
       ],
     },
     {
@@ -54,13 +67,16 @@ export function AdminLayout() {
         { label: 'Cabang', icon: 'branch', to: '/admin/branches' },
         { label: 'Pengguna', icon: 'users', to: '/admin/users' },
         { label: 'Menu', icon: 'menu', to: '/admin/menu' },
-        { label: 'Inventory', icon: 'inventory', soon: true },
+        { label: 'Inventory', icon: 'inventory', to: '/admin/inventory' },
+        { label: 'Stok', icon: 'inventory', to: '/admin/inventory/stock' },
+        { label: 'Mutasi', icon: 'report', to: '/admin/inventory/mutations' },
       ],
     },
     {
       label: 'Analisis',
       items: [
         { label: 'Laporan', icon: 'report', soon: true },
+        { label: 'Sinkronisasi', icon: 'settings', to: '/admin/sync' },
         { label: 'Pengaturan', icon: 'settings', soon: true },
       ],
     },

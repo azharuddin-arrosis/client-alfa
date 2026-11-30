@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './lib/auth'
 import { useAuth } from './lib/authContext'
-import { ADMIN_ROLES, POS_ROLES, homeFor } from './lib/roles'
+import { ADMIN_ROLES, FLOOR_ROLES, KDS_ROLES, POS_ROLES, homeFor } from './lib/roles'
 import type { Role } from './lib/types'
 import { LoginPage } from './pages/LoginPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
@@ -9,7 +9,14 @@ import { BranchesPage } from './pages/admin/BranchesPage'
 import { DashboardPage } from './pages/admin/DashboardPage'
 import { MenuFormPage } from './pages/admin/MenuFormPage'
 import { MenuPage } from './pages/admin/MenuPage'
+import { InventoryItemFormPage } from './pages/admin/InventoryItemFormPage'
+import { InventoryPage } from './pages/admin/InventoryPage'
 import { OrdersPage } from './pages/admin/OrdersPage'
+import { StockMutationsPage } from './pages/admin/StockMutationsPage'
+import { StockPage } from './pages/admin/StockPage'
+import { SyncPage } from './pages/admin/SyncPage'
+import { FloorPlanPage } from './pages/pos/FloorPlanPage'
+import { KdsPage } from './pages/pos/KdsPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { PosPage } from './pages/pos/PosPage'
 import './styles/app.css'
@@ -82,11 +89,25 @@ export default function App() {
               <Route path="menu/:id" element={<MenuFormPage />} />
               <Route path="branches" element={<BranchesPage />} />
               <Route path="orders" element={<OrdersPage />} />
+              <Route path="inventory" element={<InventoryPage />} />
+              <Route path="inventory/new" element={<InventoryItemFormPage />} />
+              <Route path="inventory/stock" element={<StockPage />} />
+              <Route path="inventory/mutations" element={<StockMutationsPage />} />
+              <Route path="inventory/:id" element={<InventoryItemFormPage />} />
+              <Route path="sync" element={<SyncPage />} />
             </Route>
           </Route>
 
           <Route element={<RequireAuth roles={POS_ROLES} />}>
             <Route path="/pos" element={<PosPage />} />
+          </Route>
+
+          <Route element={<RequireAuth roles={KDS_ROLES} />}>
+            <Route path="/kds" element={<KdsPage />} />
+          </Route>
+
+          <Route element={<RequireAuth roles={FLOOR_ROLES} />}>
+            <Route path="/admin/floor-plan" element={<FloorPlanPage />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

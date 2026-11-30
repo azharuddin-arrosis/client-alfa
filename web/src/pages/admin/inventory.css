@@ -1,0 +1,309 @@
+/* Modul Inventory — hanya tambahan; warna & radius mengikuti variabel global. */
+
+.inv-mono {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.inv-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.inv-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inv-cell small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.inv-muted {
+  color: var(--muted);
+}
+
+.inv-nowrap {
+  white-space: nowrap;
+}
+
+/* Badge stok kritis */
+.inv-low {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8c2f29;
+  background: #fdecea;
+  border: 1px solid #f6c9c5;
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.inv-stock-qty {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-stock-qty strong {
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
+.inv-stock-qty small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.inv-stock-qty.is-low strong {
+  color: var(--danger);
+}
+
+/* Qty mutasi: hijau naik, merah turun */
+.inv-delta {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.inv-delta.is-pos {
+  color: #2f6b45;
+}
+
+.inv-delta.is-neg {
+  color: var(--danger);
+}
+
+.inv-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.inv-btn-sm {
+  padding: 6px 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.inv-btn-waste {
+  color: #8c2f29;
+  border-color: #f6c9c5;
+}
+
+.inv-btn-waste:hover {
+  background: #fdecea;
+}
+
+/* Field kustom (select & textarea belum ditata global di .field) */
+.inv-field {
+  margin-bottom: 16px;
+}
+
+.inv-field > label {
+  display: block;
+  font-weight: 600;
+  font-size: 12.5px;
+  margin-bottom: 7px;
+}
+
+.inv-field input,
+.inv-field select,
+.inv-field textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfd;
+  font: inherit;
+  color: var(--ink);
+}
+
+.inv-field textarea {
+  resize: vertical;
+  min-height: 74px;
+}
+
+.inv-field input:focus,
+.inv-field select:focus,
+.inv-field textarea:focus {
+  border-color: var(--gold);
+  background: #fff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(200, 162, 75, 0.16);
+}
+
+.inv-hint {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* Editor UoM bertingkat */
+.inv-uom {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.inv-uom-head,
+.inv-uom-row {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr 0.7fr 40px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+}
+
+.inv-uom-head {
+  background: #f7f8fa;
+  border-bottom: 1px solid var(--line);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.inv-uom-row {
+  border-bottom: 1px solid #f1f3f6;
+}
+
+.inv-uom-row:last-child {
+  border-bottom: 0;
+}
+
+.inv-uom-row input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcfd;
+  font: inherit;
+  font-size: 13px;
+}
+
+.inv-uom-row input:focus {
+  border-color: var(--gold);
+  outline: none;
+  background: #fff;
+}
+
+.inv-uom-base {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.inv-uom-base input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--gold);
+}
+
+.inv-uom-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.inv-form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* Toolbar gudang */
+.inv-warehouse {
+  width: 260px;
+  flex: 0 0 auto;
+}
+
+.inv-toolbar-note {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Ringkasan konfirmasi aksi stok */
+.inv-summary {
+  display: grid;
+  gap: 10px;
+}
+
+.inv-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.inv-summary-row span {
+  color: var(--muted);
+}
+
+.inv-summary-row strong {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-reason-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.inv-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 12.5px;
+  cursor: pointer;
+  background: #fbfcfd;
+}
+
+.inv-reason input {
+  accent-color: var(--gold);
+}
+
+.inv-reason.is-active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .inv-uom-head {
+    display: none;
+  }
+
+  .inv-uom-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .inv-reason-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inv-warehouse {
+    width: 100%;
+  }
+}
