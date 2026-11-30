@@ -102,6 +102,15 @@ function fieldsOf(form: HTMLFormElement): Element[] {
 }
 
 export function installFormValidation(): void {
+  // Matikan bubble bawaan browser; kita tampilkan pesan sendiri di bawah field.
+  document.addEventListener(
+    'invalid',
+    (event) => {
+      event.preventDefault()
+    },
+    true,
+  )
+
   // Tampilkan error saat field ditinggalkan (blur), bukan saat baru mengetik.
   document.addEventListener(
     'blur',
@@ -146,7 +155,6 @@ export function installFormValidation(): void {
       if (invalid.length > 0) {
         event.preventDefault()
         event.stopImmediatePropagation()
-        form.reportValidity?.call(form)
         ;(invalid[0] as HTMLElement).focus()
       }
     },
