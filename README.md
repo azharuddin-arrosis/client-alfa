@@ -79,6 +79,9 @@ pnpm dev                  # http://localhost:5173
 
 PIN manager untuk aksi sensitif (void, potongan langsung): **owner `0000`**, **branch manager `9999`**.
 
+POS memakai **perangkat + PIN**, bukan email/password: kode aktivasi demo `AKTIF-CBG01`,
+kasir `KSR-001` / PIN `1234`. Detail: [`api/docs/pos-device.md`](api/docs/pos-device.md).
+
 Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/master-data.md`](api/docs/master-data.md) · [`api/docs/pos-transaction.md`](api/docs/pos-transaction.md).
 
 ## Halaman web
@@ -99,7 +102,8 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/inventory/mutations` | Riwayat mutasi stok (append-only) |
 | `/admin/sync` | Diagnostik antrean offline (outbox) |
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
-| `/pos` | POS kasir: shift, katalog API, modal item + add-on, voucher & potongan langsung, pembayaran, struk, daftar transaksi shift, blind close |
+| `/pos/open` | Gate POS: aktivasi perangkat → pilih kasir (NIP) → PIN → modal awal shift |
+| `/pos` | POS kasir: shift, katalog API, modal item + add-on, voucher & potongan langsung, pembayaran, struk, daftar transaksi shift, blind close, serah terima |
 
 ## Struktur menu admin
 

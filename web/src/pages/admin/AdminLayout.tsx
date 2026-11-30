@@ -70,7 +70,7 @@ export function AdminLayout() {
         label: 'Operasional Harian',
         items: [
           { label: 'Dashboard', icon: 'dashboard', to: '/admin', end: true },
-          { label: 'POS (Kasir)', icon: 'pos', to: canOpenPos ? '/pos' : undefined, soon: !canOpenPos, external: true },
+          { label: 'POS (Kasir)', icon: 'pos', to: '/pos/open', external: true },
           { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
           { label: 'KDS Dapur & Bar', icon: 'pos', to: canOpenKds ? '/kds' : undefined, soon: !canOpenKds, external: true },
           { label: 'Siap Diantar', icon: 'receipt', to: canOpenPos ? '/service' : undefined, soon: !canOpenPos, external: true },

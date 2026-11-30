@@ -28,6 +28,7 @@ class User extends Authenticatable
         'email',
         'password',
         'branch_id',
+        'employee_code',
         'is_active',
     ];
 
@@ -55,6 +56,13 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    public function branches(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(\App\Modules\Branch\Models\Branch::class, 'user_branches')
+            ->withPivot('is_default')
+            ->withTimestamps();
     }
 
     public function branch(): BelongsTo

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Shift extends Model
 {
     protected $fillable = [
-        'branch_id', 'user_id', 'status', 'opening_float', 'opened_at', 'closed_at',
+        'branch_id', 'device_id', 'handover_from_shift_id', 'user_id', 'status', 'opening_float', 'opened_at', 'closed_at',
         'counted_cash', 'expected_cash', 'difference', 'notes',
     ];
 

@@ -14,6 +14,8 @@ use App\Modules\Inventory\Controllers\StockMutationController;
 use App\Modules\Inventory\Controllers\WarehouseController;
 use App\Modules\Pos\Controllers\CatalogController;
 use App\Modules\Pos\Controllers\OrderController;
+use App\Modules\Pos\Controllers\PosDeviceController;
+use App\Modules\Pos\Controllers\PosShiftController;
 use App\Modules\Pos\Controllers\ServiceController;
 use App\Modules\Pos\Controllers\ShiftController;
 use App\Modules\Pos\Controllers\VoucherController;
@@ -45,6 +47,17 @@ Route::prefix('auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
         Route::post('pin/verify', [AuthController::class, 'verifyPin'])->middleware('throttle:10,1');
+    });
+});
+
+// POS perangkat: aktivasi & buka shift memakai token perangkat (tanpa login email).
+Route::prefix('pos')->group(function () {
+    Route::post('devices/activate', [PosDeviceController::class, 'activate']);
+
+    Route::middleware(\App\Http\Middleware\EnsurePosDevice::class)->group(function () {
+        Route::get('shift-users', [PosDeviceController::class, 'shiftUsers']);
+        Route::post('shifts/open', [PosShiftController::class, 'open']);
+        Route::post('shifts/{shift}/handover', [PosShiftController::class, 'handover']);
     });
 });
 

@@ -1888,8 +1888,18 @@ export function PosPage() {
                 {rupiah(closeReport.counted_cash ?? 0)}
               </p>
               <div className="receipt-actions">
-                <button type="button" className="btn-pay" onClick={() => setCloseReport(null)}>
+                <button type="button" className="btn-ghost" onClick={() => setCloseReport(null)}>
                   Selesai
+                </button>
+                <button
+                  type="button"
+                  className="btn-pay"
+                  onClick={async () => {
+                    await logout()
+                    navigate('/pos/open', { replace: true })
+                  }}
+                >
+                  Serah terima shift
                 </button>
               </div>
             </div>

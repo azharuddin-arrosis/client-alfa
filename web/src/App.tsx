@@ -19,6 +19,7 @@ import { FloorPlanPage } from './pages/pos/FloorPlanPage'
 import { KdsPage } from './pages/pos/KdsPage'
 import { ServicePage } from './pages/pos/ServicePage'
 import { UsersPage } from './pages/admin/UsersPage'
+import { PosOpenPage } from './pages/pos/PosOpenPage'
 import { PosPage } from './pages/pos/PosPage'
 import './styles/app.css'
 
@@ -80,6 +81,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/pos/open" element={<PosOpenPage />} />
 
           <Route element={<RequireAuth roles={ADMIN_ROLES} />}>
             <Route path="/admin" element={<AdminLayout />}>

@@ -1320,3 +1320,58 @@ th.dt-row-number { padding: 11px 10px; text-align: center; }
 }
 .kds-summary-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
 .kds-head { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: 6px; }
+
+/* ============================================================
+   POS gate: aktivasi perangkat & pilih kasir (PIN pad)
+   ============================================================ */
+.pos-gate {
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 28px;
+  background:
+    radial-gradient(900px 500px at 20% 0%, #2a3038 0%, transparent 60%),
+    linear-gradient(160deg, #171b21 0%, #12151a 100%);
+}
+.pos-gate-loading { color: #b9c2cd; display: flex; gap: 10px; align-items: center; }
+.pos-gate-card {
+  width: min(430px, 100%); background: #fff; border-radius: 18px; padding: 26px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4); display: grid; gap: 12px;
+}
+.pos-gate-card.is-wide { width: min(560px, 100%); }
+.pos-gate-card h1 { font-family: var(--font-display); font-size: 22px; letter-spacing: -0.02em; }
+.pos-gate-card h2 { font-family: var(--font-display); font-size: 18px; }
+.pos-gate-card p { color: var(--muted); font-size: 12.8px; }
+.pos-gate-card input {
+  width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+  font: inherit; background: #fbfcfd; letter-spacing: 0.04em;
+}
+.pos-gate-card input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200, 162, 75, 0.16); }
+.pos-gate-label { font-size: 12px; font-weight: 600; color: var(--ink); }
+.pos-gate-hint { font-size: 11.5px; color: var(--muted); }
+.pos-gate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.pos-gate-head > div { display: flex; align-items: center; gap: 10px; }
+.pos-gate-head strong { display: block; font-size: 13.5px; }
+.pos-gate-head small { color: var(--muted); font-size: 11.5px; }
+.pos-gate-users { display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
+.pos-gate-user {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: #fbfcfd;
+}
+.pos-gate-user:hover { border-color: var(--gold); background: var(--gold-soft); }
+.pos-gate-user span:nth-child(2) { flex: 1; display: grid; gap: 1px; }
+.pos-gate-user strong { font-size: 13px; }
+.pos-gate-user small { color: var(--muted); font-size: 11px; }
+
+.pin-display { display: flex; gap: 10px; justify-content: center; margin: 6px 0 2px; }
+.pin-display span {
+  width: 38px; height: 44px; border-radius: 10px; border: 1px solid var(--line);
+  background: #fbfcfd; display: block;
+}
+.pin-display span.is-filled { background: var(--gold-soft); border-color: var(--gold); }
+.pin-display span.is-filled::after { content: '•'; display: grid; place-items: center; height: 100%; color: var(--gold-ink); font-size: 22px; }
+
+.pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pin-pad button {
+  height: 52px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
+  font-family: var(--font-display); font-size: 19px; color: var(--ink);
+}
+.pin-pad button:hover { border-color: var(--gold); background: var(--gold-soft); }
+.pin-pad button.is-util { background: #f2f4f7; font-size: 15px; color: var(--muted); }
