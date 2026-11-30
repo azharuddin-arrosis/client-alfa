@@ -67,9 +67,15 @@ export function SearchSelect({
 
   return (
     <div className="combobox">
-      <label className="combobox-label" {...getLabelProps()}>
-        {label}
-      </label>
+      {label ? (
+        <label className="combobox-label" {...getLabelProps()}>
+          {label}
+        </label>
+      ) : (
+        <span className="sr-only" {...getLabelProps()}>
+          Pilih opsi
+        </span>
+      )}
 
       <div className="combobox-control">
         <input

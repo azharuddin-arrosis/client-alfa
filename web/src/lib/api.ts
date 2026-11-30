@@ -24,7 +24,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
       signal: controller.signal,
       headers: {
         Accept: 'application/json',
-        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(typeof init.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...init.headers,
       },
@@ -112,6 +112,18 @@ export const api = {
     setAvailability: (id: number, isAvailable: boolean) =>
       authorized(`/menu/items/${id}/availability`, patch({ is_available: isAvailable })),
     remove: (id: number) => authorized<void>(`/menu/items/${id}`, { method: 'DELETE' }),
+  },
+
+  menuImages: {
+    upload: (itemId: number, files: File[]) => {
+      const body = new FormData()
+      files.forEach((file) => body.append('images[]', file))
+      return authorized(`/menu/items/${itemId}/images`, { method: 'POST', body })
+    },
+    remove: (imageId: number) =>
+      authorized(`/menu/images/${imageId}`, { method: 'DELETE' }),
+    setPrimary: (imageId: number) =>
+      authorized(`/menu/images/${imageId}/primary`, { method: 'PATCH' }),
   },
 
   branches: {

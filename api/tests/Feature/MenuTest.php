@@ -9,6 +9,8 @@ use App\Modules\Menu\Models\MenuCategory;
 use App\Modules\Menu\Models\MenuItem;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -226,5 +228,76 @@ class MenuTest extends TestCase
             ->assertJsonPath('meta.current_page', 2)
             ->assertJsonPath('meta.last_page', 3)
             ->assertJsonPath('meta.total', 7);
+    }
+
+    public function test_multiple_images_can_be_uploaded_with_first_as_primary(): void
+    {
+        Storage::fake('public');
+
+        $category = MenuCategory::create(['name' => 'Nasi']);
+        $item = MenuItem::create([
+            'category_id' => $category->id,
+            'name' => 'Nasi Foto',
+            'price' => 30_000,
+        ]);
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->postJson("/api/menu/items/{$item->id}/images", [
+            'images' => [
+                UploadedFile::fake()->image('satu.jpg', 600, 400),
+                UploadedFile::fake()->image('dua.jpg', 600, 400),
+            ],
+        ])
+            ->assertCreated()
+            ->assertJsonCount(2, 'data.images')
+            ->assertJsonPath('data.images.0.is_primary', true)
+            ->assertJsonPath('data.images.1.is_primary', false);
+
+        $this->assertDatabaseCount('menu_item_images', 2);
+    }
+
+    public function test_primary_image_can_be_switched(): void
+    {
+        Storage::fake('public');
+
+        $category = MenuCategory::create(['name' => 'Nasi']);
+        $item = MenuItem::create([
+            'category_id' => $category->id,
+            'name' => 'Nasi Foto Dua',
+            'price' => 30_000,
+        ]);
+        $first = $item->images()->create(['path' => 'menu-images/a.jpg', 'is_primary' => true]);
+        $second = $item->images()->create(['path' => 'menu-images/b.jpg', 'is_primary' => false]);
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->patchJson("/api/menu/images/{$second->id}/primary")
+            ->assertOk()
+            ->assertJsonPath('data.image', '/storage/menu-images/b.jpg');
+
+        $this->assertTrue($second->fresh()->is_primary);
+        $this->assertFalse($first->fresh()->is_primary);
+    }
+
+    public function test_deleting_primary_image_promotes_next_image(): void
+    {
+        Storage::fake('public');
+
+        $category = MenuCategory::create(['name' => 'Nasi']);
+        $item = MenuItem::create([
+            'category_id' => $category->id,
+            'name' => 'Nasi Foto Tiga',
+            'price' => 30_000,
+        ]);
+        $primary = $item->images()->create(['path' => 'menu-images/c.jpg', 'is_primary' => true]);
+        $next = $item->images()->create(['path' => 'menu-images/d.jpg', 'is_primary' => false]);
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->deleteJson("/api/menu/images/{$primary->id}")->assertOk();
+
+        $this->assertTrue($next->fresh()->is_primary);
+        $this->assertDatabaseCount('menu_item_images', 1);
     }
 }

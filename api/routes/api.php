@@ -5,6 +5,7 @@ use App\Modules\Auth\Controllers\UserController;
 use App\Modules\Branch\Controllers\BranchController;
 use App\Modules\Branch\Controllers\DiningTableController;
 use App\Modules\Menu\Controllers\MenuCategoryController;
+use App\Modules\Menu\Controllers\MenuImageController;
 use App\Modules\Menu\Controllers\MenuItemController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('menu/items/{menuItem}', [MenuItemController::class, 'show']);
     Route::post('menu/items', [MenuItemController::class, 'store']);
     Route::patch('menu/items/{menuItem}/availability', [MenuItemController::class, 'updateAvailability']);
+    Route::post('menu/items/{menuItem}/images', [MenuImageController::class, 'store']);
+    Route::delete('menu/images/{image}', [MenuImageController::class, 'destroy']);
+    Route::patch('menu/images/{image}/primary', [MenuImageController::class, 'setPrimary']);
     Route::patch('menu/items/{menuItem}', [MenuItemController::class, 'update']);
     Route::delete('menu/items/{menuItem}', [MenuItemController::class, 'destroy']);
 

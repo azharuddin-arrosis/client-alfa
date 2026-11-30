@@ -4,6 +4,7 @@ namespace App\Modules\Menu\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MenuItem extends Model
 {
@@ -28,6 +29,26 @@ class MenuItem extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(MenuCategory::class, 'category_id');
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(MenuItemImage::class)->orderByDesc('is_primary')->orderBy('sort_order');
+    }
+
+    public function primaryImage(): ?MenuItemImage
+    {
+        return $this->images->firstWhere('is_primary', true) ?? $this->images->first();
+    }
+
+    /**
+     * Samakan kolom `image` (dipakai POS) dengan gambar utama.
+     */
+    public function syncPrimaryImagePath(): void
+    {
+        $primary = $this->images()->orderByDesc('is_primary')->orderBy('sort_order')->first();
+
+        $this->forceFill(['image' => $primary?->url])->saveQuietly();
     }
 
     /**

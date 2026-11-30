@@ -24,7 +24,12 @@ class MenuItemResource extends JsonResource
             'promo_end' => $this->promo_end?->toDateString(),
             'promo_price' => $this->promoPrice(),
             'effective_price' => $this->effectivePrice(),
-            'image' => $this->image,
+            'image' => $this->primaryImage()?->url ?? $this->image,
+            'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
+                'id' => $image->id,
+                'url' => $image->url,
+                'is_primary' => $image->is_primary,
+            ])->values()),
             'is_available' => $this->is_available,
             'is_bestseller' => $this->is_bestseller,
             'updated_at' => $this->updated_at?->toIso8601String(),

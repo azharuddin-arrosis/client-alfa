@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Icon } from '../../components/Icon'
 import { SearchSelect } from '../../components/SearchSelect'
 import { Toast } from '../../components/Toast'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import { IMAGE_OPTIONS } from '../../lib/menu'
 import type { ApiCategory, ApiMenuItem } from '../../lib/menu'
+
+interface MenuImage {
+  id: number
+  url: string
+  is_primary: boolean
+}
 
 interface FormState {
   name: string
@@ -51,6 +58,9 @@ export function MenuFormPage() {
 
   const [categories, setCategories] = useState<ApiCategory[]>([])
   const [form, setForm] = useState<FormState>(emptyForm)
+  const [images, setImages] = useState<MenuImage[]>([])
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -63,8 +73,11 @@ export function MenuFormPage() {
       setCategories(list)
 
       if (isEdit && id) {
-        const response = (await api.menuItems.get(Number(id))) as { data: ApiMenuItem }
+        const response = (await api.menuItems.get(Number(id))) as {
+          data: ApiMenuItem & { images?: MenuImage[] }
+        }
         const item = response.data
+        setImages(item.images ?? [])
         setForm({
           name: item.name,
           categoryId: String(item.category_id),
@@ -93,6 +106,63 @@ export function MenuFormPage() {
     void load()
   }, [load])
 
+  const uploadFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    const list = Array.from(files).slice(0, 8)
+
+    if (!(isEdit && id)) {
+      setPendingFiles((current) => [...current, ...list].slice(0, 8))
+      return
+    }
+
+    setUploading(true)
+    setError(null)
+    try {
+      const response = (await api.menuImages.upload(Number(id), list)) as {
+        data: { images?: MenuImage[]; image?: string }
+      }
+      setImages(response.data.images ?? [])
+      if (response.data.image) setForm((current) => ({ ...current, image: response.data.image! }))
+      setToast('Foto diunggah')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal mengunggah foto.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const setPrimaryImage = async (image: MenuImage) => {
+    if (!(isEdit && id)) return
+    try {
+      const response = (await api.menuImages.setPrimary(image.id)) as {
+        data: { images?: MenuImage[]; image?: string }
+      }
+      setImages(response.data.images ?? [])
+      if (response.data.image) setForm((current) => ({ ...current, image: response.data.image! }))
+      setToast('Gambar utama diperbarui')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal mengubah gambar utama.')
+    }
+  }
+
+  const removeImage = async (image: MenuImage) => {
+    if (!(isEdit && id)) {
+      setPendingFiles((current) => current.filter((_, index) => index !== image.id))
+      return
+    }
+    try {
+      const response = (await api.menuImages.remove(image.id)) as {
+        data: { images?: MenuImage[]; image?: string | null }
+      }
+      setImages(response.data.images ?? [])
+      setForm((current) => ({ ...current, image: response.data.image ?? current.image }))
+      setToast('Foto dihapus')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal menghapus foto.')
+    }
+  }
+
+  const previewImage = images.find((image) => image.is_primary)?.url ?? images[0]?.url ?? form.image
   const price = Number(form.price.replace(/\D/g, '') || 0)
   const promoValue = Number(form.promoValue.replace(/\D/g, '') || 0)
   const promoPrice =
@@ -127,7 +197,10 @@ export function MenuFormPage() {
         await api.menuItems.update(Number(id), payload)
         setToast('Menu diperbarui')
       } else {
-        await api.menuItems.create(payload)
+        const created = (await api.menuItems.create(payload)) as { data: ApiMenuItem }
+        if (pendingFiles.length > 0) {
+          await api.menuImages.upload(created.data.id, pendingFiles)
+        }
         setToast('Menu ditambahkan')
       }
       navigate('/admin/menu')
@@ -230,13 +303,78 @@ export function MenuFormPage() {
                 </div>
 
                 <div className="field span-2">
-                  <SearchSelect
-                    label="Foto menu"
-                    value={form.image}
-                    onChange={(value) => setForm({ ...form, image: value })}
-                    options={imageOptions}
-                    placeholder="Cari foto…"
-                  />
+                  <label htmlFor="photo-upload">Foto menu</label>
+                  <div className="uploader">
+                    <label className={`upload-drop ${uploading ? 'is-busy' : ''}`} htmlFor="photo-upload">
+                      <Icon name="plus" size={18} />
+                      <span>{uploading ? 'Mengunggah…' : 'Unggah foto (bisa banyak)'}</span>
+                      <small>JPG/PNG/WebP, maks 4 MB per file, hingga 8 foto</small>
+                      <input
+                        id="photo-upload"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={(event) => {
+                          void uploadFiles(event.target.files)
+                          event.target.value = ''
+                        }}
+                      />
+                    </label>
+
+                    <div className="upload-grid">
+                      {images.map((image) => (
+                        <figure key={image.id} className={`upload-tile ${image.is_primary ? 'is-primary' : ''}`}>
+                          <img src={image.url} alt="" />
+                          {image.is_primary && <figcaption>Utama</figcaption>}
+                          <div className="upload-actions">
+                            <button
+                              type="button"
+                              onClick={() => setPrimaryImage(image)}
+                              disabled={image.is_primary}
+                              title="Jadikan gambar utama"
+                            >
+                              <Icon name="check" size={14} />
+                            </button>
+                            <button type="button" onClick={() => removeImage(image)} title="Hapus foto">
+                              <Icon name="close" size={14} />
+                            </button>
+                          </div>
+                        </figure>
+                      ))}
+
+                      {pendingFiles.map((file, index) => (
+                        <figure
+                          key={`${file.name}-${index}`}
+                          className={`upload-tile ${index === 0 && images.length === 0 ? 'is-primary' : ''}`}
+                        >
+                          <img src={URL.createObjectURL(file)} alt="" />
+                          <figcaption>{index === 0 ? 'Utama (baru)' : 'Baru'}</figcaption>
+                          <div className="upload-actions">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPendingFiles((current) => current.filter((_, i) => i !== index))
+                              }
+                              title="Hapus"
+                            >
+                              <Icon name="close" size={14} />
+                            </button>
+                          </div>
+                        </figure>
+                      ))}
+                    </div>
+
+                    <div className="upload-hint">
+                      <span>Atau pilih dari galeri:</span>
+                      <SearchSelect
+                        label=""
+                        value={form.image}
+                        onChange={(value) => setForm({ ...form, image: value })}
+                        options={imageOptions}
+                        placeholder="Cari foto galeri…"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="field span-2">
@@ -277,20 +415,19 @@ export function MenuFormPage() {
             </div>
             <div className="card-body" style={{ padding: 18 }}>
               <div className="form-grid">
-                <div className="field">
-                  <label htmlFor="promo-type">Tipe promo</label>
-                  <select
-                    id="promo-type"
-                    value={form.promoType}
-                    onChange={(event) =>
-                      setForm({ ...form, promoType: event.target.value as FormState['promoType'] })
-                    }
-                  >
-                    <option value="">Tanpa promo</option>
-                    <option value="percent">Diskon persen (%)</option>
-                    <option value="nominal">Potongan nominal (Rp)</option>
-                  </select>
-                </div>
+                <SearchSelect
+                  label="Tipe promo"
+                  value={form.promoType}
+                  onChange={(value) =>
+                    setForm({ ...form, promoType: value as FormState['promoType'] })
+                  }
+                  options={[
+                    { value: '', label: 'Tanpa promo', hint: 'harga normal' },
+                    { value: 'percent', label: 'Diskon persen (%)', hint: 'mis. 20%' },
+                    { value: 'nominal', label: 'Potongan nominal (Rp)', hint: 'mis. Rp 5.000' },
+                  ]}
+                  placeholder="Pilih tipe promo…"
+                />
 
                 <div className="field">
                   <label htmlFor="promo-value">
@@ -350,7 +487,7 @@ export function MenuFormPage() {
 
           <article className={`menu-card preview ${form.isAvailable ? '' : 'is-out'}`}>
             <div className="menu-thumb">
-              {form.image ? <img src={form.image} alt="" /> : null}
+              {previewImage ? <img src={previewImage} alt="" /> : null}
               {(form.promoType || form.isBestseller) && (
                 <span className={`ribbon ${form.promoType ? 'ribbon-promo' : ''}`}>
                   {form.promoType ? 'Promo' : 'Terlaris'}

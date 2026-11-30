@@ -12,6 +12,7 @@ export default defineConfig({
     proxy: {
       '/api': { target: apiTarget, changeOrigin: true },
       '/sanctum': { target: apiTarget, changeOrigin: true },
+      '/storage': { target: apiTarget, changeOrigin: true },
     },
   },
 })

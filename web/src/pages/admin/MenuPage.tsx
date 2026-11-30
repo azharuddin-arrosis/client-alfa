@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
+import { SearchSelect } from '../../components/SearchSelect'
 import { Toast } from '../../components/Toast'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import type { ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
 
-const PER_PAGE = 12
+const PER_PAGE = 18
 
 const discountLabel = (item: ApiMenuItem) => {
   if (!item.promo_type || !item.promo_value) return null
@@ -162,12 +163,12 @@ export function MenuPage() {
           <div className="dt-actions">
             <button
               type="button"
-              className="btn-ghost"
+              className="btn-ghost btn-sm"
               onClick={() => toggleAvailability(row.original)}
             >
               {row.original.is_available ? 'Set habis' : 'Set tersedia'}
             </button>
-            <Link to={`/admin/menu/${row.original.id}`} className="btn-ghost">
+            <Link to={`/admin/menu/${row.original.id}`} className="btn-ghost btn-sm">
               Ubah
             </Link>
           </div>
@@ -203,23 +204,25 @@ export function MenuPage() {
           />
         </label>
 
-        <label className="select-control">
-          <span className="sr-only">Kategori</span>
-          <select
-            value={activeCategory}
-            onChange={(event) => {
-              setActiveCategory(event.target.value === 'all' ? 'all' : Number(event.target.value))
+        <div className="toolbar-select">
+          <SearchSelect
+            label=""
+            value={activeCategory === 'all' ? 'all' : String(activeCategory)}
+            onChange={(value) => {
+              setActiveCategory(value === 'all' ? 'all' : Number(value))
               setPage(1)
             }}
-          >
-            <option value="all">Semua kategori</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name} ({category.items_count ?? 0})
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: 'all', label: 'Semua kategori', hint: `${meta?.total ?? 0} menu` },
+              ...categories.map((category) => ({
+                value: String(category.id),
+                label: category.name,
+                hint: `${category.items_count ?? 0} menu`,
+              })),
+            ]}
+            placeholder="Pilih kategori…"
+          />
+        </div>
 
         <div className="seg seg-light" role="group" aria-label="Tampilan">
           <button

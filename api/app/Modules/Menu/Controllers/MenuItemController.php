@@ -23,7 +23,7 @@ class MenuItemController extends Controller
         $perPage = min(100, max(1, $request->integer('per_page', 12)));
 
         $items = MenuItem::query()
-            ->with('category')
+            ->with('category', 'images')
             ->when($request->integer('category_id'), fn ($query, $id) => $query->where('category_id', $id))
             ->when($request->has('available'), fn ($query) => $query->where('is_available', $request->boolean('available')))
             ->when($request->string('q')->toString(), fn ($query, $q) => $query->where('name', 'ilike', "%{$q}%"))
@@ -46,7 +46,7 @@ class MenuItemController extends Controller
     {
         abort_unless($request->user()->can('menu.read'), 403);
 
-        return new MenuItemResource($menuItem->load('category'));
+        return new MenuItemResource($menuItem->load('category', 'images'));
     }
 
     public function store(Request $request): JsonResponse
@@ -55,7 +55,7 @@ class MenuItemController extends Controller
 
         $item = MenuItem::create($this->validated($request));
 
-        return (new MenuItemResource($item->load('category')))->response()->setStatusCode(201);
+        return (new MenuItemResource($item->load('category', 'images')))->response()->setStatusCode(201);
     }
 
     public function update(Request $request, MenuItem $menuItem): MenuItemResource
@@ -64,7 +64,7 @@ class MenuItemController extends Controller
 
         $menuItem->update($this->validated($request, $menuItem));
 
-        return new MenuItemResource($menuItem->load('category'));
+        return new MenuItemResource($menuItem->load('category', 'images'));
     }
 
     public function updateAvailability(Request $request, MenuItem $menuItem): MenuItemResource
@@ -75,7 +75,7 @@ class MenuItemController extends Controller
 
         $menuItem->update($data);
 
-        return new MenuItemResource($menuItem->load('category'));
+        return new MenuItemResource($menuItem->load('category', 'images'));
     }
 
     public function destroy(Request $request, MenuItem $menuItem): JsonResponse

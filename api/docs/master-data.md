@@ -78,6 +78,30 @@ Promo `nominal` wajib lebih kecil dari `price` (422 bila tidak).
 - `image` = path aset (foto demo ada di `web/public/products/`).
 - Nama item unik per kategori.
 
+## Foto menu (multi image)
+
+```
+POST   /api/menu/items/{id}/images        multipart: images[] (maks 8 file, 4 MB/file)
+DELETE /api/menu/images/{id}
+PATCH  /api/menu/images/{id}/primary      jadikan gambar utama
+```
+
+- File disimpan di `storage/app/public/menu-images` dan disajikan di `/storage/...`
+  (jalankan `php artisan storage:link` sekali).
+- Gambar pertama otomatis jadi **utama** bila item belum punya.
+- Menghapus gambar utama otomatis mempromosikan gambar berikutnya.
+- Kolom `menu_items.image` selalu disinkronkan ke gambar utama — ini yang dipakai POS.
+
+Respons item menyertakan:
+
+```json
+"image": "/storage/menu-images/xxx.jpg",
+"images": [
+  { "id": 1, "url": "/storage/menu-images/xxx.jpg", "is_primary": true },
+  { "id": 2, "url": "/storage/menu-images/yyy.jpg", "is_primary": false }
+]
+```
+
 ## Meja (per cabang)
 
 ```
