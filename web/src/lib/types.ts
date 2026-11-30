@@ -61,6 +61,7 @@ export interface Product {
   name: string
   category: string
   price: number
+  image: string
   bestseller?: boolean
   available: boolean
 }
