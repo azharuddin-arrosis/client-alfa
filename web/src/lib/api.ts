@@ -86,13 +86,27 @@ export const api = {
   },
 
   menuItems: {
-    list: (params?: { categoryId?: number; q?: string }) => {
+    list: (params?: {
+      categoryId?: number
+      q?: string
+      page?: number
+      perPage?: number
+      sort?: string
+      direction?: 'asc' | 'desc'
+      available?: boolean
+    }) => {
       const search = new URLSearchParams()
       if (params?.categoryId) search.set('category_id', String(params.categoryId))
       if (params?.q) search.set('q', params.q)
+      if (params?.page) search.set('page', String(params.page))
+      if (params?.perPage) search.set('per_page', String(params.perPage))
+      if (params?.sort) search.set('sort', params.sort)
+      if (params?.direction) search.set('direction', params.direction)
+      if (params?.available !== undefined) search.set('available', params.available ? '1' : '0')
       const suffix = search.toString() ? `?${search.toString()}` : ''
-      return authorized<{ data: unknown[] }>(`/menu/items${suffix}`)
+      return authorized<{ data: unknown[]; meta: unknown }>(`/menu/items${suffix}`)
     },
+    get: (id: number) => authorized<{ data: unknown }>(`/menu/items/${id}`),
     create: (body: unknown) => authorized('/menu/items', json(body)),
     update: (id: number, body: unknown) => authorized(`/menu/items/${id}`, patch(body)),
     setAvailability: (id: number, isAvailable: boolean) =>

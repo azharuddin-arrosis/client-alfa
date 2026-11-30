@@ -13,9 +13,24 @@ export interface ApiMenuItem {
   name: string
   description: string | null
   price: number
+  promo_type: 'percent' | 'nominal' | null
+  promo_value: number | null
+  promo_label: string | null
+  promo_start: string | null
+  promo_end: string | null
+  promo_price: number | null
+  effective_price: number
   image: string | null
   is_available: boolean
   is_bestseller: boolean
+  updated_at?: string
+}
+
+export interface PageMeta {
+  current_page: number
+  per_page: number
+  last_page: number
+  total: number
 }
 
 export interface ApiBranch {

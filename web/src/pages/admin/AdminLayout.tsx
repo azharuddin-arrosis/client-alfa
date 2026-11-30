@@ -29,7 +29,9 @@ export function AdminLayout() {
 
   const canOpenPos = user.roles.some((role) => POS_ROLES.includes(role))
   const roleName = roleLabels[user.roles[0]] ?? 'Pengguna'
-  const pageTitle = pageTitles[location.pathname] ?? 'Dashboard'
+  const pageTitle =
+    pageTitles[location.pathname] ??
+    (location.pathname.startsWith('/admin/menu/') ? 'Menu & harga' : 'Dashboard')
   const initials = user.name
     .split(' ')
     .map((part) => part[0])

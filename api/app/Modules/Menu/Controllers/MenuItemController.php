@@ -15,16 +15,38 @@ class MenuItemController extends Controller
     {
         abort_unless($request->user()->can('menu.read'), 403);
 
+        $sortable = ['name', 'price', 'category_id', 'updated_at'];
+        $sort = in_array($request->string('sort')->toString(), $sortable, true)
+            ? $request->string('sort')->toString()
+            : 'name';
+        $direction = $request->string('direction')->toString() === 'desc' ? 'desc' : 'asc';
+        $perPage = min(100, max(1, $request->integer('per_page', 12)));
+
         $items = MenuItem::query()
             ->with('category')
             ->when($request->integer('category_id'), fn ($query, $id) => $query->where('category_id', $id))
             ->when($request->has('available'), fn ($query) => $query->where('is_available', $request->boolean('available')))
             ->when($request->string('q')->toString(), fn ($query, $q) => $query->where('name', 'ilike', "%{$q}%"))
-            ->orderBy('category_id')
-            ->orderBy('name')
-            ->get();
+            ->orderBy($sort, $direction)
+            ->paginate($perPage)
+            ->withQueryString();
 
-        return MenuItemResource::collection($items);
+        return response()->json([
+            'data' => MenuItemResource::collection($items->items())->resolve(),
+            'meta' => [
+                'current_page' => $items->currentPage(),
+                'per_page' => $items->perPage(),
+                'last_page' => $items->lastPage(),
+                'total' => $items->total(),
+            ],
+        ]);
+    }
+
+    public function show(Request $request, MenuItem $menuItem): MenuItemResource
+    {
+        abort_unless($request->user()->can('menu.read'), 403);
+
+        return new MenuItemResource($menuItem->load('category'));
     }
 
     public function store(Request $request): JsonResponse
@@ -67,14 +89,36 @@ class MenuItemController extends Controller
 
     private function validated(Request $request, ?MenuItem $item = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'category_id' => ['required', 'integer', Rule::exists('menu_categories', 'id')],
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'integer', 'min:0', 'max:100000000'],
             'image' => ['nullable', 'string', 'max:255'],
+            'promo_type' => ['nullable', 'in:percent,nominal'],
+            'promo_value' => ['nullable', 'integer', 'min:1', 'max:100000000', 'required_with:promo_type'],
+            'promo_label' => ['nullable', 'string', 'max:60'],
+            'promo_start' => ['nullable', 'date'],
+            'promo_end' => ['nullable', 'date', 'after_or_equal:promo_start'],
             'is_available' => ['sometimes', 'boolean'],
             'is_bestseller' => ['sometimes', 'boolean'],
+        ], [
+            'promo_value.required_with' => 'Isi nilai promo bila tipe promo dipilih.',
+            'promo_end.after_or_equal' => 'Tanggal selesai promo tidak boleh sebelum tanggal mulai.',
         ]);
+
+        if (($data['promo_type'] ?? null) === 'nominal' && ($data['promo_value'] ?? 0) >= $data['price']) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'promo_value' => ['Potongan nominal harus lebih kecil dari harga jual.'],
+            ]);
+        }
+
+        if (($data['promo_type'] ?? null) === 'percent' && ($data['promo_value'] ?? 0) > 100) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'promo_value' => ['Diskon persen maksimal 100.'],
+            ]);
+        }
+
+        return $data;
     }
 }

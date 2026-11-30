@@ -53,6 +53,26 @@ class MenuSeeder extends Seeder
         ],
     ];
 
+    private function applyPromos(): void
+    {
+        $promos = [
+            ['Nasi Goreng Kampung', 'percent', 20, 'Promo Spesial', 0, 14],
+            ['Kopi Susu Gula Aren', 'nominal', 5_000, 'Diskon 5rb', 0, 7],
+            ['Sate Taichan', 'percent', 15, 'Promo Gajian', 0, 10],
+            ['Paket Hemat Nasi + Ayam + Teh', 'percent', 10, 'Hemat 10%', 0, 30],
+        ];
+
+        foreach ($promos as [$name, $type, $value, $label, $startOffset, $endOffset]) {
+            MenuItem::query()->where('name', $name)->update([
+                'promo_type' => $type,
+                'promo_value' => $value,
+                'promo_label' => $label,
+                'promo_start' => now()->addDays($startOffset)->toDateString(),
+                'promo_end' => now()->addDays($endOffset)->toDateString(),
+            ]);
+        }
+    }
+
     public function run(): void
     {
         $order = 0;
@@ -75,6 +95,8 @@ class MenuSeeder extends Seeder
                 );
             }
         }
+
+        $this->applyPromos();
 
         $branch = Branch::withoutGlobalScopes()->where('code', 'CBG-01')->first();
 

@@ -53,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('menu/categories/{menuCategory}', [MenuCategoryController::class, 'destroy']);
 
     Route::get('menu/items', [MenuItemController::class, 'index']);
+    Route::get('menu/items/{menuItem}', [MenuItemController::class, 'show']);
     Route::post('menu/items', [MenuItemController::class, 'store']);
     Route::patch('menu/items/{menuItem}/availability', [MenuItemController::class, 'updateAvailability']);
     Route::patch('menu/items/{menuItem}', [MenuItemController::class, 'update']);

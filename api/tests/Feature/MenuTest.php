@@ -147,4 +147,84 @@ class MenuTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'data');
     }
+
+    public function test_promo_price_is_computed_for_active_period(): void
+    {
+        $category = MenuCategory::create(['name' => 'Nasi']);
+        $item = MenuItem::create([
+            'category_id' => $category->id,
+            'name' => 'Nasi Goreng Promo',
+            'price' => 50_000,
+            'promo_type' => 'percent',
+            'promo_value' => 20,
+            'promo_label' => 'Promo Spesial',
+            'promo_start' => now()->subDay()->toDateString(),
+            'promo_end' => now()->addWeek()->toDateString(),
+        ]);
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->getJson('/api/menu/items')
+            ->assertOk()
+            ->assertJsonPath('data.0.promo_price', 40_000)
+            ->assertJsonPath('data.0.effective_price', 40_000)
+            ->assertJsonPath('data.0.promo_label', 'Promo Spesial');
+    }
+
+    public function test_expired_promo_is_ignored(): void
+    {
+        $category = MenuCategory::create(['name' => 'Nasi']);
+        MenuItem::create([
+            'category_id' => $category->id,
+            'name' => 'Nasi Goreng Lampau',
+            'price' => 50_000,
+            'promo_type' => 'nominal',
+            'promo_value' => 10_000,
+            'promo_start' => now()->subMonth()->toDateString(),
+            'promo_end' => now()->subDay()->toDateString(),
+        ]);
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->getJson('/api/menu/items')
+            ->assertOk()
+            ->assertJsonPath('data.0.promo_price', null)
+            ->assertJsonPath('data.0.effective_price', 50_000);
+    }
+
+    public function test_nominal_promo_cannot_exceed_price(): void
+    {
+        $category = MenuCategory::create(['name' => 'Nasi']);
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->postJson('/api/menu/items', [
+            'category_id' => $category->id,
+            'name' => 'Nasi Diskon Salah',
+            'price' => 20_000,
+            'promo_type' => 'nominal',
+            'promo_value' => 20_000,
+        ])->assertStatus(422)->assertJsonValidationErrors('promo_value');
+    }
+
+    public function test_menu_items_are_paginated_with_meta(): void
+    {
+        $category = MenuCategory::create(['name' => 'Minuman']);
+
+        foreach (range(1, 7) as $number) {
+            MenuItem::create([
+                'category_id' => $category->id,
+                'name' => 'Minuman '.$number,
+                'price' => 10_000,
+            ]);
+        }
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->getJson('/api/menu/items?per_page=3&page=2')
+            ->assertOk()
+            ->assertJsonCount(3, 'data')
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.last_page', 3)
+            ->assertJsonPath('meta.total', 7);
+    }
 }

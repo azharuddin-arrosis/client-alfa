@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { BranchesPage } from './pages/admin/BranchesPage'
 import { DashboardPage } from './pages/admin/DashboardPage'
+import { MenuFormPage } from './pages/admin/MenuFormPage'
 import { MenuPage } from './pages/admin/MenuPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { PosPage } from './pages/pos/PosPage'
@@ -76,6 +77,8 @@ export default function App() {
               <Route index element={<DashboardPage />} />
               <Route path="users" element={<UsersPage />} />
               <Route path="menu" element={<MenuPage />} />
+              <Route path="menu/new" element={<MenuFormPage />} />
+              <Route path="menu/:id" element={<MenuFormPage />} />
               <Route path="branches" element={<BranchesPage />} />
             </Route>
           </Route>

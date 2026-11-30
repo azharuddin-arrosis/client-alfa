@@ -83,7 +83,8 @@ Detail endpoint auth: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md).
 |---|---|
 | `/login` | Login 2 panel + akun demo |
 | `/admin` | Dashboard grup: KPI, penjualan per cabang, perlu perhatian |
-| `/admin/menu` | Menu & harga dari API: foto, filter kategori, tambah/ubah, toggle 86 |
+| `/admin/menu` | Menu & harga: kartu (ribbon promo/terlaris, badge diskon, harga coret) atau tabel (TanStack), paging 12/halaman, toggle 86 |
+| `/admin/menu/new`, `/admin/menu/:id` | Halaman detail menu: form + promo + pratinjau kartu POS (searchable select) |
 | `/admin/branches` | Daftar cabang dari API + tambah/ubah |
 | `/admin/users` | Pengguna dari API + filter + modal tambah pengguna |
 | `/pos` | POS kasir: status bar, grid menu, cart, pajak, pembayaran, struk |

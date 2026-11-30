@@ -26,12 +26,21 @@ DELETE /api/menu/categories/{id}       → 422 jika masih punya item
 ## Item menu
 
 ```
-GET    /api/menu/items?category_id=1&q=nasi&available=1
+GET    /api/menu/items?category_id=1&q=nasi&available=1&page=1&per_page=12&sort=price&direction=desc
+GET    /api/menu/items/{id}
 POST   /api/menu/items
 PATCH  /api/menu/items/{id}
 PATCH  /api/menu/items/{id}/availability   { is_available: false }   → 86-ing
 DELETE /api/menu/items/{id}
 ```
+
+Pagination mengembalikan `meta`:
+
+```json
+{ "data": [ ... ], "meta": { "current_page": 1, "per_page": 12, "last_page": 2, "total": 24 } }
+```
+
+`sort` yang didukung: `name`, `price`, `category_id`, `updated_at`; `direction`: `asc`/`desc`.
 
 Body item:
 
@@ -43,9 +52,27 @@ Body item:
   "image": "/products/nasi-goreng.jpg",
   "description": null,
   "is_available": true,
-  "is_bestseller": true
+  "is_bestseller": true,
+  "promo_type": "percent",
+  "promo_value": 20,
+  "promo_label": "Promo Spesial",
+  "promo_start": "2026-11-30",
+  "promo_end": "2026-12-14"
 }
 ```
+
+**Promo** (otomatis memotong harga di POS):
+
+| Field | Isi |
+|---|---|
+| `promo_type` | `percent` atau `nominal` (null = tanpa promo) |
+| `promo_value` | persen (1–100) atau rupiah; wajib bila `promo_type` diisi |
+| `promo_label` | teks label di card (mis. "Promo Spesial") |
+| `promo_start` / `promo_end` | periode aktif (opsional) |
+
+Respons item menambahkan `promo_price` (harga setelah promo, `null` bila promo
+tidak aktif/kedaluwarsa) dan `effective_price` (harga yang dipakai transaksi).
+Promo `nominal` wajib lebih kecil dari `price` (422 bila tidak).
 
 - `price` = integer rupiah (tanpa desimal).
 - `image` = path aset (foto demo ada di `web/public/products/`).

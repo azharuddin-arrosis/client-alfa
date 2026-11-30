@@ -1,124 +1,70 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import type { ColumnDef, SortingState } from '@tanstack/react-table'
+import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
-import { Modal } from '../../components/Modal'
 import { Toast } from '../../components/Toast'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
-import { IMAGE_OPTIONS } from '../../lib/menu'
-import type { ApiCategory, ApiMenuItem } from '../../lib/menu'
+import type { ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
 
-interface Draft {
-  id?: number
-  name: string
-  category_id: number | ''
-  price: string
-  image: string
-  description: string
-  is_bestseller: boolean
-  is_available: boolean
+const PER_PAGE = 12
+
+const discountLabel = (item: ApiMenuItem) => {
+  if (!item.promo_type || !item.promo_value) return null
+  if (item.promo_price === null) return null
+
+  return item.promo_type === 'percent'
+    ? `-${item.promo_value}%`
+    : `-${new Intl.NumberFormat('id-ID').format(item.promo_value)}`
 }
-
-const emptyDraft = (categoryId: number | ''): Draft => ({
-  name: '',
-  category_id: categoryId,
-  price: '',
-  image: IMAGE_OPTIONS[0],
-  description: '',
-  is_bestseller: false,
-  is_available: true,
-})
 
 export function MenuPage() {
   const [categories, setCategories] = useState<ApiCategory[]>([])
   const [items, setItems] = useState<ApiMenuItem[]>([])
+  const [meta, setMeta] = useState<PageMeta | null>(null)
+  const [page, setPage] = useState(1)
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<'all' | number>('all')
-  const [draft, setDraft] = useState<Draft | null>(null)
-  const [saving, setSaving] = useState(false)
+  const [view, setView] = useState<'cards' | 'table'>('cards')
   const [toast, setToast] = useState<string | null>(null)
+
+  const sortParam = sorting[0] ?? { id: 'name', desc: false }
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [categoryResponse, itemResponse] = await Promise.all([
-        api.categories.list(),
-        api.menuItems.list(),
-      ])
-      setCategories(categoryResponse.data as ApiCategory[])
-      setItems(itemResponse.data as ApiMenuItem[])
+      const response = await api.menuItems.list({
+        categoryId: activeCategory === 'all' ? undefined : activeCategory,
+        q: query.trim() || undefined,
+        page,
+        perPage: PER_PAGE,
+        sort: sortParam.id,
+        direction: sortParam.desc ? 'desc' : 'asc',
+      })
+      setItems(response.data as ApiMenuItem[])
+      setMeta(response.meta as PageMeta)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal memuat menu.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [activeCategory, page, query, sortParam.id, sortParam.desc])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  const filtered = useMemo(
-    () =>
-      items.filter((item) => {
-        const matchCategory = activeCategory === 'all' || item.category_id === activeCategory
-        const matchQuery = item.name.toLowerCase().includes(query.trim().toLowerCase())
-        return matchCategory && matchQuery
-      }),
-    [items, activeCategory, query],
-  )
-
-  const openCreate = () =>
-    setDraft(emptyDraft(activeCategory === 'all' ? (categories[0]?.id ?? '') : activeCategory))
-
-  const openEdit = (item: ApiMenuItem) =>
-    setDraft({
-      id: item.id,
-      name: item.name,
-      category_id: item.category_id,
-      price: String(item.price),
-      image: item.image ?? IMAGE_OPTIONS[0],
-      description: item.description ?? '',
-      is_bestseller: item.is_bestseller,
-      is_available: item.is_available,
-    })
-
-  const save = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!draft || draft.category_id === '') return
-
-    setSaving(true)
-    setError(null)
-    const payload = {
-      category_id: Number(draft.category_id),
-      name: draft.name.trim(),
-      price: Number(draft.price.replace(/\D/g, '')),
-      image: draft.image,
-      description: draft.description.trim() || null,
-      is_bestseller: draft.is_bestseller,
-      is_available: draft.is_available,
-    }
-
-    try {
-      if (draft.id) {
-        const updated = (await api.menuItems.update(draft.id, payload)) as { data: ApiMenuItem }
-        setItems((current) => current.map((item) => (item.id === draft.id ? updated.data : item)))
-        setToast('Menu diperbarui')
-      } else {
-        const created = (await api.menuItems.create(payload)) as { data: ApiMenuItem }
-        setItems((current) => [...current, created.data])
-        setToast('Menu ditambahkan')
-      }
-      setDraft(null)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal menyimpan menu.')
-    } finally {
-      setSaving(false)
-    }
-  }
+  useEffect(() => {
+    api.categories
+      .list()
+      .then((response) => setCategories(response.data as ApiCategory[]))
+      .catch(() => setCategories([]))
+  }, [])
 
   const toggleAvailability = async (item: ApiMenuItem) => {
     const next = !item.is_available
@@ -140,23 +86,107 @@ export function MenuPage() {
     if (!window.confirm(`Hapus "${item.name}" dari menu?`)) return
     try {
       await api.menuItems.remove(item.id)
-      setItems((current) => current.filter((row) => row.id !== item.id))
       setToast('Menu dihapus')
+      void load()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal menghapus menu.')
     }
   }
+
+  const columns = useMemo<ColumnDef<ApiMenuItem, unknown>[]>(
+    () => [
+      {
+        id: 'image',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="dt-thumb">
+            {row.original.image ? <img src={row.original.image} alt="" loading="lazy" /> : null}
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'name',
+        header: 'Menu',
+        cell: ({ row }) => (
+          <div className="branch-cell">
+            <Link to={`/admin/menu/${row.original.id}`} className="strong dt-link">
+              {row.original.name}
+            </Link>
+            <small>{row.original.category}</small>
+          </div>
+        ),
+      },
+      {
+        accessorKey: 'price',
+        header: 'Harga',
+        cell: ({ row }) => (
+          <div className="dt-price">
+            {row.original.promo_price !== null ? (
+              <>
+                <s>{rupiah(row.original.price)}</s>
+                <strong>{rupiah(row.original.promo_price)}</strong>
+              </>
+            ) : (
+              <strong>{rupiah(row.original.price)}</strong>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: 'promo',
+        header: 'Promo',
+        enableSorting: false,
+        cell: ({ row }) =>
+          row.original.promo_price !== null ? (
+            <span className="pill warn">{row.original.promo_label ?? 'Promo'}</span>
+          ) : (
+            <span style={{ color: 'var(--muted)' }}>—</span>
+          ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <span className={`pill ${row.original.is_available ? 'ok' : 'danger'}`}>
+            {row.original.is_available ? 'Tersedia' : 'Habis'}
+          </span>
+        ),
+      },
+      {
+        id: 'actions',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="dt-actions">
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => toggleAvailability(row.original)}
+            >
+              {row.original.is_available ? 'Set habis' : 'Set tersedia'}
+            </button>
+            <Link to={`/admin/menu/${row.original.id}`} className="btn-ghost">
+              Ubah
+            </Link>
+          </div>
+        ),
+      },
+    ],
+    [],
+  )
 
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Menu &amp; harga</h1>
-          <p>Data ini yang dipakai kasir di POS. Tandai menu habis agar tidak terjual.</p>
+          <p>Data ini yang dipakai kasir di POS. Promo aktif otomatis memotong harga jual.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={openCreate} disabled={categories.length === 0}>
+        <Link to="/admin/menu/new" className="btn-primary">
           Tambah menu
-        </button>
+        </Link>
       </div>
 
       <div className="toolbar">
@@ -166,31 +196,49 @@ export function MenuPage() {
           <input
             placeholder="Cari nama menu…"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setPage(1)
+            }}
           />
         </label>
 
-        <div className="cat-tabs" role="tablist" aria-label="Filter kategori">
+        <label className="select-control">
+          <span className="sr-only">Kategori</span>
+          <select
+            value={activeCategory}
+            onChange={(event) => {
+              setActiveCategory(event.target.value === 'all' ? 'all' : Number(event.target.value))
+              setPage(1)
+            }}
+          >
+            <option value="all">Semua kategori</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name} ({category.items_count ?? 0})
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="seg seg-light" role="group" aria-label="Tampilan">
           <button
             type="button"
-            className={activeCategory === 'all' ? 'is-active' : ''}
-            onClick={() => setActiveCategory('all')}
+            className={view === 'cards' ? 'is-active' : ''}
+            onClick={() => setView('cards')}
           >
-            Semua
+            Kartu
           </button>
-          {categories.map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              className={activeCategory === category.id ? 'is-active' : ''}
-              onClick={() => setActiveCategory(category.id)}
-            >
-              {category.name}
-            </button>
-          ))}
+          <button
+            type="button"
+            className={view === 'table' ? 'is-active' : ''}
+            onClick={() => setView('table')}
+          >
+            Tabel
+          </button>
         </div>
 
-        <span className="pill neutral">{filtered.length} menu</span>
+        <span className="pill neutral">{meta?.total ?? 0} menu</span>
       </div>
 
       {error && (
@@ -199,155 +247,152 @@ export function MenuPage() {
         </p>
       )}
 
-      {loading ? (
-        <p style={{ color: 'var(--muted)' }}>Memuat menu…</p>
-      ) : (
-        <div className="menu-grid">
-          {filtered.map((item) => (
-            <article key={item.id} className={`menu-card ${item.is_available ? '' : 'is-out'}`}>
-              <div className="menu-thumb">
-                {item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : null}
-                {item.is_bestseller && <span className="badge-best">Terlaris</span>}
-                {!item.is_available && <span className="badge-out">Habis · 86</span>}
-              </div>
-              <div className="menu-body">
-                <span className="menu-cat">{item.category}</span>
-                <strong className="menu-name">{item.name}</strong>
-                <span className="menu-price">{rupiah(item.price)}</span>
-                <div className="menu-actions">
-                  <button
-                    type="button"
-                    className={`switch ${item.is_available ? 'is-on' : ''}`}
-                    onClick={() => toggleAvailability(item)}
-                    aria-pressed={item.is_available}
-                    aria-label={`Ubah ketersediaan ${item.name}`}
-                  >
-                    <span />
-                    {item.is_available ? 'Tersedia' : 'Habis'}
-                  </button>
-                  <button type="button" className="icon-btn icon-btn-light" onClick={() => openEdit(item)} aria-label={`Ubah ${item.name}`}>
-                    <Icon name="settings" size={16} />
-                  </button>
-                  <button type="button" className="icon-btn icon-btn-light" onClick={() => remove(item)} aria-label={`Hapus ${item.name}`}>
-                    <Icon name="close" size={16} />
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
-
-          {filtered.length === 0 && (
-            <p style={{ color: 'var(--muted)' }}>Belum ada menu pada filter ini.</p>
-          )}
-        </div>
-      )}
-
-      {draft && (
-        <Modal
-          title={draft.id ? 'Ubah menu' : 'Tambah menu'}
-          subtitle="Harga dalam rupiah tanpa desimal. Foto memakai galeri menu yang tersedia."
-          onClose={() => setDraft(null)}
-          size="lg"
-        >
-          <form onSubmit={save}>
-            <div className="form-grid">
-              <div className="field span-2">
-                <label htmlFor="menu-name">Nama menu</label>
-                <input
-                  id="menu-name"
-                  required
-                  value={draft.name}
-                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                  placeholder="Contoh: Nasi Goreng Kampung"
-                />
-              </div>
-
-              <div className="field">
-                <label htmlFor="menu-category">Kategori</label>
-                <select
-                  id="menu-category"
-                  value={draft.category_id}
-                  onChange={(event) => setDraft({ ...draft, category_id: Number(event.target.value) })}
-                >
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="field">
-                <label htmlFor="menu-price">Harga (Rp)</label>
-                <input
-                  id="menu-price"
-                  required
-                  inputMode="numeric"
-                  value={draft.price}
-                  onChange={(event) =>
-                    setDraft({ ...draft, price: event.target.value.replace(/\D/g, '') })
+      {view === 'table' ? (
+        <section className="card">
+          <DataTable
+            columns={columns}
+            data={items}
+            loading={loading}
+            sorting={sorting}
+            onSortingChange={(next) => {
+              setSorting(next)
+              setPage(1)
+            }}
+            page={
+              meta
+                ? {
+                    current: meta.current_page,
+                    last: meta.last_page,
+                    total: meta.total,
+                    perPage: meta.per_page,
                   }
-                  placeholder="42000"
-                />
+                : undefined
+            }
+            onPageChange={setPage}
+            emptyText="Belum ada menu pada filter ini."
+          />
+        </section>
+      ) : (
+        <>
+          <div className="menu-grid">
+            {items.map((item) => {
+              const discount = discountLabel(item)
+
+              return (
+                <article key={item.id} className={`menu-card ${item.is_available ? '' : 'is-out'}`}>
+                  <Link to={`/admin/menu/${item.id}`} className="menu-thumb">
+                    {item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : null}
+
+                    {(item.promo_price !== null || item.is_bestseller) && (
+                      <span className={`ribbon ${item.promo_price !== null ? 'ribbon-promo' : ''}`}>
+                        {item.promo_price !== null ? 'Promo' : 'Terlaris'}
+                      </span>
+                    )}
+
+                    {discount && <span className="discount-badge">{discount}</span>}
+
+                    <span className={`status-badge ${item.is_available ? 'is-ok' : 'is-off'}`}>
+                      {item.is_available ? 'Tersedia' : 'Habis · 86'}
+                    </span>
+                  </Link>
+
+                  <div className="menu-body">
+                    <span className="chip chip-muted">{item.category}</span>
+                    <strong className="menu-name" title={item.name}>
+                      {item.name}
+                    </strong>
+
+                    <div className="menu-price-row">
+                      {item.promo_price !== null ? (
+                        <>
+                          <s className="price-strike">{rupiah(item.price)}</s>
+                          <span className="menu-price">{rupiah(item.promo_price)}</span>
+                        </>
+                      ) : (
+                        <span className="menu-price">{rupiah(item.price)}</span>
+                      )}
+                    </div>
+
+                    <div className="menu-foot">
+                      <button
+                        type="button"
+                        className={`switch ${item.is_available ? 'is-on' : ''}`}
+                        onClick={() => toggleAvailability(item)}
+                        aria-pressed={item.is_available}
+                        aria-label={`Ubah ketersediaan ${item.name}`}
+                      >
+                        <span />
+                        {item.is_available ? 'Tersedia' : 'Habis'}
+                      </button>
+                      <Link
+                        to={`/admin/menu/${item.id}`}
+                        className="icon-btn icon-btn-light"
+                        aria-label={`Ubah ${item.name}`}
+                      >
+                        <Icon name="settings" size={16} />
+                      </Link>
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn-light"
+                        onClick={() => remove(item)}
+                        aria-label={`Hapus ${item.name}`}
+                      >
+                        <Icon name="close" size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+
+            {!loading && items.length === 0 && (
+              <p style={{ color: 'var(--muted)' }}>Belum ada menu pada filter ini.</p>
+            )}
+            {loading && <p style={{ color: 'var(--muted)' }}>Memuat menu…</p>}
+          </div>
+
+          {meta && meta.last_page > 1 && (
+            <div className="pager">
+              <span className="dt-info">
+                Halaman {meta.current_page} dari {meta.last_page} · {meta.total} menu
+              </span>
+              <div className="dt-pager">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={meta.current_page <= 1}
+                  onClick={() => setPage(meta.current_page - 1)}
+                >
+                  Sebelumnya
+                </button>
+                {Array.from({ length: Math.min(5, meta.last_page) }, (_, index) => {
+                  const start = Math.max(1, Math.min(meta.current_page - 2, meta.last_page - 4))
+                  const number = start + index
+                  if (number > meta.last_page) return null
+
+                  return (
+                    <button
+                      key={number}
+                      type="button"
+                      className={`dt-page ${number === meta.current_page ? 'is-active' : ''}`}
+                      onClick={() => setPage(number)}
+                    >
+                      {number}
+                    </button>
+                  )
+                })}
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={meta.current_page >= meta.last_page}
+                  onClick={() => setPage(meta.current_page + 1)}
+                >
+                  Berikutnya
+                </button>
               </div>
-
-              <div className="field span-2">
-                <label htmlFor="menu-image">Foto</label>
-                <div className="image-picker">
-                  <img src={draft.image} alt="Pratinjau" />
-                  <select
-                    id="menu-image"
-                    value={draft.image}
-                    onChange={(event) => setDraft({ ...draft, image: event.target.value })}
-                  >
-                    {IMAGE_OPTIONS.map((path) => (
-                      <option key={path} value={path}>
-                        {path.replace('/products/', '').replace('.jpg', '')}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="field span-2">
-                <label htmlFor="menu-description">Deskripsi (opsional)</label>
-                <input
-                  id="menu-description"
-                  value={draft.description}
-                  onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                  placeholder="Bahan utama, porsi, catatan dapur"
-                />
-              </div>
-
-              <label className="check span-2">
-                <input
-                  type="checkbox"
-                  checked={draft.is_bestseller}
-                  onChange={(event) => setDraft({ ...draft, is_bestseller: event.target.checked })}
-                />
-                Tandai sebagai menu terlaris
-              </label>
-
-              <label className="check span-2">
-                <input
-                  type="checkbox"
-                  checked={draft.is_available}
-                  onChange={(event) => setDraft({ ...draft, is_available: event.target.checked })}
-                />
-                Tersedia untuk dijual
-              </label>
             </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>
-              <button type="button" className="btn-ghost" onClick={() => setDraft(null)}>
-                Batal
-              </button>
-              <button type="submit" className="btn-primary" disabled={saving}>
-                {saving ? 'Menyimpan…' : 'Simpan menu'}
-              </button>
-            </div>
-          </form>
-        </Modal>
+          )}
+        </>
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />
