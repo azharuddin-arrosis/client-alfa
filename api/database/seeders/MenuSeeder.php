@@ -73,6 +73,41 @@ class MenuSeeder extends Seeder
         }
     }
 
+    private function assignAddons(): void
+    {
+        $drinks = MenuItem::query()
+            ->whereHas('category', fn ($query) => $query->whereIn('name', ['Minuman', 'Kopi']))
+            ->orderBy('price')
+            ->get();
+
+        $desserts = MenuItem::query()
+            ->whereHas('category', fn ($query) => $query->where('name', 'Dessert'))
+            ->orderBy('price')
+            ->get();
+
+        $foods = MenuItem::query()
+            ->whereHas('category', fn ($query) => $query->whereIn('name', ['Nasi', 'Mie', 'Ayam', 'Sate', 'Paket']))
+            ->get();
+
+        foreach ($foods as $food) {
+            $suggestions = $drinks->take(3)->merge($desserts->take(1));
+
+            $food->addons()->syncWithoutDetaching(
+                $suggestions->values()->mapWithKeys(fn ($addon, $index) => [
+                    $addon->id => ['sort_order' => $index],
+                ])->all(),
+            );
+        }
+
+        foreach ($drinks as $drink) {
+            $drink->addons()->syncWithoutDetaching(
+                $desserts->values()->mapWithKeys(fn ($addon, $index) => [
+                    $addon->id => ['sort_order' => $index],
+                ])->all(),
+            );
+        }
+    }
+
     private function assignBranches(): void
     {
         $jakarta = Branch::withoutGlobalScopes()->where('code', 'CBG-01')->first();
@@ -126,6 +161,8 @@ class MenuSeeder extends Seeder
         $this->applyPromos();
 
         $this->assignBranches();
+
+        $this->assignAddons();
 
         $branch = Branch::withoutGlobalScopes()->where('code', 'CBG-01')->first();
 

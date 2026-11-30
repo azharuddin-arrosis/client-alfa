@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Branch\Models\Branch;
 use App\Modules\Menu\Models\MenuCategory;
 use App\Modules\Menu\Models\MenuItem;
+use App\Modules\Pos\Models\Voucher;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -23,6 +24,7 @@ class PosTransactionTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolePermissionSeeder::class);
+        $this->seed(\Database\Seeders\VoucherSeeder::class);
 
         $this->branch = Branch::factory()->create([
             'service_rate' => 5,
@@ -204,5 +206,96 @@ class PosTransactionTest extends TestCase
 
         $this->assertTrue($names->contains($available->name));
         $this->assertFalse($names->contains($notInBranch->name));
+    }
+
+    public function test_catalog_returns_addon_suggestions(): void
+    {
+        $main = $this->menuItem(40_000);
+        $drink = $this->menuItem(10_000);
+
+        $main->addons()->attach($drink->id, ['sort_order' => 0]);
+        $main->branches()->attach($this->branch->id, ['is_available' => true]);
+        $drink->branches()->attach($this->branch->id, ['is_available' => true]);
+
+        $response = $this->getJson('/api/pos/catalog?branch_id='.$this->branch->id)->assertOk();
+
+        $items = collect($response->json('data'))->flatMap(fn ($category) => $category['items']);
+        $row = $items->firstWhere('id', $main->id);
+
+        $this->assertNotNull($row);
+        $this->assertSame($drink->id, $row['addons'][0]['id']);
+        $this->assertSame(10_000, $row['addons'][0]['price']);
+    }
+
+    public function test_addon_is_priced_as_separate_line(): void
+    {
+        $main = $this->menuItem(40_000);
+        $drink = $this->menuItem(10_000);
+
+        $response = $this->postJson('/api/orders', [
+            'branch_id' => $this->branch->id,
+            'type' => 'takeaway',
+            'items' => [
+                ['menu_item_id' => $main->id, 'qty' => 1],
+                ['menu_item_id' => $drink->id, 'qty' => 1, 'note' => 'Add-on: '.$main->name],
+            ],
+        ])->assertCreated();
+
+        // 50.000 subtotal, service 5% = 2.500, PB1 10% = 5.250, total 57.750
+        $response
+            ->assertJsonPath('data.subtotal', 50_000)
+            ->assertJsonPath('data.grand_total', 57_750)
+            ->assertJsonCount(2, 'data.items');
+    }
+
+    public function test_voucher_check_returns_discount(): void
+    {
+        Voucher::updateOrCreate(['code' => 'HEMAT10'], [
+            'label' => 'Diskon 10%',
+            'type' => 'percent',
+            'value' => 10,
+            'min_purchase' => 50_000,
+            'max_discount' => 15_000,
+            'is_active' => true,
+        ]);
+
+        $this->postJson('/api/vouchers/check', ['code' => 'hemat10', 'subtotal' => 100_000])
+            ->assertOk()
+            ->assertJsonPath('data.code', 'HEMAT10')
+            ->assertJsonPath('data.discount', 10_000);
+    }
+
+    public function test_voucher_and_manual_discount_reduce_grand_total(): void
+    {
+        $item = $this->menuItem(100_000);
+
+        $response = $this->postJson('/api/orders', [
+            'branch_id' => $this->branch->id,
+            'type' => 'takeaway',
+            'voucher_code' => 'NGOPI5K',
+            'manual_discount' => 5_000,
+            'manual_discount_reason' => 'kompensasi lambat',
+            'items' => [['menu_item_id' => $item->id, 'qty' => 1]],
+        ])->assertCreated();
+
+        // subtotal 100.000 + service 5.000 + PB1 10.500 = 115.500
+        // voucher 5.000 + manual 5.000 → 105.500
+        $response
+            ->assertJsonPath('data.subtotal', 100_000)
+            ->assertJsonPath('data.voucher_discount', 5_000)
+            ->assertJsonPath('data.manual_discount', 5_000)
+            ->assertJsonPath('data.grand_total', 105_500);
+    }
+
+    public function test_invalid_voucher_is_rejected(): void
+    {
+        $item = $this->menuItem(50_000);
+
+        $this->postJson('/api/orders', [
+            'branch_id' => $this->branch->id,
+            'type' => 'takeaway',
+            'voucher_code' => 'TIDAKADA',
+            'items' => [['menu_item_id' => $item->id, 'qty' => 1]],
+        ])->assertStatus(422);
     }
 }

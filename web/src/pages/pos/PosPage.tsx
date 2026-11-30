@@ -73,6 +73,11 @@ export function PosPage() {
   const [method, setMethod] = useState<(typeof METHODS)[number]['id']>('tunai')
   const [cash, setCash] = useState('')
   const [busy, setBusy] = useState(false)
+  const [voucherInput, setVoucherInput] = useState('')
+  const [voucher, setVoucher] = useState<{ code: string; label: string; discount: number } | null>(null)
+  const [voucherError, setVoucherError] = useState<string | null>(null)
+  const [manualDiscount, setManualDiscount] = useState('')
+  const [manualReason, setManualReason] = useState('')
   const [receipt, setReceipt] = useState<PosOrder | null>(null)
 
   const [shiftOpen, setShiftOpen] = useState(false)
@@ -81,6 +86,7 @@ export function PosPage() {
   const [closeReport, setCloseReport] = useState<PosShift | null>(null)
   const [activeItem, setActiveItem] = useState<PosCatalogItem | null>(null)
   const [modalQty, setModalQty] = useState(1)
+  const [addonQty, setAddonQty] = useState<Record<number, number>>({})
   const [modalNotes, setModalNotes] = useState<string[]>([])
   const [modalNote, setModalNote] = useState('')
   const [txOpen, setTxOpen] = useState(false)
@@ -138,8 +144,14 @@ export function PosPage() {
   const taxRate = shift?.tax_rate ?? 0
   const service = round100((subtotal * serviceRate) / 100)
   const tax = round100(((subtotal + service) * taxRate) / 100)
-  const total = subtotal + service + tax
   const itemCount = lines.reduce((sum, line) => sum + line.qty, 0)
+
+  const manualValue = Math.min(
+    Number(manualDiscount.replace(/\D/g, '') || 0),
+    subtotal + service + tax,
+  )
+  const discountTotal = (voucher?.discount ?? 0) + manualValue
+  const total = Math.max(0, subtotal + service + tax - discountTotal)
 
   const cashValue = Number(cash.replace(/\D/g, '') || 0)
   const change = Math.max(0, cashValue - total)
@@ -166,6 +178,7 @@ export function PosPage() {
   const openItem = (item: PosCatalogItem) => {
     setActiveItem(item)
     setModalQty(1)
+    setAddonQty({})
     setModalNotes([])
     setModalNote('')
   }
@@ -190,8 +203,35 @@ export function PosPage() {
     if (!activeItem) return
     const extras = [...modalNotes, modalNote.trim()].filter(Boolean).join(', ')
     add(activeItem, modalQty, extras)
+
+    // Add-on jadi baris tersendiri agar stok & laporan tetap akurat per item.
+    activeItem.addons.forEach((addon) => {
+      const qty = addonQty[addon.id] ?? 0
+      if (qty > 0) {
+        setLines((current) => {
+          const note = `Add-on: ${activeItem.name}`
+          const existing = current.find((line) => line.menuId === addon.id && line.note === note)
+
+          if (existing) {
+            return current.map((line) =>
+              line === existing ? { ...line, qty: line.qty + qty } : line,
+            )
+          }
+
+          return [
+            ...current,
+            { menuId: addon.id, name: addon.name, price: addon.price, qty, note },
+          ]
+        })
+      }
+    })
+
     setActiveItem(null)
   }
+
+  const addonTotal = activeItem
+    ? activeItem.addons.reduce((sum, addon) => sum + addon.price * (addonQty[addon.id] ?? 0), 0)
+    : 0
 
   const setQty = (menuId: number, delta: number) =>
     setLines((current) =>
@@ -225,6 +265,19 @@ export function PosPage() {
     }
   }
 
+  const applyVoucher = async () => {
+    if (!voucherInput.trim()) return
+    setVoucherError(null)
+    try {
+      const response = await api.pos.checkVoucher(voucherInput.trim(), subtotal)
+      setVoucher(response.data)
+      setCash('')
+    } catch (cause) {
+      setVoucher(null)
+      setVoucherError(cause instanceof Error ? cause.message : 'Voucher tidak bisa dipakai.')
+    }
+  }
+
   const pay = async () => {
     if (!shift) return
     setBusy(true)
@@ -244,6 +297,9 @@ export function PosPage() {
         address: orderType === 'delivery' ? address : null,
         plate_number: orderType === 'drive_thru' ? plate : null,
         scheduled_at: scheduled,
+        voucher_code: voucher?.code ?? null,
+        manual_discount: manualValue,
+        manual_discount_reason: manualValue > 0 ? manualReason || 'Potongan langsung kasir' : null,
         items: lines.map((line) => ({
           menu_item_id: line.menuId,
           qty: line.qty,
@@ -261,6 +317,10 @@ export function PosPage() {
       setCheckoutOpen(false)
       setLines([])
       setCash('')
+      setVoucher(null)
+      setVoucherInput('')
+      setManualDiscount('')
+      setManualReason('')
       setAddress('')
       setPlate('')
       void loadData()
@@ -546,6 +606,14 @@ export function PosPage() {
               <span>PB1 {taxRate}%</span>
               <span className="numeric">{rupiah(tax)}</span>
             </div>
+            {discountTotal > 0 && (
+              <div className="sum-row">
+                <span>Diskon{voucher ? ` · ${voucher.code}` : ''}</span>
+                <span className="numeric" style={{ color: '#2f6b45' }}>
+                  −{rupiah(discountTotal)}
+                </span>
+              </div>
+            )}
             <div className="sum-row total">
               <span>Total</span>
               <span className="numeric">{rupiah(total)}</span>
@@ -625,6 +693,61 @@ export function PosPage() {
                 </div>
               </div>
 
+              {activeItem.addons.length > 0 && (
+                <div className="pay-section">
+                  <span className="label">Tambahkan juga (jadi satu pesanan)</span>
+                  <div className="addon-list">
+                    {activeItem.addons.map((addon) => {
+                      const qty = addonQty[addon.id] ?? 0
+
+                      return (
+                        <div className={`addon-row ${qty > 0 ? 'is-active' : ''}`} key={addon.id}>
+                          {addon.image ? (
+                            <img src={addon.image} alt="" className="addon-thumb" />
+                          ) : (
+                            <span className="addon-thumb" />
+                          )}
+                          <div className="addon-info">
+                            <strong>{addon.name}</strong>
+                            <small>{rupiah(addon.price)}</small>
+                          </div>
+                          <div className="qty-row">
+                            <button
+                              type="button"
+                              className="qty-btn"
+                              disabled={qty === 0}
+                              onClick={() =>
+                                setAddonQty((current) => ({
+                                  ...current,
+                                  [addon.id]: Math.max(0, (current[addon.id] ?? 0) - 1),
+                                }))
+                              }
+                              aria-label={`Kurangi ${addon.name}`}
+                            >
+                              <Icon name="minus" size={14} />
+                            </button>
+                            <span className="qty-value">{qty}</span>
+                            <button
+                              type="button"
+                              className="qty-btn"
+                              onClick={() =>
+                                setAddonQty((current) => ({
+                                  ...current,
+                                  [addon.id]: Math.min(9, (current[addon.id] ?? 0) + 1),
+                                }))
+                              }
+                              aria-label={`Tambah ${addon.name}`}
+                            >
+                              <Icon name="plus" size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="pay-section">
                 <span className="label">Tambahan / permintaan khusus</span>
                 <div className="note-chips">
@@ -664,7 +787,7 @@ export function PosPage() {
                 Batal
               </button>
               <button type="button" className="btn-pay" onClick={confirmItem}>
-                Tambah · {rupiah(activeItem.price_final * modalQty)}
+                Tambah · {rupiah(activeItem.price_final * modalQty + addonTotal)}
               </button>
             </div>
           </div>
@@ -806,6 +929,55 @@ export function PosPage() {
               )}
 
               <div className="pay-section">
+                <span className="label">Diskon &amp; voucher</span>
+
+                <div className="discount-row">
+                  <input
+                    className="line-note"
+                    style={{ width: '100%', padding: '9px 11px' }}
+                    placeholder="Kode voucher (mis. HEMAT10)"
+                    value={voucherInput}
+                    onChange={(event) => setVoucherInput(event.target.value.toUpperCase())}
+                  />
+                  <button type="button" className="btn-ghost" onClick={applyVoucher}>
+                    Terapkan
+                  </button>
+                </div>
+
+                {voucher && (
+                  <div className="discount-applied">
+                    <span>
+                      {voucher.code} · {voucher.label}
+                    </span>
+                    <strong>−{rupiah(voucher.discount)}</strong>
+                    <button type="button" onClick={() => setVoucher(null)} aria-label="Hapus voucher">
+                      <Icon name="close" size={13} />
+                    </button>
+                  </div>
+                )}
+
+                {voucherError && <p className="field-error">{voucherError}</p>}
+
+                <div className="discount-row">
+                  <input
+                    className="line-note"
+                    style={{ width: '100%', padding: '9px 11px' }}
+                    inputMode="numeric"
+                    placeholder="Potongan langsung (Rp)"
+                    value={manualDiscount}
+                    onChange={(event) => setManualDiscount(event.target.value.replace(/\D/g, ''))}
+                  />
+                  <input
+                    className="line-note"
+                    style={{ width: '100%', padding: '9px 11px' }}
+                    placeholder="Alasan potongan"
+                    value={manualReason}
+                    onChange={(event) => setManualReason(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="pay-section">
                 <span className="label">Metode pembayaran</span>
                 <div className="pay-methods">
                   {METHODS.map((item) => (
@@ -821,6 +993,13 @@ export function PosPage() {
                   ))}
                 </div>
               </div>
+
+              {discountTotal > 0 && (
+                <div className="shift-row">
+                  <span>Total diskon</span>
+                  <strong style={{ color: '#2f6b45' }}>−{rupiah(discountTotal)}</strong>
+                </div>
+              )}
 
               <div className="pay-amount">
                 <span>Total tagihan</span>
@@ -896,6 +1075,13 @@ export function PosPage() {
               <h2>Pembayaran berhasil</h2>
               <p>{receipt.code}</p>
               <p className="receipt-total">{rupiah(receipt.grand_total)}</p>
+              {(receipt.voucher_discount > 0 || receipt.manual_discount > 0) && (
+                <p style={{ fontSize: 12 }}>
+                  Diskon{' '}
+                  {receipt.voucher_code ? `voucher ${receipt.voucher_code} ` : ''}
+                  −{rupiah(receipt.voucher_discount + receipt.manual_discount)}
+                </p>
+              )}
               {receipt.payments[0]?.change_amount > 0 && (
                 <p>Kembalian {rupiah(receipt.payments[0].change_amount)}</p>
               )}

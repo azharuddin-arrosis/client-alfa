@@ -88,7 +88,7 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/branches` | Daftar cabang dari API + tambah/ubah |
 | `/admin/orders` | Transaksi POS: filter periode/cabang/status/metode/tipe + detail item & pembayaran |
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
-| `/pos` | POS kasir nyata: shift, katalog API, order, pembayaran, struk, daftar transaksi shift, reset keranjang, blind close |
+| `/pos` | POS kasir: shift, katalog API, modal item + add-on, voucher & potongan langsung, pembayaran, struk, daftar transaksi shift, blind close |
 
 ## Komponen list reusable
 

@@ -1,4 +1,4 @@
-import { getSession } from './tokenStore'
+import { clearSession, getSession } from './tokenStore'
 import type { AuthSession, User } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
@@ -51,8 +51,29 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
 
 async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
   const session = await getSession()
-  if (!session) throw new ApiError('Sesi berakhir. Silakan masuk lagi.', 401)
-  return request<T>(path, init, session.token)
+
+  if (!session) {
+    redirectToLogin()
+    throw new ApiError('Sesi berakhir. Silakan masuk lagi.', 401)
+  }
+
+  try {
+    return await request<T>(path, init, session.token)
+  } catch (error) {
+    // Token kedaluwarsa / dicabut: langsung keluar, jangan biarkan user menatap "Unauthenticated".
+    if (error instanceof ApiError && error.status === 401) {
+      await clearSession()
+      redirectToLogin()
+    }
+
+    throw error
+  }
+}
+
+function redirectToLogin() {
+  if (typeof window === 'undefined') return
+  if (window.location.pathname.startsWith('/login')) return
+  window.location.assign('/login?expired=1')
 }
 
 const json = (body: unknown): RequestInit => ({
@@ -181,6 +202,11 @@ export const api = {
       return authorized<{ data: unknown[]; meta: unknown }>(`/orders?${search.toString()}`)
     },
     order: (id: number) => authorized<{ data: unknown }>(`/orders/${id}`),
+    checkVoucher: (code: string, subtotal: number) =>
+      authorized<{ data: { code: string; label: string; discount: number } }>(
+        '/vouchers/check',
+        json({ code, subtotal }),
+      ),
     createOrder: (body: unknown) => authorized('/orders', json(body)),
     payOrder: (orderId: number, body: unknown) =>
       authorized(`/orders/${orderId}/payments`, json(body)),

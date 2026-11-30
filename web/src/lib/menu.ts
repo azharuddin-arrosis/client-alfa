@@ -81,6 +81,13 @@ export const IMAGE_OPTIONS = [
 ]
 
 
+export interface PosAddon {
+  id: number
+  name: string
+  price: number
+  image: string | null
+}
+
 export interface PosCatalogItem {
   id: number
   name: string
@@ -89,6 +96,7 @@ export interface PosCatalogItem {
   promo_label: string | null
   is_bestseller: boolean
   image: string | null
+  addons: PosAddon[]
 }
 
 export interface PosCatalogCategory {
@@ -134,6 +142,10 @@ export interface PosOrder {
   service_total: number
   tax_total: number
   discount_total: number
+  voucher_code: string | null
+  voucher_discount: number
+  manual_discount: number
+  manual_discount_reason: string | null
   paid_total: number
   payments: { id: number; method: string; amount: number; change_amount: number }[]
 }
@@ -159,6 +171,10 @@ export interface AdminOrder {
   created_at: string
   subtotal: number
   discount_total: number
+  voucher_code: string | null
+  voucher_discount: number
+  manual_discount: number
+  manual_discount_reason: string | null
   service_total: number
   tax_total: number
   grand_total: number

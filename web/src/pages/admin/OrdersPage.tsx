@@ -220,6 +220,27 @@ export function OrdersPage() {
           ),
       },
       {
+        id: 'discount',
+        header: 'Diskon',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const total =
+            row.original.discount_total +
+            row.original.voucher_discount +
+            row.original.manual_discount
+
+          if (total <= 0) return <span style={{ color: 'var(--muted)' }}>—</span>
+
+          return (
+            <div className="dt-discount">
+              <span className="pill ok">−{rupiah(total)}</span>
+              {row.original.voucher_code && <small>Voucher {row.original.voucher_code}</small>}
+              {row.original.manual_discount > 0 && <small>Potongan langsung</small>}
+            </div>
+          )
+        },
+      },
+      {
         accessorKey: 'grand_total',
         header: 'Total',
         cell: ({ row }) => <div className="dt-price"><strong>{rupiah(row.original.grand_total)}</strong></div>,
@@ -346,8 +367,20 @@ export function OrdersPage() {
               </div>
               {detail.discount_total > 0 && (
                 <div className="shift-row">
-                  <span>Diskon / promo</span>
+                  <span>Diskon promo</span>
                   <strong>−{rupiah(detail.discount_total)}</strong>
+                </div>
+              )}
+              {detail.voucher_discount > 0 && (
+                <div className="shift-row">
+                  <span>Voucher {detail.voucher_code}</span>
+                  <strong>−{rupiah(detail.voucher_discount)}</strong>
+                </div>
+              )}
+              {detail.manual_discount > 0 && (
+                <div className="shift-row">
+                  <span>Potongan langsung{detail.manual_discount_reason ? ` · ${detail.manual_discount_reason}` : ''}</span>
+                  <strong>−{rupiah(detail.manual_discount)}</strong>
                 </div>
               )}
               <div className="shift-row">

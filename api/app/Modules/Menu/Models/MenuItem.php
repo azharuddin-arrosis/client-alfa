@@ -42,6 +42,19 @@ class MenuItem extends Model
             ->withTimestamps();
     }
 
+    /**
+     * Saran add-on (nasi/minum/dessert) untuk item ini.
+     */
+    public function addons(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            self::class,
+            'menu_item_addons',
+            'menu_item_id',
+            'addon_menu_item_id',
+        )->withPivot('sort_order')->orderBy('menu_item_addons.sort_order');
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(MenuItemImage::class)->orderByDesc('is_primary')->orderBy('sort_order');

@@ -31,9 +31,15 @@ class DemoDataSeeder extends Seeder
             ],
         );
 
-        $this->user('owner@resto.test', 'Owner Demo', 'owner', null);
-        $this->user('manager.jakarta@resto.test', 'Branch Manager Jakarta', 'branch_manager', $jakarta->id);
-        $this->user('kasir@resto.test', 'Kasir Jakarta', 'kasir', $jakarta->id, pin: '1234');
+        $bandung = Branch::withoutGlobalScopes()->where('code', 'CBG-02')->first();
+
+        $this->user('owner@resto.test', 'Arif Nugroho', 'owner', null);
+        $this->user('manager.jakarta@resto.test', 'Rina Kartika', 'branch_manager', $jakarta->id);
+
+        // Kasir = nama orang, terikat ke cabangnya masing-masing.
+        $this->user('kasir@resto.test', 'Andi Pratama', 'kasir', $jakarta->id, pin: '1234');
+        $this->user('kasir.bandung@resto.test', 'Sinta Maharani', 'kasir', $bandung?->id, pin: '2345');
+        $this->user('waiter@resto.test', 'Bagas Prasetyo', 'waiter', $jakarta->id);
     }
 
     private function user(

@@ -14,7 +14,8 @@ class Order extends Model
     protected $fillable = [
         'code', 'branch_id', 'shift_id', 'user_id', 'table_id', 'type', 'guest_count',
         'customer_name', 'address', 'plate_number', 'scheduled_at', 'status',
-        'subtotal', 'discount_total', 'service_total', 'tax_total', 'rounding_total', 'grand_total',
+        'subtotal', 'discount_total', 'voucher_code', 'voucher_discount', 'manual_discount',
+        'manual_discount_reason', 'service_total', 'tax_total', 'rounding_total', 'grand_total',
         'paid_at', 'voided_at', 'void_reason',
     ];
 
@@ -27,6 +28,8 @@ class Order extends Model
             'guest_count' => 'integer',
             'subtotal' => 'integer',
             'discount_total' => 'integer',
+            'voucher_discount' => 'integer',
+            'manual_discount' => 'integer',
             'service_total' => 'integer',
             'tax_total' => 'integer',
             'rounding_total' => 'integer',

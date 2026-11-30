@@ -28,6 +28,13 @@ class CatalogController extends Controller
                     ->whereHas('branches', fn ($branchQuery) => $branchQuery
                         ->where('branches.id', $branchId)
                         ->where('menu_item_branches.is_available', true))
+                    ->with(['addons' => function ($addonQuery) use ($branchId) {
+                        $addonQuery
+                            ->where('is_available', true)
+                            ->whereHas('branches', fn ($branchQuery) => $branchQuery
+                                ->where('branches.id', $branchId)
+                                ->where('menu_item_branches.is_available', true));
+                    }])
                     ->orderBy('name');
             }])
             ->orderBy('sort_order')
@@ -45,6 +52,12 @@ class CatalogController extends Controller
                     'promo_label' => $item->promoPrice() !== null ? $item->promo_label : null,
                     'is_bestseller' => $item->is_bestseller,
                     'image' => $item->primaryImage()?->url ?? $item->image,
+                    'addons' => $item->addons->map(fn ($addon) => [
+                        'id' => $addon->id,
+                        'name' => $addon->name,
+                        'price' => $addon->effectivePrice(),
+                        'image' => $addon->primaryImage()?->url ?? $addon->image,
+                    ])->values(),
                 ])->values(),
             ])->values(),
         ]);

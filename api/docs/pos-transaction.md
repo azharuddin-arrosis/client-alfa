@@ -70,6 +70,30 @@ POST /api/orders/{id}/payments { method, amount, tendered?, reference? }
 POST /api/orders/{id}/void     { reason }
 ```
 
+Diskon opsional saat membuat order:
+
+```json
+{
+  "voucher_code": "HEMAT10",
+  "manual_discount": 2000,
+  "manual_discount_reason": "kompensasi"
+}
+```
+
+- **Voucher**: divalidasi server (aktif, periode, min belanja, kuota). Persen/nominal,
+  maksimum potongan didukung.
+- **Potongan langsung**: nominal bebas, di-cap agar total tidak negatif.
+- `grand_total = subtotal + service + tax − voucher_discount − manual_discount`.
+
+Cek voucher sebelum checkout:
+
+```
+POST /api/vouchers/check   { code, subtotal }
+→ { data: { code, label, discount } }
+```
+
+Voucher demo: `HEMAT10` (10%, min 50rb, maks 15rb), `NGOPI5K` (Rp 5.000, min 25rb).
+
 `type`: `dine_in` | `takeaway` | `delivery` | `drive_thru`.
 `items[]`: `{ menu_item_id, qty, note? }`.
 
@@ -111,6 +135,12 @@ daftar transaksi shift di POS.
 
 `shifts`, `cash_movements`, `orders`, `order_items`, `payments`
 (+ kolom `service_rate`, `tax_rate`, `tax_label`, `tax_included` di `branches`).
+
+## Data diskon di order
+
+`discount_total` (promo item), `voucher_code`, `voucher_discount`, `manual_discount`,
+`manual_discount_reason` — semuanya ikut di respons list & detail order
+(dipakai kolom **Diskon** di halaman Transaksi).
 
 ## Test
 

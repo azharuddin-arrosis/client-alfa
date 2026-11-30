@@ -10,6 +10,7 @@ use App\Modules\Menu\Controllers\MenuItemController;
 use App\Modules\Pos\Controllers\CatalogController;
 use App\Modules\Pos\Controllers\OrderController;
 use App\Modules\Pos\Controllers\ShiftController;
+use App\Modules\Pos\Controllers\VoucherController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -79,6 +80,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // POS: pesanan & pembayaran
     Route::get('orders', [OrderController::class, 'index']);
+    Route::post('vouchers/check', [VoucherController::class, 'check']);
     Route::post('orders', [OrderController::class, 'store']);
     Route::get('orders/{order}', [OrderController::class, 'show']);
     Route::post('orders/{order}/payments', [OrderController::class, 'pay']);

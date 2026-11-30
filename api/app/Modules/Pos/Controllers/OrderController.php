@@ -7,6 +7,7 @@ use App\Modules\Branch\Models\Branch;
 use App\Modules\Pos\Models\Order;
 use App\Modules\Pos\Models\Shift;
 use App\Modules\Pos\Services\PricingService;
+use App\Modules\Pos\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +15,10 @@ use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    public function __construct(private readonly PricingService $pricing)
-    {
+    public function __construct(
+        private readonly PricingService $pricing,
+        private readonly VoucherService $vouchers,
+    ) {
     }
 
     public function index(Request $request): JsonResponse
@@ -70,6 +73,9 @@ class OrderController extends Controller
             'address' => ['nullable', 'string', 'max:200'],
             'plate_number' => ['nullable', 'string', 'max:20'],
             'scheduled_at' => ['nullable', 'date'],
+            'voucher_code' => ['nullable', 'string', 'max:30'],
+            'manual_discount' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'manual_discount_reason' => ['nullable', 'string', 'max:120'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.menu_item_id' => ['required', 'integer', 'exists:menu_items,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
@@ -79,7 +85,27 @@ class OrderController extends Controller
         $branch = Branch::query()->findOrFail($data['branch_id']);
         $quote = $this->pricing->quote($branch, $data['items']);
 
-        $order = DB::transaction(function () use ($data, $quote, $request, $branch) {
+        $voucherDiscount = 0;
+        $voucherCode = null;
+
+        if (! empty($data['voucher_code'])) {
+            $voucher = $this->vouchers->resolve($data['voucher_code'], $quote['subtotal']);
+            $voucherDiscount = $voucher->discountFor($quote['subtotal']);
+            $voucherCode = strtoupper($voucher->code);
+        }
+
+        $manualDiscount = (int) ($data['manual_discount'] ?? 0);
+        $maxDiscount = $quote['subtotal'] + $quote['service_total'] + $quote['tax_total'];
+        $manualDiscount = max(0, min($manualDiscount, $maxDiscount - $voucherDiscount));
+
+        $quote['voucher_discount'] = $voucherDiscount;
+        $quote['manual_discount'] = $manualDiscount;
+        $quote['grand_total'] = max(
+            0,
+            $quote['subtotal'] + $quote['service_total'] + $quote['tax_total'] - $voucherDiscount - $manualDiscount,
+        );
+
+        $order = DB::transaction(function () use ($data, $quote, $request, $branch, $voucherCode, $voucherDiscount, $manualDiscount) {
             $order = Order::create([
                 'code' => Order::nextCode($branch->id),
                 'branch_id' => $branch->id,
@@ -95,6 +121,10 @@ class OrderController extends Controller
                 'status' => 'open',
                 'subtotal' => $quote['subtotal'],
                 'discount_total' => $quote['discount_total'],
+                'voucher_code' => $voucherCode,
+                'voucher_discount' => $voucherDiscount,
+                'manual_discount' => $manualDiscount,
+                'manual_discount_reason' => $data['manual_discount_reason'] ?? null,
                 'service_total' => $quote['service_total'],
                 'tax_total' => $quote['tax_total'],
                 'rounding_total' => $quote['rounding_total'],
@@ -201,6 +231,10 @@ class OrderController extends Controller
             'scheduled_at' => $order->scheduled_at?->toIso8601String(),
             'subtotal' => $order->subtotal,
             'discount_total' => $order->discount_total,
+            'voucher_code' => $order->voucher_code,
+            'voucher_discount' => $order->voucher_discount,
+            'manual_discount' => $order->manual_discount,
+            'manual_discount_reason' => $order->manual_discount_reason,
             'service_total' => $order->service_total,
             'tax_total' => $order->tax_total,
             'grand_total' => $order->grand_total,

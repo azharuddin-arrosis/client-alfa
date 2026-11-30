@@ -6,7 +6,7 @@ export const DEMO_PASSWORD = 'password'
 const demoUsers: Record<string, User> = {
   'owner@resto.test': {
     id: 1,
-    name: 'Owner Demo',
+    name: 'Arif Nugroho',
     email: 'owner@resto.test',
     branch_id: null,
     branch: null,
@@ -15,7 +15,7 @@ const demoUsers: Record<string, User> = {
   },
   'manager.jakarta@resto.test': {
     id: 2,
-    name: 'Branch Manager Jakarta',
+    name: 'Rina Kartika',
     email: 'manager.jakarta@resto.test',
     branch_id: 1,
     branch: { id: 1, code: 'CBG-01', name: 'Resto Jakarta Pusat', area: 'Jakarta' },
@@ -24,7 +24,7 @@ const demoUsers: Record<string, User> = {
   },
   'kasir@resto.test': {
     id: 3,
-    name: 'Kasir Jakarta',
+    name: 'Andi Pratama',
     email: 'kasir@resto.test',
     branch_id: 1,
     branch: { id: 1, code: 'CBG-01', name: 'Resto Jakarta Pusat', area: 'Jakarta' },
