@@ -100,12 +100,12 @@ export function ServiceLevelReportPage() {
         </article>
         <article className="kpi-card">
           <p className="kpi-label">Dapur</p>
-          <p className="kpi-value">{level ? duration(level.by_station.kitchen) : '—'}</p>
+          <p className="kpi-value">{level?.by_station ? duration(level.by_station.kitchen) : '—'}</p>
           <p className="kpi-foot">Rata-rata station</p>
         </article>
         <article className="kpi-card">
           <p className="kpi-label">Bar</p>
-          <p className="kpi-value">{level ? duration(level.by_station.bar) : '—'}</p>
+          <p className="kpi-value">{level?.by_station ? duration(level.by_station.bar) : '—'}</p>
           <p className="kpi-foot">Rata-rata station</p>
         </article>
         <article className="kpi-card">
