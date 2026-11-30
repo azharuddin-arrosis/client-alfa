@@ -861,3 +861,60 @@ a { color: inherit; text-decoration: none; }
 .toolbar .seg button { height: 34px; padding: 0 16px; border-radius: 8px; line-height: 1; }
 .toolbar .seg-light { background: #eef1f5; }
 .toolbar .toolbar-select { width: 240px; }
+
+/* ============================================================
+   List toolbar + filter modal (reusable)
+   ============================================================ */
+.list-toolbar { gap: 10px; }
+.list-search {
+  flex: 1; min-width: 260px; display: flex; align-items: center; gap: 8px; height: var(--control-h);
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0 6px 0 12px;
+  color: var(--muted);
+}
+.list-search input {
+  flex: 1; border: 0; outline: none; background: transparent; font: inherit; color: var(--ink);
+  min-width: 0;
+}
+.list-search-clear {
+  border: 0; background: transparent; color: var(--muted); width: 26px; height: 26px;
+  border-radius: 6px; display: grid; place-items: center; font-size: 12px;
+}
+.list-search-clear:hover { background: #f2f4f7; color: var(--ink); }
+.list-search-sep { width: 1px; height: 22px; background: var(--line); }
+.list-search-filter {
+  position: relative; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px;
+  background: #fff; color: var(--muted); display: grid; place-items: center;
+}
+.list-search-filter:hover { border-color: #d6dbe2; color: var(--ink); }
+.list-search-filter.is-active { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-ink); }
+.filter-count {
+  position: absolute; top: -7px; right: -7px; min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 999px; background: var(--gold); color: #221a05; font-size: 10px; font-weight: 700;
+  display: grid; place-items: center;
+}
+
+.filter-modal { width: min(560px, 100%); }
+.filter-grid { display: grid; gap: 14px; }
+.filter-check { align-items: flex-start; }
+.filter-check small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.filter-range-inputs { display: flex; align-items: center; gap: 8px; }
+.filter-range-inputs input {
+  width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 9px; padding: 0 11px;
+  font: inherit; background: #fbfcfd;
+}
+.filter-range-inputs span { color: var(--muted); }
+
+/* Kolom nomor & aksi ikon */
+.dt-row-number { width: 58px; text-align: center; color: var(--muted); font-family: var(--font-display); }
+th.dt-row-number { padding: 11px 10px; text-align: center; }
+.dt-icon-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.icon-btn-light.is-danger:hover { background: #fdecea; color: var(--danger); border-color: #f6c9c5; }
+.icon-btn-light.is-warn { color: #a9741c; border-color: #f2dfba; }
+.dt-discount { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.dt-discount small { color: var(--muted); font-size: 11px; }
+.dt-branches { display: flex; gap: 4px; flex-wrap: wrap; }
+.dt-thumb { position: relative; }
+.dt-thumb-count {
+  position: absolute; right: -4px; bottom: -4px; background: #1b2430; color: #fff;
+  font-size: 9px; line-height: 1.5; border-radius: 6px; padding: 0 4px;
+}

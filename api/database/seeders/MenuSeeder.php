@@ -73,6 +73,33 @@ class MenuSeeder extends Seeder
         }
     }
 
+    private function assignBranches(): void
+    {
+        $jakarta = Branch::withoutGlobalScopes()->where('code', 'CBG-01')->first();
+        $bandung = Branch::withoutGlobalScopes()->where('code', 'CBG-02')->first();
+
+        if (! $jakarta) {
+            return;
+        }
+
+        $all = MenuItem::query()->pluck('id');
+
+        MenuItem::query()->each(function (MenuItem $item) use ($jakarta) {
+            $item->branches()->syncWithoutDetaching([$jakarta->id => ['is_available' => true]]);
+        });
+
+        // Bandung hanya jual menu nasi, mie, ayam, minuman, kopi.
+        if ($bandung) {
+            $subset = MenuItem::query()
+                ->whereHas('category', fn ($query) => $query->whereIn('name', ['Nasi', 'Mie', 'Ayam', 'Minuman', 'Kopi']))
+                ->pluck('id');
+
+            MenuItem::query()->whereIn('id', $subset)->each(function (MenuItem $item) use ($bandung) {
+                $item->branches()->syncWithoutDetaching([$bandung->id => ['is_available' => true]]);
+            });
+        }
+    }
+
     public function run(): void
     {
         $order = 0;
@@ -97,6 +124,8 @@ class MenuSeeder extends Seeder
         }
 
         $this->applyPromos();
+
+        $this->assignBranches();
 
         $branch = Branch::withoutGlobalScopes()->where('code', 'CBG-01')->first();
 

@@ -21,8 +21,10 @@ export interface ApiMenuItem {
   promo_price: number | null
   effective_price: number
   image: string | null
+  images?: { id: number; url: string; is_primary: boolean }[]
   is_available: boolean
   is_bestseller: boolean
+  branches?: { id: number; code: string; name: string; is_available: boolean }[]
   updated_at?: string
 }
 

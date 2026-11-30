@@ -3,39 +3,87 @@ import { Link } from 'react-router-dom'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
-import { SearchSelect } from '../../components/SearchSelect'
+import { ListToolbar } from '../../components/ListToolbar'
 import { Toast } from '../../components/Toast'
+import { useDebounced } from '../../components/filters'
+import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
-import type { ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
+import type { ApiBranch, ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
 
 const PER_PAGE = 15
 
+const FILTER_FIELDS: FilterField[] = [
+  { kind: 'select', key: 'category', label: 'Kategori', options: [], placeholder: 'Semua kategori' },
+  { kind: 'select', key: 'branch', label: 'Siap di cabang', options: [], placeholder: 'Semua cabang' },
+  {
+    kind: 'select',
+    key: 'promo',
+    label: 'Promo',
+    options: [
+      { value: 'yes', label: 'Ada promo' },
+      { value: 'no', label: 'Tanpa promo' },
+    ],
+    placeholder: 'Semua',
+  },
+  {
+    kind: 'select',
+    key: 'status',
+    label: 'Status menu',
+    options: [
+      { value: 'available', label: 'Tersedia' },
+      { value: 'unavailable', label: 'Habis (86)' },
+    ],
+    placeholder: 'Semua status',
+  },
+  { kind: 'toggle', key: 'bestseller', label: 'Hanya menu terlaris' },
+]
+
+const discountLabel = (item: ApiMenuItem) => {
+  if (!item.promo_type || !item.promo_value || item.promo_price === null) return null
+
+  return item.promo_type === 'percent'
+    ? `Diskon ${item.promo_value}%`
+    : `Potongan ${rupiah(item.promo_value)}`
+}
+
 export function MenuPage() {
   const [categories, setCategories] = useState<ApiCategory[]>([])
+  const [branches, setBranches] = useState<ApiBranch[]>([])
   const [items, setItems] = useState<ApiMenuItem[]>([])
   const [meta, setMeta] = useState<PageMeta | null>(null)
   const [page, setPage] = useState(1)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
+  const [query, setQuery] = useState('')
+  const [filters, setFilters] = useState<FilterValues>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
-  const [activeCategory, setActiveCategory] = useState<'all' | number>('all')
   const [toast, setToast] = useState<string | null>(null)
 
+  const debouncedQuery = useDebounced(query, 350)
   const sortParam = sorting[0] ?? { id: 'name', desc: false }
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
+
     try {
       const response = await api.menuItems.list({
-        categoryId: activeCategory === 'all' ? undefined : activeCategory,
-        q: query.trim() || undefined,
+        q: debouncedQuery.trim() || undefined,
         page,
         perPage: PER_PAGE,
         sort: sortParam.id,
         direction: sortParam.desc ? 'desc' : 'asc',
+        categoryId: filters.category ? Number(filters.category) : undefined,
+        branchId: filters.branch ? Number(filters.branch) : undefined,
+        promo: filters.promo === 'yes' ? 'yes' : filters.promo === 'no' ? 'no' : undefined,
+        available:
+          filters.status === 'available'
+            ? true
+            : filters.status === 'unavailable'
+              ? false
+              : undefined,
+        bestseller: filters.bestseller === '1' ? true : undefined,
       })
       setItems(response.data as ApiMenuItem[])
       setMeta(response.meta as PageMeta)
@@ -44,7 +92,7 @@ export function MenuPage() {
     } finally {
       setLoading(false)
     }
-  }, [activeCategory, page, query, sortParam.id, sortParam.desc])
+  }, [debouncedQuery, page, sortParam.id, sortParam.desc, filters])
 
   useEffect(() => {
     void load()
@@ -55,7 +103,35 @@ export function MenuPage() {
       .list()
       .then((response) => setCategories(response.data as ApiCategory[]))
       .catch(() => setCategories([]))
+
+    api.branches
+      .list()
+      .then((response) => setBranches(response.data as ApiBranch[]))
+      .catch(() => setBranches([]))
   }, [])
+
+  const filterFields = useMemo<FilterField[]>(
+    () => [
+      {
+        ...(FILTER_FIELDS[0] as Extract<FilterField, { kind: 'select' }>),
+        options: categories.map((category) => ({
+          value: String(category.id),
+          label: category.name,
+        })),
+      },
+      {
+        ...(FILTER_FIELDS[1] as Extract<FilterField, { kind: 'select' }>),
+        options: branches.map((branch) => ({
+          value: String(branch.id),
+          label: `${branch.code} · ${branch.name}`,
+        })),
+      },
+      FILTER_FIELDS[2],
+      FILTER_FIELDS[3],
+      FILTER_FIELDS[4],
+    ],
+    [categories, branches],
+  )
 
   const toggleAvailability = async (item: ApiMenuItem) => {
     const next = !item.is_available
@@ -87,16 +163,6 @@ export function MenuPage() {
   const columns = useMemo<ColumnDef<ApiMenuItem, unknown>[]>(
     () => [
       {
-        id: 'image',
-        header: '',
-        enableSorting: false,
-        cell: ({ row }) => (
-          <div className="dt-thumb">
-            {row.original.image ? <img src={row.original.image} alt="" loading="lazy" /> : null}
-          </div>
-        ),
-      },
-      {
         accessorKey: 'name',
         header: 'Menu',
         cell: ({ row }) => (
@@ -105,6 +171,19 @@ export function MenuPage() {
               {row.original.name}
             </Link>
             <small>{row.original.category}</small>
+          </div>
+        ),
+      },
+      {
+        id: 'image',
+        header: 'Gambar',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="dt-thumb">
+            {row.original.image ? <img src={row.original.image} alt="" loading="lazy" /> : null}
+            {(row.original.images?.length ?? 0) > 1 && (
+              <span className="dt-thumb-count">{row.original.images?.length}</span>
+            )}
           </div>
         ),
       },
@@ -125,49 +204,74 @@ export function MenuPage() {
         ),
       },
       {
-        id: 'promo',
-        header: 'Promo',
+        id: 'discount',
+        header: 'Label diskon',
         enableSorting: false,
-        cell: ({ row }) =>
-          row.original.promo_price !== null ? (
-            <span className="pill warn">{row.original.promo_label ?? 'Promo'}</span>
-          ) : (
-            <span style={{ color: 'var(--muted)' }}>—</span>
-          ),
+        cell: ({ row }) => {
+          const label = discountLabel(row.original)
+          if (!label) return <span style={{ color: 'var(--muted)' }}>—</span>
+
+          return (
+            <div className="dt-discount">
+              <span className="pill warn">{label}</span>
+              {row.original.promo_label && <small>{row.original.promo_label}</small>}
+            </div>
+          )
+        },
       },
       {
-        id: 'status',
-        header: 'Status',
+        id: 'branches',
+        header: 'Siap di cabang',
         enableSorting: false,
-        cell: ({ row }) => (
-          <span className={`pill ${row.original.is_available ? 'ok' : 'danger'}`}>
-            {row.original.is_available ? 'Tersedia' : 'Habis'}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const ready = (row.original.branches ?? []).filter((branch) => branch.is_available)
+          if (ready.length === 0) {
+            return <span style={{ color: 'var(--muted)' }}>Belum ada cabang</span>
+          }
+
+          return (
+            <div className="dt-branches">
+              {ready.slice(0, 3).map((branch) => (
+                <span key={branch.id} className="chip chip-muted" title={branch.name}>
+                  {branch.code}
+                </span>
+              ))}
+              {ready.length > 3 && <span className="chip chip-muted">+{ready.length - 3}</span>}
+            </div>
+          )
+        },
       },
       {
         id: 'actions',
         header: '',
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="dt-actions">
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              onClick={() => toggleAvailability(row.original)}
+          <div className="dt-icon-actions">
+            <Link
+              to={`/admin/menu/${row.original.id}`}
+              className="icon-btn icon-btn-light"
+              title="Ubah menu"
+              aria-label={`Ubah ${row.original.name}`}
             >
-              {row.original.is_available ? 'Set habis' : 'Set tersedia'}
-            </button>
-            <Link to={`/admin/menu/${row.original.id}`} className="btn-ghost btn-sm">
-              Ubah
+              <Icon name="settings" size={16} />
             </Link>
             <button
               type="button"
-              className="icon-btn icon-btn-light"
+              className={`icon-btn icon-btn-light ${row.original.is_available ? 'is-warn' : ''}`}
+              onClick={() => toggleAvailability(row.original)}
+              title={row.original.is_available ? 'Tandai habis (86)' : 'Tandai tersedia'}
+              aria-label={`Ubah ketersediaan ${row.original.name}`}
+            >
+              <Icon name={row.original.is_available ? 'alert' : 'check'} size={16} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn icon-btn-light is-danger"
               onClick={() => remove(row.original)}
+              title="Hapus menu"
               aria-label={`Hapus ${row.original.name}`}
             >
-              <Icon name="close" size={15} />
+              <Icon name="close" size={16} />
             </button>
           </div>
         ),
@@ -189,42 +293,20 @@ export function MenuPage() {
         </Link>
       </div>
 
-      <div className="toolbar">
-        <label className="search-field">
-          <Icon name="search" size={17} />
-          <span className="sr-only">Cari menu</span>
-          <input
-            placeholder="Cari nama menu…"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setPage(1)
-            }}
-          />
-        </label>
-
-        <div className="toolbar-select">
-          <SearchSelect
-            label=""
-            value={activeCategory === 'all' ? 'all' : String(activeCategory)}
-            onChange={(value) => {
-              setActiveCategory(value === 'all' ? 'all' : Number(value))
-              setPage(1)
-            }}
-            options={[
-              { value: 'all', label: 'Semua kategori', hint: `${meta?.total ?? 0} menu` },
-              ...categories.map((category) => ({
-                value: String(category.id),
-                label: category.name,
-                hint: `${category.items_count ?? 0} menu`,
-              })),
-            ]}
-            placeholder="Pilih kategori…"
-          />
-        </div>
-
-
-      </div>
+      <ListToolbar
+        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder="Cari nama menu…"
+        fields={filterFields}
+        filters={filters}
+        onApplyFilters={(values) => {
+          setFilters(values)
+          setPage(1)
+        }}
+      />
 
       {error && (
         <p className="form-error" role="alert">
@@ -234,6 +316,7 @@ export function MenuPage() {
 
       <section className="card">
         <DataTable
+          rowNumber
           columns={columns}
           data={items}
           loading={loading}

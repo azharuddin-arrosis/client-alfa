@@ -300,4 +300,45 @@ class MenuTest extends TestCase
         $this->assertTrue($next->fresh()->is_primary);
         $this->assertDatabaseCount('menu_item_images', 1);
     }
+
+    public function test_items_can_be_filtered_by_branch_availability(): void
+    {
+        $jakarta = Branch::factory()->create();
+        $bandung = Branch::factory()->create();
+        $category = MenuCategory::create(['name' => 'Nasi']);
+
+        $both = MenuItem::create(['category_id' => $category->id, 'name' => 'Nasi Dua Cabang', 'price' => 30_000]);
+        $onlyJakarta = MenuItem::create(['category_id' => $category->id, 'name' => 'Nasi Jakarta', 'price' => 30_000]);
+
+        $both->branches()->sync([$jakarta->id, $bandung->id]);
+        $onlyJakarta->branches()->sync([$jakarta->id]);
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->getJson("/api/menu/items?branch_id={$bandung->id}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Nasi Dua Cabang')
+            ->assertJsonPath('data.0.branches.0.code', $jakarta->code);
+    }
+
+    public function test_items_can_be_filtered_by_promo(): void
+    {
+        $category = MenuCategory::create(['name' => 'Nasi']);
+        MenuItem::create(['category_id' => $category->id, 'name' => 'Tanpa Promo', 'price' => 20_000]);
+        MenuItem::create([
+            'category_id' => $category->id,
+            'name' => 'Dengan Promo',
+            'price' => 20_000,
+            'promo_type' => 'percent',
+            'promo_value' => 10,
+        ]);
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->getJson('/api/menu/items?promo=yes')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Dengan Promo');
+    }
 }

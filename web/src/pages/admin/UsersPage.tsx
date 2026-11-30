@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Icon } from '../../components/Icon'
+import type { ColumnDef } from '@tanstack/react-table'
+import { DataTable } from '../../components/DataTable'
+import { ListToolbar } from '../../components/ListToolbar'
 import { Modal } from '../../components/Modal'
 import { Toast } from '../../components/Toast'
+import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import { roleLabels } from '../../lib/mock'
 import type { ApiBranch, ApiUser } from '../../lib/menu'
 import type { Role } from '../../lib/types'
 
 const roleOptions = Object.keys(roleLabels) as Role[]
+const PER_PAGE = 10
 
 interface Draft {
   name: string
@@ -34,8 +38,8 @@ export function UsersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [roleFilter, setRoleFilter] = useState<'all' | Role>('all')
-  const [branchFilter, setBranchFilter] = useState<'all' | number>('all')
+  const [filters, setFilters] = useState<FilterValues>({})
+  const [page, setPage] = useState(1)
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [saving, setSaving] = useState(false)
@@ -64,20 +68,62 @@ export function UsersPage() {
     void load()
   }, [load])
 
+  const filterFields = useMemo<FilterField[]>(
+    () => [
+      {
+        kind: 'select',
+        key: 'role',
+        label: 'Peran',
+        placeholder: 'Semua peran',
+        options: roleOptions.map((role) => ({ value: role, label: roleLabels[role] })),
+      },
+      {
+        kind: 'select',
+        key: 'branch',
+        label: 'Cabang',
+        placeholder: 'Semua cabang',
+        options: branches.map((branch) => ({
+          value: String(branch.id),
+          label: branch.name,
+        })),
+      },
+      {
+        kind: 'select',
+        key: 'status',
+        label: 'Status akun',
+        placeholder: 'Semua status',
+        options: [
+          { value: 'active', label: 'Aktif' },
+          { value: 'inactive', label: 'Nonaktif' },
+        ],
+      },
+    ],
+    [branches],
+  )
+
   const filtered = useMemo(
     () =>
       users.filter((user) => {
+        const term = query.trim().toLowerCase()
         const matchQuery =
-          !query ||
-          user.name.toLowerCase().includes(query.toLowerCase()) ||
-          user.email.toLowerCase().includes(query.toLowerCase())
-        const matchRole = roleFilter === 'all' || user.roles.includes(roleFilter)
-        const matchBranch = branchFilter === 'all' || user.branch_id === branchFilter
+          !term ||
+          user.name.toLowerCase().includes(term) ||
+          user.email.toLowerCase().includes(term)
+        const matchRole = !filters.role || user.roles.includes(filters.role as Role)
+        const matchBranch =
+          !filters.branch || user.branch_id === Number(filters.branch)
+        const matchStatus =
+          !filters.status ||
+          (filters.status === 'active' ? user.is_active : !user.is_active)
 
-        return matchQuery && matchRole && matchBranch
+        return matchQuery && matchRole && matchBranch && matchStatus
       }),
-    [users, query, roleFilter, branchFilter],
+    [users, query, filters],
   )
+
+  const lastPage = Math.max(1, Math.ceil(filtered.length / PER_PAGE))
+  const currentPage = Math.min(page, lastPage)
+  const paged = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -106,6 +152,71 @@ export function UsersPage() {
     }
   }
 
+  const columns = useMemo<ColumnDef<ApiUser, unknown>[]>(
+    () => [
+      {
+        id: 'name',
+        header: 'Nama',
+        cell: ({ row }) => (
+          <div className="branch-cell">
+            <span className="strong">{row.original.name}</span>
+            <small>{row.original.email}</small>
+          </div>
+        ),
+      },
+      {
+        id: 'role',
+        header: 'Peran',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+            {row.original.roles.map((role) => (
+              <span className="role-chip" key={role}>
+                {roleLabels[role as Role] ?? role}
+              </span>
+            ))}
+          </div>
+        ),
+      },
+      {
+        id: 'branch',
+        header: 'Cabang',
+        enableSorting: false,
+        cell: ({ row }) =>
+          typeof row.original.branch === 'object' && row.original.branch
+            ? row.original.branch.name
+            : 'Semua cabang',
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <span className={`pill ${row.original.is_active ? 'ok' : 'neutral'}`}>
+            {row.original.is_active ? 'Aktif' : 'Nonaktif'}
+          </span>
+        ),
+      },
+      {
+        id: 'last_login',
+        header: 'Aktivitas terakhir',
+        enableSorting: false,
+        cell: ({ row }) =>
+          row.original.last_login_at ? (
+            new Date(row.original.last_login_at).toLocaleString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          ) : (
+            <span style={{ color: 'var(--muted)' }}>Belum pernah masuk</span>
+          ),
+      },
+    ],
+    [],
+  )
+
   return (
     <>
       <div className="page-head">
@@ -118,51 +229,20 @@ export function UsersPage() {
         </button>
       </div>
 
-      <div className="toolbar">
-        <label className="search-field">
-          <Icon name="search" size={17} />
-          <span className="sr-only">Cari pengguna</span>
-          <input
-            placeholder="Cari nama atau email…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-
-        <label className="select-control">
-          <span className="sr-only">Filter peran</span>
-          <select
-            value={roleFilter}
-            onChange={(event) => setRoleFilter(event.target.value as 'all' | Role)}
-          >
-            <option value="all">Semua peran</option>
-            {roleOptions.map((role) => (
-              <option key={role} value={role}>
-                {roleLabels[role]}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="select-control">
-          <span className="sr-only">Filter cabang</span>
-          <select
-            value={branchFilter}
-            onChange={(event) =>
-              setBranchFilter(event.target.value === 'all' ? 'all' : Number(event.target.value))
-            }
-          >
-            <option value="all">Semua cabang</option>
-            {branches.map((branch) => (
-              <option key={branch.id} value={branch.id}>
-                {branch.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <span className="pill neutral">{filtered.length} pengguna</span>
-      </div>
+      <ListToolbar
+        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder="Cari nama atau email…"
+        fields={filterFields}
+        filters={filters}
+        onApplyFilters={(values) => {
+          setFilters(values)
+          setPage(1)
+        }}
+      />
 
       {error && (
         <p className="form-error" role="alert">
@@ -171,68 +251,15 @@ export function UsersPage() {
       )}
 
       <section className="card">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Nama</th>
-              <th>Peran</th>
-              <th>Cabang</th>
-              <th>Status</th>
-              <th>Aktivitas terakhir</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((user) => (
-              <tr key={user.id}>
-                <td>
-                  <div className="branch-cell">
-                    <span className="strong">{user.name}</span>
-                    <small>{user.email}</small>
-                  </div>
-                </td>
-                <td>
-                  {user.roles.map((role) => (
-                    <span className="role-chip" key={role}>
-                      {roleLabels[role as Role] ?? role}
-                    </span>
-                  ))}
-                </td>
-                <td>{typeof user.branch === 'object' && user.branch ? user.branch.name : 'Semua cabang'}</td>
-                <td>
-                  <span className={`pill ${user.is_active ? 'ok' : 'neutral'}`}>
-                    {user.is_active ? 'Aktif' : 'Nonaktif'}
-                  </span>
-                </td>
-                <td style={{ color: 'var(--muted)' }}>
-                  {user.last_login_at
-                    ? new Date(user.last_login_at).toLocaleString('id-ID', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    : 'Belum pernah masuk'}
-                </td>
-              </tr>
-            ))}
-
-            {!loading && filtered.length === 0 && (
-              <tr>
-                <td colSpan={5} style={{ padding: 28, textAlign: 'center', color: 'var(--muted)' }}>
-                  Tidak ada pengguna yang cocok. Ubah filter atau tambah pengguna baru.
-                </td>
-              </tr>
-            )}
-
-            {loading && (
-              <tr>
-                <td colSpan={5} style={{ padding: 28, textAlign: 'center', color: 'var(--muted)' }}>
-                  Memuat pengguna…
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <DataTable
+          rowNumber
+          columns={columns}
+          data={paged}
+          loading={loading}
+          page={{ current: currentPage, last: lastPage, total: filtered.length, perPage: PER_PAGE }}
+          onPageChange={setPage}
+          emptyText="Tidak ada pengguna yang cocok. Ubah filter atau tambah pengguna baru."
+        />
       </section>
 
       {open && (

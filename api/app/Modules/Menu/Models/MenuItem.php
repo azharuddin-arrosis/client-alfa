@@ -4,6 +4,7 @@ namespace App\Modules\Menu\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MenuItem extends Model
@@ -29,6 +30,13 @@ class MenuItem extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(MenuCategory::class, 'category_id');
+    }
+
+    public function branches(): BelongsToMany
+    {
+        return $this->belongsToMany(\App\Modules\Branch\Models\Branch::class, 'menu_item_branches')
+            ->withPivot('is_available')
+            ->withTimestamps();
     }
 
     public function images(): HasMany

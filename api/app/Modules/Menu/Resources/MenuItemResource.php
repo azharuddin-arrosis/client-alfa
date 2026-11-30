@@ -31,6 +31,12 @@ class MenuItemResource extends JsonResource
                 'is_primary' => $image->is_primary,
             ])->values()),
             'is_available' => $this->is_available,
+            'branches' => $this->whenLoaded('branches', fn () => $this->branches->map(fn ($branch) => [
+                'id' => $branch->id,
+                'code' => $branch->code,
+                'name' => $branch->name,
+                'is_available' => (bool) $branch->pivot->is_available,
+            ])->values()),
             'is_bestseller' => $this->is_bestseller,
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

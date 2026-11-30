@@ -42,6 +42,17 @@ Pagination mengembalikan `meta`:
 
 `sort` yang didukung: `name`, `price`, `category_id`, `updated_at`; `direction`: `asc`/`desc`.
 
+Filter tambahan:
+
+| Query | Arti |
+|---|---|
+| `promo=yes` / `promo=no` | ada promo / tanpa promo |
+| `bestseller=1` | hanya menu terlaris |
+| `price_min`, `price_max` | rentang harga |
+| `branch_id` | hanya menu yang **siap di cabang** itu |
+
+Respons item memuat `branches: [{ id, code, name, is_available }]` (ketersediaan per cabang).
+
 Body item:
 
 ```json

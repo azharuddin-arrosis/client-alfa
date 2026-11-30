@@ -94,6 +94,11 @@ export const api = {
       sort?: string
       direction?: 'asc' | 'desc'
       available?: boolean
+      branchId?: number
+      promo?: 'yes' | 'no'
+      bestseller?: boolean
+      priceMin?: number
+      priceMax?: number
     }) => {
       const search = new URLSearchParams()
       if (params?.categoryId) search.set('category_id', String(params.categoryId))
@@ -103,6 +108,11 @@ export const api = {
       if (params?.sort) search.set('sort', params.sort)
       if (params?.direction) search.set('direction', params.direction)
       if (params?.available !== undefined) search.set('available', params.available ? '1' : '0')
+      if (params?.branchId) search.set('branch_id', String(params.branchId))
+      if (params?.promo) search.set('promo', params.promo)
+      if (params?.bestseller !== undefined) search.set('bestseller', params.bestseller ? '1' : '0')
+      if (params?.priceMin) search.set('price_min', String(params.priceMin))
+      if (params?.priceMax) search.set('price_max', String(params.priceMax))
       const suffix = search.toString() ? `?${search.toString()}` : ''
       return authorized<{ data: unknown[]; meta: unknown }>(`/menu/items${suffix}`)
     },

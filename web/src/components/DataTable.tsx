@@ -12,6 +12,8 @@ interface DataTableProps<T> {
   onSortingChange?: (sorting: SortingState) => void
   emptyText?: string
   loading?: boolean
+  /** Tampilkan kolom nomor urut. */
+  rowNumber?: boolean
 }
 
 const formatNumber = (value: number) => new Intl.NumberFormat('id-ID').format(value)
@@ -25,6 +27,7 @@ export function DataTable<T>({
   onSortingChange,
   emptyText = 'Belum ada data.',
   loading = false,
+  rowNumber = false,
 }: DataTableProps<T>) {
   const table = useReactTable({
     data,
@@ -47,6 +50,7 @@ export function DataTable<T>({
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
+                {rowNumber && <th className="dt-row-number">No</th>}
                 {headerGroup.headers.map((header) => {
                   const sortable = header.column.getCanSort() && Boolean(onSortingChange)
                   const sorted = header.column.getIsSorted()
@@ -77,15 +81,20 @@ export function DataTable<T>({
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={columns.length} className="dt-empty">
+                <td colSpan={columns.length + (rowNumber ? 1 : 0)} className="dt-empty">
                   Memuat data…
                 </td>
               </tr>
             )}
 
             {!loading &&
-              table.getRowModel().rows.map((row) => (
+              table.getRowModel().rows.map((row, index) => (
                 <tr key={row.id}>
+                  {rowNumber && (
+                    <td className="dt-row-number">
+                      {(page ? (page.current - 1) * page.perPage : 0) + index + 1}
+                    </td>
+                  )}
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
                   ))}
@@ -94,7 +103,7 @@ export function DataTable<T>({
 
             {!loading && table.getRowModel().rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length} className="dt-empty">
+                <td colSpan={columns.length + (rowNumber ? 1 : 0)} className="dt-empty">
                   {emptyText}
                 </td>
               </tr>

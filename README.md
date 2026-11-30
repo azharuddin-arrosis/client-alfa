@@ -86,8 +86,22 @@ Detail endpoint auth: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md).
 | `/admin/menu` | Menu & harga: kartu (ribbon promo/terlaris, badge diskon, harga coret) atau tabel (TanStack), paging 12/halaman, toggle 86 |
 | `/admin/menu/new`, `/admin/menu/:id` | Detail menu: form + promo (searchable select) + upload multi-foto (pilih gambar utama) + pratinjau kartu POS |
 | `/admin/branches` | Daftar cabang dari API + tambah/ubah |
-| `/admin/users` | Pengguna dari API + filter + modal tambah pengguna |
+| `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
 | `/pos` | POS kasir: status bar, grid menu, cart, pajak, pembayaran, struk |
+
+## Komponen list reusable
+
+Semua halaman list memakai komponen yang sama (`web/src/components/`):
+
+| Komponen | Fungsi |
+|---|---|
+| `DataTable` | Tabel TanStack: sorting, kolom nomor, pagination server-side |
+| `ListToolbar` | Search langsung (debounced) + ikon panah untuk buka modal filter |
+| `FilterModal` | Modal filter schema-driven: select, toggle, range |
+| `filters.ts` | Tipe filter, `emptyFilterValues`, `countActiveFilters`, `useDebounced` |
+| `SearchSelect` | Combobox bisa diketik (Downshift) |
+
+Contoh implementasi: `pages/admin/MenuPage.tsx` (server-side) dan `pages/admin/UsersPage.tsx` (client-side).
 
 ## Roadmap pengerjaan
 

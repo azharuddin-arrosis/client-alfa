@@ -23,10 +23,19 @@ class MenuItemController extends Controller
         $perPage = min(100, max(1, $request->integer('per_page', 12)));
 
         $items = MenuItem::query()
-            ->with('category', 'images')
+            ->with('category', 'images', 'branches')
             ->when($request->integer('category_id'), fn ($query, $id) => $query->where('category_id', $id))
             ->when($request->has('available'), fn ($query) => $query->where('is_available', $request->boolean('available')))
             ->when($request->string('q')->toString(), fn ($query, $q) => $query->where('name', 'ilike', "%{$q}%"))
+            ->when($request->string('promo')->toString() === 'yes', fn ($query) => $query->whereNotNull('promo_type'))
+            ->when($request->string('promo')->toString() === 'no', fn ($query) => $query->whereNull('promo_type'))
+            ->when($request->has('bestseller'), fn ($query) => $query->where('is_bestseller', $request->boolean('bestseller')))
+            ->when($request->integer('price_min'), fn ($query, $min) => $query->where('price', '>=', $min))
+            ->when($request->integer('price_max'), fn ($query, $max) => $query->where('price', '<=', $max))
+            ->when($request->integer('branch_id'), fn ($query, $branchId) => $query->whereHas(
+                'branches',
+                fn ($branchQuery) => $branchQuery->where('branches.id', $branchId)->where('menu_item_branches.is_available', true),
+            ))
             ->orderBy($sort, $direction)
             ->paginate($perPage)
             ->withQueryString();
@@ -53,18 +62,30 @@ class MenuItemController extends Controller
     {
         abort_unless($request->user()->can('menu.manage'), 403);
 
-        $item = MenuItem::create($this->validated($request));
+        $data = $this->validated($request);
+        $branches = $data['branches'] ?? null;
+        unset($data['branches']);
 
-        return (new MenuItemResource($item->load('category', 'images')))->response()->setStatusCode(201);
+        $item = MenuItem::create($data);
+        $this->syncBranches($item, $branches);
+
+        return (new MenuItemResource($item->load('category', 'images', 'branches')))
+            ->response()
+            ->setStatusCode(201);
     }
 
     public function update(Request $request, MenuItem $menuItem): MenuItemResource
     {
         abort_unless($request->user()->can('menu.manage'), 403);
 
-        $menuItem->update($this->validated($request, $menuItem));
+        $data = $this->validated($request, $menuItem);
+        $branches = $data['branches'] ?? null;
+        unset($data['branches']);
 
-        return new MenuItemResource($menuItem->load('category', 'images'));
+        $menuItem->update($data);
+        $this->syncBranches($menuItem, $branches);
+
+        return new MenuItemResource($menuItem->load('category', 'images', 'branches'));
     }
 
     public function updateAvailability(Request $request, MenuItem $menuItem): MenuItemResource
@@ -87,6 +108,19 @@ class MenuItemController extends Controller
         return response()->json(null, 204);
     }
 
+    private function syncBranches(MenuItem $item, ?array $branchIds): void
+    {
+        if ($branchIds === null) {
+            return;
+        }
+
+        $item->branches()->sync(
+            collect($branchIds)
+                ->mapWithKeys(fn ($id) => [(int) $id => ['is_available' => true]])
+                ->all(),
+        );
+    }
+
     private function validated(Request $request, ?MenuItem $item = null): array
     {
         $data = $request->validate([
@@ -102,6 +136,8 @@ class MenuItemController extends Controller
             'promo_end' => ['nullable', 'date', 'after_or_equal:promo_start'],
             'is_available' => ['sometimes', 'boolean'],
             'is_bestseller' => ['sometimes', 'boolean'],
+            'branches' => ['sometimes', 'array'],
+            'branches.*' => ['integer', Rule::exists('branches', 'id')],
         ], [
             'promo_value.required_with' => 'Isi nilai promo bila tipe promo dipilih.',
             'promo_end.after_or_equal' => 'Tanggal selesai promo tidak boleh sebelum tanggal mulai.',
