@@ -1,6 +1,6 @@
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FilterModal } from './FilterModal'
 import { Icon } from './Icon'
@@ -85,20 +85,13 @@ export function DataTable<T>({
   toolbarExtra,
 }: DataTableProps<T>) {
   const [filterOpen, setFilterOpen] = useState(false)
-  const [clientPage, setClientPage] = useState(1)
   const activeFilters = countActiveFilters(fields, filters)
   const hasToolbar = Boolean(onQueryChange) || fields.length > 0 || Boolean(toolbarExtra)
 
   const size = pageSize ?? page?.perPage ?? 10
-  const clientLast = Math.max(1, Math.ceil(data.length / size))
-  const currentPage = Math.min(clientPage, clientLast)
-
-  // Reset halaman internal saat data/filter/ukuran berubah.
-  useEffect(() => {
-    setClientPage(1)
-  }, [data.length, query, size])
-
-  const viewData = page ? data : data.slice((currentPage - 1) * size, currentPage * size)
+  // Mode client: semua baris dirender tanpa pagination internal.
+  // Pagination internal sebelumnya memicu bug navigasi (URL berubah, konten macet).
+  const viewData = data
 
   const table = useReactTable({
     data: viewData,
@@ -111,6 +104,7 @@ export function DataTable<T>({
     },
     manualSorting: Boolean(onSortingChange),
     manualPagination: Boolean(page),
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
   })
 
@@ -162,12 +156,12 @@ export function DataTable<T>({
   }
 
   const viewPage = page ?? {
-    current: currentPage,
-    last: clientLast,
+    current: 1,
+    last: 1,
     total: data.length,
-    perPage: size,
+    perPage: Math.max(1, data.length),
   }
-  const showPager = Boolean(page) || data.length > 0
+  const showPager = Boolean(page)
   const from = viewPage.total === 0 ? 0 : (viewPage.current - 1) * viewPage.perPage + 1
   const to = Math.min(viewPage.current * viewPage.perPage, viewPage.total)
 
@@ -229,21 +223,23 @@ export function DataTable<T>({
 
           {toolbarExtra}
 
-          <label className="dt-size">
-            <span>Tampilkan</span>
-            <select
-              value={size}
-              onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
-              disabled={!onPageSizeChange}
-              aria-label="Jumlah baris per halaman"
-            >
-              {pageSizeOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </label>
+          {page && (
+            <label className="dt-size">
+              <span>Tampilkan</span>
+              <select
+                value={size}
+                onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
+                disabled={!onPageSizeChange}
+                aria-label="Jumlah baris per halaman"
+              >
+                {pageSizeOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       )}
 
@@ -351,10 +347,7 @@ export function DataTable<T>({
               type="button"
               className="btn-ghost btn-sm"
               disabled={viewPage.current <= 1}
-              onClick={() => {
-                if (page) onPageChange?.(viewPage.current - 1)
-                else setClientPage(viewPage.current - 1)
-              }}
+              onClick={() => onPageChange?.(viewPage.current - 1)}
             >
               ‹ Sebelumnya
             </button>
@@ -364,10 +357,7 @@ export function DataTable<T>({
                 key={number}
                 type="button"
                 className={`dt-page ${number === viewPage.current ? 'is-active' : ''}`}
-                onClick={() => {
-                  if (page) onPageChange?.(number)
-                  else setClientPage(number)
-                }}
+                onClick={() => onPageChange?.(number)}
               >
                 {number}
               </button>
@@ -377,10 +367,7 @@ export function DataTable<T>({
               type="button"
               className="btn-ghost btn-sm"
               disabled={viewPage.current >= viewPage.last}
-              onClick={() => {
-                if (page) onPageChange?.(viewPage.current + 1)
-                else setClientPage(viewPage.current + 1)
-              }}
+              onClick={() => onPageChange?.(viewPage.current + 1)}
             >
               Berikutnya ›
             </button>

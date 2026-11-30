@@ -41,9 +41,18 @@ class PosShiftController extends Controller
             ->first();
 
         if ($openShift) {
-            throw ValidationException::withMessages([
-                'employee_code' => ['Kasir ini masih punya shift terbuka. Tutup dulu shift sebelumnya.'],
-            ]);
+            // Kembalikan 409 + detail shift supaya UI bisa menawarkan serah terima.
+            return response()->json([
+                'message' => 'Kasir ini masih punya shift terbuka. Tutup dulu shift sebelumnya (serah terima).',
+                'code' => 'shift_open',
+                'open_shift' => [
+                    'id' => $openShift->id,
+                    'user_name' => $user->name,
+                    'opened_at' => $openShift->opened_at?->toIso8601String(),
+                    'opening_float' => (int) $openShift->opening_float,
+                    'expected_cash' => $this->shifts->expectedCash($openShift),
+                ],
+            ], 409);
         }
 
         $shift = Shift::create([

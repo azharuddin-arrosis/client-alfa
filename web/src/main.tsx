@@ -29,6 +29,12 @@ if (!import.meta.env.PROD) {
   }
 }
 
+declare global {
+  interface Window {
+    __hideBootSplash?: () => void
+  }
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
@@ -43,3 +49,6 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+// Splash index.html disembunyikan setelah React benar-benar terpasang.
+requestAnimationFrame(() => window.__hideBootSplash?.())

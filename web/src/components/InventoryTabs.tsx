@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { useCan } from '../lib/useCan'
 
 const TABS: { to: string; label: string; end?: boolean; permission?: string }[] = [
@@ -14,6 +14,7 @@ const TABS: { to: string; label: string; end?: boolean; permission?: string }[] 
 /** Navigasi tab untuk modul Inventory. */
 export function InventoryTabs() {
   const can = useCan()
+  const location = useLocation()
   const tabs = TABS.filter((tab) => can(tab.permission))
 
   if (tabs.length <= 1) return null
@@ -21,14 +22,18 @@ export function InventoryTabs() {
   return (
     <nav className="dt-tabs" aria-label="Navigasi inventory">
       {tabs.map((tab) => (
-        <NavLink
+        <a
           key={tab.to}
-          to={tab.to}
-          end={tab.end}
-          className={({ isActive }) => `dt-tab ${isActive ? 'is-active' : ''}`}
+          href={tab.to}
+          data-nav-link
+          className={`dt-tab ${
+            (tab.end ? location.pathname === tab.to : location.pathname.startsWith(tab.to))
+              ? 'is-active'
+              : ''
+          }`}
         >
           {tab.label}
-        </NavLink>
+        </a>
       ))}
     </nav>
   )

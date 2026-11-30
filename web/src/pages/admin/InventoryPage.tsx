@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
@@ -6,6 +7,7 @@ import { Icon } from '../../components/Icon'
 import { useDebounced } from '../../components/filters'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { number, rupiah } from '../../lib/format'
+import { qk } from '../../lib/queryClient'
 import { inventoryApi } from '../../lib/inventory'
 import type { InventoryCategory, InventoryItem, PageMeta } from '../../lib/inventory'
 import './inventory.css'
@@ -14,47 +16,35 @@ import { InventoryTabs } from '../../components/InventoryTabs'
 const PER_PAGE = 10
 
 export function InventoryPage() {
-  const [categories, setCategories] = useState<InventoryCategory[]>([])
-  const [items, setItems] = useState<InventoryItem[]>([])
-  const [meta, setMeta] = useState<PageMeta | null>(null)
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<FilterValues>({})
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
   const debouncedQuery = useDebounced(query, 350)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-
-    try {
-      const response = await inventoryApi.items.list({
+  const itemsQuery = useQuery({
+    queryKey: [...qk.menu, 'inventory-items', debouncedQuery, page, filters.category ?? ''],
+    queryFn: () =>
+      inventoryApi.items.list({
         q: debouncedQuery.trim() || undefined,
         categoryId: filters.category ? Number(filters.category) : undefined,
         page,
         perPage: PER_PAGE,
-      })
-      setItems(response.data)
-      setMeta(response.meta)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal memuat bahan baku.')
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedQuery, page, filters.category])
+      }),
+    placeholderData: keepPreviousData,
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const categoriesQuery = useQuery({
+    queryKey: [...qk.menu, 'inventory-categories'],
+    queryFn: () => inventoryApi.categories.list(),
+    staleTime: 5 * 60_000,
+  })
 
-  useEffect(() => {
-    inventoryApi.categories
-      .list()
-      .then((response) => setCategories(response.data))
-      .catch(() => setCategories([]))
-  }, [])
+  const items = (itemsQuery.data?.data ?? []) as InventoryItem[]
+  const meta = (itemsQuery.data?.meta ?? null) as PageMeta | null
+  const categories = (categoriesQuery.data?.data ?? []) as InventoryCategory[]
+  const loading = itemsQuery.isPending
+  const error = itemsQuery.error instanceof Error ? itemsQuery.error.message : null
 
   const filterFields = useMemo<FilterField[]>(
     () => [

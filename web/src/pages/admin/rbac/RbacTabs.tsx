@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { useCan } from '../../../lib/useCan'
 import './rbac.css'
 
@@ -11,6 +11,7 @@ const TABS: { to: string; label: string; permission?: string }[] = [
 
 export function RbacTabs() {
   const can = useCan()
+  const location = useLocation()
   const tabs = TABS.filter((tab) => can(tab.permission))
 
   if (tabs.length <= 1) return null
@@ -18,13 +19,14 @@ export function RbacTabs() {
   return (
     <nav className="rbac-tabs" aria-label="Navigasi RBAC">
       {tabs.map((tab) => (
-        <NavLink
+        <a
           key={tab.to}
-          to={tab.to}
-          className={({ isActive }) => (isActive ? 'is-active' : undefined)}
+          href={tab.to}
+          data-nav-link
+          className={location.pathname === tab.to ? 'is-active' : undefined}
         >
           {tab.label}
-        </NavLink>
+        </a>
       ))}
     </nav>
   )

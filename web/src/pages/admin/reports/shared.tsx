@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { branches } from '../../../lib/mock'
 import { useCan } from '../../../lib/useCan'
 import { rangeFromPreset } from '../../../lib/reports'
@@ -119,6 +119,7 @@ const TABS: { to: string; label: string; end?: boolean; permission?: string }[] 
 /** Sub-navigasi antar halaman laporan. */
 export function ReportTabs() {
   const can = useCan()
+  const location = useLocation()
   const tabs = TABS.filter((tab) => can(tab.permission))
 
   if (tabs.length <= 1) return null
@@ -126,14 +127,18 @@ export function ReportTabs() {
   return (
     <nav className="rp-tabs" aria-label="Jenis laporan">
       {tabs.map((tab) => (
-        <NavLink
+        <a
           key={tab.to}
-          to={tab.to}
-          end={tab.end}
-          className={({ isActive }) => (isActive ? 'is-active' : '')}
+          href={tab.to}
+          data-nav-link
+          className={
+            (tab.end ? location.pathname === tab.to : location.pathname.startsWith(tab.to))
+              ? 'is-active'
+              : ''
+          }
         >
           {tab.label}
-        </NavLink>
+        </a>
       ))}
     </nav>
   )

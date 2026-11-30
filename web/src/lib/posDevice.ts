@@ -22,11 +22,13 @@ export interface ShiftUser {
 
 export class PosApiError extends Error {
   status: number
+  payload: unknown
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, payload?: unknown) {
     super(message)
     this.name = 'PosApiError'
     this.status = status
+    this.payload = payload
   }
 }
 
@@ -89,7 +91,7 @@ export async function deviceRequest<T>(path: string, token: string, body?: unkno
     const message =
       (data && typeof data.message === 'string' && data.message) ||
       'Permintaan gagal diproses.'
-    throw new PosApiError(message, response.status)
+    throw new PosApiError(message, response.status, data)
   }
 
   return data as T

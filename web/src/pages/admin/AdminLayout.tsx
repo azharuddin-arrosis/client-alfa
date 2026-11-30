@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Select } from '../../components/Select'
 import { OfflineBanner } from '../../components/OfflineBanner'
@@ -323,15 +323,19 @@ export function AdminLayout() {
                           <span>{item.label}</span>
                         </a>
                       ) : item.to ? (
-                        <NavLink
+                        <a
                           key={item.label}
-                          to={item.to}
-                          end={item.end}
-                          className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}
+                          href={item.to}
+                          data-nav-link
+                          className={`nav-item${
+                            (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to))
+                              ? ' is-active'
+                              : ''
+                          }`}
                         >
                           <Icon name={item.icon} />
                           <span>{item.label}</span>
-                        </NavLink>
+                        </a>
                       ) : (
                         <span key={item.label} className="nav-item is-disabled" aria-disabled="true">
                           <Icon name={item.icon} />

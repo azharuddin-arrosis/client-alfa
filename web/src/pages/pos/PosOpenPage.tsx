@@ -6,6 +6,7 @@ import {
   PosApiError,
   activateDevice,
   getDevice,
+  handoverShift,
   openShiftByPin,
   shiftUsers,
 } from '../../lib/posDevice'
@@ -28,6 +29,13 @@ export function PosOpenPage() {
   const [activationCode, setActivationCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [conflict, setConflict] = useState<null | {
+    shiftId: number
+    userName: string
+    openedAt: string | null
+    expectedCash: number
+  }>(null)
+  const [countedCash, setCountedCash] = useState('')
 
   const loadUsers = useCallback(async (current: PosDeviceInfo) => {
     setBusy(true)
@@ -100,8 +108,57 @@ export function PosOpenPage() {
       // Reload penuh supaya AuthProvider memuat sesi baru dari IndexedDB.
       window.location.assign(homeFor(user))
     } catch (cause) {
+      if (cause instanceof PosApiError && cause.status === 409) {
+        const payload = cause.payload as {
+          open_shift?: { id: number; user_name: string; opened_at: string | null; expected_cash: number }
+        }
+        if (payload.open_shift) {
+          setConflict({
+            shiftId: payload.open_shift.id,
+            userName: payload.open_shift.user_name,
+            openedAt: payload.open_shift.opened_at,
+            expectedCash: payload.open_shift.expected_cash,
+          })
+          setCountedCash(String(payload.open_shift.expected_cash))
+          setError(cause.message)
+          return
+        }
+      }
       setError(cause instanceof Error ? cause.message : 'Gagal membuka shift.')
       setPin('')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Serah terima: tutup shift lama (blind close) lalu buka shift baru untuk kasir ini. */
+  const submitHandover = async () => {
+    if (!device || !selected || !conflict) return
+    setBusy(true)
+    setError(null)
+
+    try {
+      const response = await handoverShift(device.token, conflict.shiftId, {
+        counted_cash: Number(countedCash.replace(/\D/g, '') || 0),
+        employee_code: selected.employee_code ?? selected.name,
+        pin,
+        opening_float: Number(openingFloat.replace(/\D/g, '') || 0),
+      })
+
+      const user: User = {
+        id: response.user.id,
+        name: response.user.name,
+        email: '',
+        branch_id: response.user.branch_id,
+        branch: response.user.branch,
+        roles: response.user.roles as User['roles'],
+        permissions: response.user.permissions,
+      }
+
+      await saveSession({ token: response.token, user }, 'pos')
+      window.location.assign(homeFor(user))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Serah terima gagal.')
     } finally {
       setBusy(false)
     }
@@ -229,6 +286,41 @@ export function PosOpenPage() {
             </div>
 
             {error && <p className="field-error">{error}</p>}
+
+            {conflict && (
+              <div className="pos-conflict">
+                <strong>Shift sebelumnya masih terbuka</strong>
+                <p>
+                  {conflict.userName}
+                  {conflict.openedAt
+                    ? ` · dibuka ${new Date(conflict.openedAt).toLocaleString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : ''}
+                  {' · '}kas seharusnya Rp {conflict.expectedCash.toLocaleString('id-ID')}
+                </p>
+                <label className="pos-gate-label" htmlFor="counted-cash">
+                  Kas fisik dihitung (Rp) — blind close
+                </label>
+                <input
+                  id="counted-cash"
+                  inputMode="numeric"
+                  value={countedCash}
+                  onChange={(event) => setCountedCash(event.target.value.replace(/\D/g, ''))}
+                />
+                <button
+                  type="button"
+                  className="btn-primary btn-block"
+                  disabled={busy || pin.length < 4}
+                  onClick={submitHandover}
+                >
+                  {busy ? 'Memproses serah terima…' : 'Tutup shift lama & buka shift baru'}
+                </button>
+              </div>
+            )}
 
             <div className="pin-pad">
               {PIN_PAD.map((key) => (
