@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
-import { QrCode } from '../../components/QrCode'
+import { ThermalReceipt } from '../../components/ThermalReceipt'
 import { SyncBadge } from '../../components/SyncBadge'
 import { Spinner } from '../../components/LoadingOverlay'
 import { Toast } from '../../components/Toast'
@@ -1957,7 +1957,6 @@ export function PosPage() {
               <h2>Pembayaran berhasil</h2>
               <p>{receipt.code}</p>
               <p className="receipt-total">{rupiah(receipt.grand_total)}</p>
-              <QrCode value={receipt.code} size={92} alt="QR struk" />
               {(receipt.voucher_discount > 0 || receipt.manual_discount > 0) && (
                 <p style={{ fontSize: 12 }}>
                   Diskon{' '}
@@ -1969,8 +1968,22 @@ export function PosPage() {
                 <p>Kembalian {rupiah(receipt.payments[0].change_amount)}</p>
               )}
               <p style={{ fontSize: 11.5 }}>
-                Struk terkirim ke printer kasir &amp; dapur. Transaksi tercatat di shift ini.
+                Struk siap dicetak ke printer nota (58 mm). Transaksi tercatat di shift ini.
               </p>
+
+              <div className="receipt-paper">
+                <ThermalReceipt
+                  order={receipt}
+                  branchName={shift?.branch_name ?? branchName}
+                  cashier={user?.name}
+                  orderType={orderType}
+                  tableCode={orderType === 'dine_in' ? tableCode : null}
+                  guestCount={pax}
+                  method={method}
+                  cashReceived={Number(cash.replace(/\D/g, '') || 0)}
+                />
+              </div>
+
               <div className="receipt-actions">
                 <button type="button" className="btn-ghost" onClick={() => setReceipt(null)}>
                   Tutup

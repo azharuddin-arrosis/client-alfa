@@ -69,6 +69,10 @@
     <div class="brand">Twin Brother Studio</div>
     <div class="brand-sub">Proposal Pengajuan</div>
   </div>
+  <nav style="position:absolute; right:28px; display:flex; gap:16px;">
+    <a href="index.php" style="font-size:13px; color:var(--ink); text-decoration:none; font-weight:600;">Proposal</a>
+    <a href="progress.php" style="font-size:13px; color:var(--muted); text-decoration:none;">Progress</a>
+  </nav>
 </header>
 
 <main>
