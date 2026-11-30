@@ -22,7 +22,7 @@ import type { LineDraft } from './shared'
 import '../purchase.css'
 import { PurchaseTabs } from '../../../../components/PurchaseTabs'
 
-const PER_PAGE = 15
+const PER_PAGE = 10
 
 export function PurchaseListPage() {
   const navigate = useNavigate()
