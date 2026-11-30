@@ -24,6 +24,7 @@ export interface ApiMenuItem {
   images?: { id: number; url: string; is_primary: boolean }[]
   is_available: boolean
   is_bestseller: boolean
+  variant_groups?: VariantGroup[]
   branches?: { id: number; code: string; name: string; is_available: boolean }[]
   updated_at?: string
 }

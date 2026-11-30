@@ -121,9 +121,7 @@ export function AdminLayout() {
         label: 'Katalog & Harga',
         items: [
           { label: 'Menu & Foto', icon: 'menu', to: '/admin/menu' },
-          { label: 'Varian & Add-on', icon: 'menu', soon: true },
           { label: 'Promo & Voucher', icon: 'receipt', to: '/admin/promos' },
-          { label: 'Kategori Menu', icon: 'menu', to: '/admin/menu' },
           { label: 'Meja & Area', icon: 'branch', to: '/admin/tables' },
         ],
       },

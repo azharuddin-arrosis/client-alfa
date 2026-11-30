@@ -11,6 +11,7 @@ import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import type { ApiBranch, ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
+import { MenuCategoriesPanel } from './menu/MenuCategoriesPanel'
 
 const PER_PAGE = 10
 
@@ -48,7 +49,7 @@ const discountLabel = (item: ApiMenuItem) => {
     : `Potongan ${rupiah(item.promo_value)}`
 }
 
-export function MenuPage() {
+function MenuItemsPanel() {
   const [categories, setCategories] = useState<ApiCategory[]>([])
   const [branches, setBranches] = useState<ApiBranch[]>([])
   const [items, setItems] = useState<ApiMenuItem[]>([])
@@ -299,16 +300,6 @@ export function MenuPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Menu &amp; harga</h1>
-          <p>Data ini yang dipakai kasir di POS. Promo aktif otomatis memotong harga jual.</p>
-        </div>
-        <Link to="/admin/menu/new" className="btn-primary">
-          Tambah menu
-        </Link>
-      </div>
-
 
       {error && (
         <p className="form-error" role="alert">
@@ -394,6 +385,138 @@ export function MenuPage() {
       />
 
       <Toast message={toast} onDone={() => setToast(null)} />
+    </>
+  )
+}
+
+
+type MenuTab = 'menu' | 'kategori' | 'varian'
+
+function MenuVariantsPanel() {
+  const [rows, setRows] = useState<ApiMenuItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    void (async () => {
+      setLoading(true)
+      try {
+        const response = await api.menuItems.list({ perPage: 100 })
+        setRows(response.data as ApiMenuItem[])
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [])
+
+  const filtered = rows.filter((row) => row.name.toLowerCase().includes(query.toLowerCase()))
+
+  const columns = useMemo<ColumnDef<ApiMenuItem, unknown>[]>(
+    () => [
+      {
+        accessorKey: 'name',
+        header: 'Menu',
+        cell: ({ row }) => (
+          <div className="branch-cell">
+            <span className="strong">{row.original.name}</span>
+            <small>{row.original.category}</small>
+          </div>
+        ),
+      },
+      {
+        id: 'variants',
+        header: 'Varian',
+        enableSorting: false,
+        cell: ({ row }) => {
+          const groups = row.original.variant_groups ?? []
+          if (groups.length === 0) {
+            return <span style={{ color: 'var(--muted)' }}>Belum ada varian</span>
+          }
+          return (
+            <div className="dt-branches">
+              {groups.map((group) => (
+                <span key={group.id} className="chip chip-muted">
+                  {group.name} · {group.options.length}
+                </span>
+              ))}
+            </div>
+          )
+        },
+      },
+      {
+        id: 'actions',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="dt-icon-actions">
+            <Link to={`/admin/menu/${row.original.id}/variants`} className="btn-ghost btn-sm">
+              Atur varian
+            </Link>
+          </div>
+        ),
+      },
+    ],
+    [],
+  )
+
+  return (
+    <DataTable
+      title="Varian & add-on"
+      subtitle="Varian punya harga sendiri; add-on dikelola di dalam form menu."
+      rowNumber
+      columns={columns}
+      data={filtered}
+      loading={loading}
+      query={query}
+      onQueryChange={setQuery}
+      placeholder="Cari menu…"
+      emptyText="Belum ada menu."
+    />
+  )
+}
+
+export function MenuPage() {
+  const [tab, setTab] = useState<MenuTab>('menu')
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Menu &amp; harga</h1>
+          <p>Menu, kategori, dan varian dalam satu tempat. Data ini yang dipakai kasir di POS.</p>
+        </div>
+        {tab === 'menu' && (
+          <Link to="/admin/menu/new" className="btn-primary">
+            Tambah menu
+          </Link>
+        )}
+        {tab === 'kategori' && <span />}
+      </div>
+
+      <div className="dt-tabs" role="tablist" aria-label="Bagian menu">
+        {(
+          [
+            ['menu', 'Menu & foto'],
+            ['kategori', 'Kategori menu'],
+            ['varian', 'Varian & add-on'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={`dt-tab ${tab === key ? 'is-active' : ''}`}
+            onClick={() => setTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'menu' && <MenuItemsPanel />}
+      {tab === 'kategori' && <MenuCategoriesPanel />}
+      {tab === 'varian' && <MenuVariantsPanel />}
     </>
   )
 }

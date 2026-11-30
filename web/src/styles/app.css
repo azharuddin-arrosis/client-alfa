@@ -1516,3 +1516,15 @@ textarea.is-invalid {
 .dt-card .dt-foot { border-top: 1px solid var(--line); padding: 10px 16px; }
 .dt-card .dt-table th:first-child { padding-left: 16px; }
 .dt-card .dt-table td:first-child { padding-left: 16px; }
+
+/* Tab halaman (Menu, Reports) */
+.dt-tabs {
+  display: flex; align-items: center; gap: 4px; margin-bottom: 16px;
+  border-bottom: 1px solid var(--line); overflow-x: auto;
+}
+.dt-tab {
+  padding: 10px 14px; background: transparent; border: 0; border-bottom: 2px solid transparent;
+  color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap;
+}
+.dt-tab:hover { color: var(--ink); }
+.dt-tab.is-active { color: var(--gold-ink); border-bottom-color: var(--gold); font-weight: 600; }
