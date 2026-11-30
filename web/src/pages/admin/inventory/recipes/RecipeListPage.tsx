@@ -7,6 +7,7 @@ import { rupiah } from '../../../../lib/format'
 import { recipesApi } from '../../../../lib/recipes'
 import type { MenuItemLite, Recipe } from '../../../../lib/recipes'
 import '../recipes.css'
+import { InventoryTabs } from '../../../../components/InventoryTabs'
 
 interface Row {
   menu: MenuItemLite
@@ -157,6 +158,8 @@ export function RecipeListPage() {
           Bahan baku
         </Link>
       </div>
+
+      <InventoryTabs />
 
       <div className="rcp-summary">
         <div>

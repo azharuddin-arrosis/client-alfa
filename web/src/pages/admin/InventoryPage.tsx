@@ -9,6 +9,7 @@ import { number, rupiah } from '../../lib/format'
 import { inventoryApi } from '../../lib/inventory'
 import type { InventoryCategory, InventoryItem, PageMeta } from '../../lib/inventory'
 import './inventory.css'
+import { InventoryTabs } from '../../components/InventoryTabs'
 
 const PER_PAGE = 10
 
@@ -168,7 +169,7 @@ export function InventoryPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Bahan baku</h1>
+          <h1>Inventory</h1>
           <p>Master item inventory: kode, satuan, yield, dan HPP rata-rata per bahan.</p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
@@ -183,6 +184,8 @@ export function InventoryPage() {
           </Link>
         </div>
       </div>
+
+      <InventoryTabs />
 
 
       {error && (

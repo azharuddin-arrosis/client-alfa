@@ -8,6 +8,7 @@ import { number } from '../../lib/format'
 import { inventoryApi, MUTATION_TYPES } from '../../lib/inventory'
 import type { InventoryItem, PageMeta, StockMutation, Warehouse } from '../../lib/inventory'
 import './inventory.css'
+import { InventoryTabs } from '../../components/InventoryTabs'
 
 const PER_PAGE = 10
 
@@ -208,6 +209,8 @@ export function StockMutationsPage() {
           Stok gudang
         </Link>
       </div>
+
+      <InventoryTabs />
 
 
       {error && (

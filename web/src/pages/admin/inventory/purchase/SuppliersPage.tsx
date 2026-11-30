@@ -8,6 +8,7 @@ import { Toast } from '../../../../components/Toast'
 import { purchaseApi } from '../../../../lib/purchase'
 import type { BranchOption, Supplier, SupplierPayload } from '../../../../lib/purchase'
 import '../purchase.css'
+import { PurchaseTabs } from '../../../../components/PurchaseTabs'
 
 const emptyForm = (): SupplierPayload => ({
   code: '',
@@ -184,13 +185,15 @@ export function SuppliersPage() {
     <>
       <div className="page-head">
         <div>
-          <h1>Supplier</h1>
+          <h1>Purchasing &amp; transfer</h1>
           <p>Master pemasok bahan: kontak, tempo pembayaran, dan cabang pemakai.</p>
         </div>
         <button type="button" className="btn-primary" onClick={openCreate}>
           Tambah supplier
         </button>
       </div>
+
+      <PurchaseTabs />
 
       {error && !creating && (
         <p className="form-error" role="alert">
