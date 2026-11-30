@@ -42,6 +42,10 @@ class Navigation
                     'end' => $item['end'] ?? false,
                     'external' => $item['external'] ?? false,
                     'permission' => $item['permission'],
+                    'children' => array_values(array_filter(
+                        $item['children'] ?? [],
+                        fn (array $child) => ($child['permission'] ?? null) === null || $user->can($child['permission']),
+                    )),
                 ], $items),
             ];
         }
@@ -90,8 +94,33 @@ class Navigation
                 'key' => 'inventory',
                 'label' => 'Inventory & Biaya',
                 'items' => [
-                    ['label' => 'Inventory', 'icon' => 'inventory', 'to' => '/admin/inventory', 'permission' => 'stock.read'],
-                    ['label' => 'Purchasing & Transfer', 'icon' => 'supplier', 'to' => '/admin/inventory/suppliers', 'permission' => 'po.create'],
+                    [
+                        'label' => 'Inventory',
+                        'icon' => 'inventory',
+                        'to' => '/admin/inventory',
+                        'permission' => 'stock.read',
+                        'children' => [
+                            ['label' => 'Bahan baku', 'to' => '/admin/inventory', 'permission' => 'stock.read', 'end' => true],
+                            ['label' => 'Stok gudang', 'to' => '/admin/inventory/stock', 'permission' => 'stock.read'],
+                            ['label' => 'Mutasi stok', 'to' => '/admin/inventory/mutations', 'permission' => 'stock.read'],
+                            ['label' => 'Resep & HPP', 'to' => '/admin/inventory/recipes', 'permission' => 'menu.read'],
+                            ['label' => 'Opname', 'to' => '/admin/inventory/opname', 'permission' => 'stock.opname'],
+                            ['label' => 'Makan karyawan', 'to' => '/admin/inventory/staff-meal', 'permission' => 'stock.waste'],
+                            ['label' => 'Laporan inventory', 'to' => '/admin/inventory/reports', 'permission' => 'report.inventory'],
+                        ],
+                    ],
+                    [
+                        'label' => 'Purchasing & Transfer',
+                        'icon' => 'supplier',
+                        'to' => '/admin/inventory/suppliers',
+                        'permission' => 'po.create',
+                        'children' => [
+                            ['label' => 'Supplier', 'to' => '/admin/inventory/suppliers', 'permission' => 'supplier.manage', 'end' => true],
+                            ['label' => 'Purchase order', 'to' => '/admin/inventory/purchase', 'permission' => 'po.create', 'end' => true],
+                            ['label' => 'Penerimaan (GRN)', 'to' => '/admin/inventory/purchase/receipts', 'permission' => 'grn.create'],
+                            ['label' => 'Transfer cabang', 'to' => '/admin/inventory/transfer', 'permission' => 'stock.transfer'],
+                        ],
+                    ],
                 ],
             ],
             [

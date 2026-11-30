@@ -20,6 +20,8 @@ interface NavItem {
   external?: boolean
   /** Sembunyikan menu bila user tidak punya permission ini. */
   permission?: string
+  /** Sub-menu (halaman turunan) yang tampil di bawah item ini. */
+  children?: { label: string; to: string; end?: boolean; permission?: string }[]
 }
 
 interface NavGroup {
@@ -180,8 +182,33 @@ export function AdminLayout() {
         key: 'inventory',
         label: 'Inventory & Biaya',
         items: [
-          { label: 'Inventory', icon: 'inventory', to: '/admin/inventory', permission: 'stock.read' },
-          { label: 'Purchasing & Transfer', icon: 'supplier', to: '/admin/inventory/suppliers', permission: 'po.create' },
+          {
+            label: 'Inventory',
+            icon: 'inventory',
+            to: '/admin/inventory',
+            permission: 'stock.read',
+            children: [
+              { label: 'Bahan baku', to: '/admin/inventory', end: true, permission: 'stock.read' },
+              { label: 'Stok gudang', to: '/admin/inventory/stock', permission: 'stock.read' },
+              { label: 'Mutasi stok', to: '/admin/inventory/mutations', permission: 'stock.read' },
+              { label: 'Resep & HPP', to: '/admin/inventory/recipes', permission: 'menu.read' },
+              { label: 'Opname', to: '/admin/inventory/opname', permission: 'stock.opname' },
+              { label: 'Makan karyawan', to: '/admin/inventory/staff-meal', permission: 'stock.waste' },
+              { label: 'Laporan inventory', to: '/admin/inventory/reports', permission: 'report.inventory' },
+            ],
+          },
+          {
+            label: 'Purchasing & Transfer',
+            icon: 'supplier',
+            to: '/admin/inventory/suppliers',
+            permission: 'po.create',
+            children: [
+              { label: 'Supplier', to: '/admin/inventory/suppliers', end: true, permission: 'supplier.manage' },
+              { label: 'Purchase order', to: '/admin/inventory/purchase', end: true, permission: 'po.create' },
+              { label: 'Penerimaan (GRN)', to: '/admin/inventory/purchase/receipts', permission: 'grn.create' },
+              { label: 'Transfer cabang', to: '/admin/inventory/transfer', permission: 'stock.transfer' },
+            ],
+          },
         ],
       },
       {
@@ -389,6 +416,27 @@ export function AdminLayout() {
                           {item.soon && <em className="soon-pill">Soon</em>}
                         </span>
                       ),
+                    )}
+
+                    {group.items.flatMap((item) =>
+                      (item.children ?? []).map((child) => (
+                        <Link
+                          key={`${item.label}-${child.to}`}
+                          to={child.to}
+                          data-spa-nav
+                          className={`nav-subitem ${
+                            (child.end
+                              ? location.pathname === child.to
+                              : location.pathname === child.to ||
+                                location.pathname.startsWith(`${child.to}/`))
+                              ? 'is-active'
+                              : ''
+                          }`}
+                        >
+                          <span className="nav-subdot" />
+                          <span>{child.label}</span>
+                        </Link>
+                      )),
                     )}
                   </div>
                 )}
