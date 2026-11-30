@@ -18,6 +18,7 @@ const pageTitles: Record<string, string> = {
   '/admin/users': 'Pengguna',
   '/admin/menu': 'Menu & harga',
   '/admin/branches': 'Cabang',
+  '/admin/orders': 'Transaksi',
 }
 
 export function AdminLayout() {
@@ -44,6 +45,7 @@ export function AdminLayout() {
       items: [
         { label: 'Dashboard', icon: 'dashboard', to: '/admin', end: true },
         { label: 'POS', icon: 'pos', to: canOpenPos ? '/pos' : undefined, soon: !canOpenPos },
+        { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
       ],
     },
     {

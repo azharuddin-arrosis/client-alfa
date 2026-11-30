@@ -63,6 +63,7 @@ Hanya menu yang **tersedia dan terhubung ke cabang** tersebut. Harga promo sudah
 ## Order
 
 ```
+GET  /api/orders?status=paid&method=tunai&type=dine_in&branch_id=1&shift_id=2&q=INV&date_from=2026-11-01&page=1&per_page=15&sort=id&direction=desc
 POST /api/orders              { branch_id, shift_id?, type, items[] , table_id?, ... }
 GET  /api/orders/{id}
 POST /api/orders/{id}/payments { method, amount, tendered?, reference? }
@@ -101,6 +102,10 @@ Menu yang `is_available = false` ditolak (422). Kode order: `INV-YYYYMMDD-0001` 
 ```
 
 Status jadi `void`, order tetap tersimpan untuk audit (belum memotong stok — menunggu modul inventory).
+
+`GET /api/orders` mengembalikan `data` + `meta` (pagination) dan tiap order memuat
+`cashier`, `methods`, `created_at` — dipakai halaman **Transaksi** di admin dan
+daftar transaksi shift di POS.
 
 ## Tabel
 

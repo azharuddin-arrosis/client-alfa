@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/authContext'
 import { api } from '../../lib/api'
 import { clock, rupiah } from '../../lib/format'
 import type {
+  AdminOrder,
   ApiTable,
   PosCatalogCategory,
   PosCatalogItem,
@@ -46,6 +47,8 @@ export function PosPage() {
   const navigate = useNavigate()
 
   const branchId = user?.branch_id ?? 1
+  const branchName =
+    typeof user?.branch === 'object' && user.branch ? user.branch.name : 'Cabang'
 
   const [catalog, setCatalog] = useState<PosCatalogCategory[]>([])
   const [tables, setTables] = useState<ApiTable[]>([])
@@ -76,6 +79,13 @@ export function PosPage() {
   const [floatCash, setFloatCash] = useState('500000')
   const [closingCash, setClosingCash] = useState('')
   const [closeReport, setCloseReport] = useState<PosShift | null>(null)
+  const [activeItem, setActiveItem] = useState<PosCatalogItem | null>(null)
+  const [modalQty, setModalQty] = useState(1)
+  const [modalNotes, setModalNotes] = useState<string[]>([])
+  const [modalNote, setModalNote] = useState('')
+  const [txOpen, setTxOpen] = useState(false)
+  const [txOrders, setTxOrders] = useState<AdminOrder[]>([])
+  const [txLoading, setTxLoading] = useState(false)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -153,20 +163,34 @@ export function PosPage() {
     (orderType !== 'drive_thru' || plate.trim().length >= 3) &&
     shift !== null
 
-  const add = (item: PosCatalogItem) => {
+  const openItem = (item: PosCatalogItem) => {
+    setActiveItem(item)
+    setModalQty(1)
+    setModalNotes([])
+    setModalNote('')
+  }
+
+  const add = (item: PosCatalogItem, qty: number, note: string) => {
     setLines((current) => {
-      const existing = current.find((line) => line.menuId === item.id)
+      const existing = current.find((line) => line.menuId === item.id && line.note === note)
       if (existing) {
         return current.map((line) =>
-          line.menuId === item.id ? { ...line, qty: line.qty + 1 } : line,
+          line === existing ? { ...line, qty: line.qty + qty } : line,
         )
       }
 
       return [
         ...current,
-        { menuId: item.id, name: item.name, price: item.price_final, qty: 1, note: '' },
+        { menuId: item.id, name: item.name, price: item.price_final, qty, note },
       ]
     })
+  }
+
+  const confirmItem = () => {
+    if (!activeItem) return
+    const extras = [...modalNotes, modalNote.trim()].filter(Boolean).join(', ')
+    add(activeItem, modalQty, extras)
+    setActiveItem(null)
   }
 
   const setQty = (menuId: number, delta: number) =>
@@ -273,6 +297,31 @@ export function PosPage() {
     [total],
   )
 
+  const openTransactions = async () => {
+    setTxOpen(true)
+    setTxLoading(true)
+    try {
+      const response = await api.pos.orders({
+        shiftId: shift?.id,
+        perPage: 30,
+        sort: 'id',
+        direction: 'desc',
+      })
+      setTxOrders(response.data as AdminOrder[])
+    } catch {
+      setTxOrders([])
+    } finally {
+      setTxLoading(false)
+    }
+  }
+
+  const resetCart = () => {
+    setLines([])
+    setCash('')
+    setAddress('')
+    setPlate('')
+  }
+
   const handleLogout = async () => {
     await logout()
     navigate('/login', { replace: true })
@@ -291,12 +340,24 @@ export function PosPage() {
         </span>
         <span className="status-sep" />
         <span className="status-item">
-          <strong>{shift?.branch_name ?? 'Cabang'}</strong> · {user?.name ?? 'Kasir'}
+          <strong>{shift?.branch_name ?? branchName}</strong>
+        </span>
+        <span className="status-sep" />
+        <span className="status-item" title="Kasir aktif">
+          <Icon name="users" size={14} /> <strong>{user?.name ?? '—'}</strong>
         </span>
         {demo && <span className="pill warn">Mode demo</span>}
         <span className="grow" />
         <span className="status-item">{clock()}</span>
         <span className="status-sep" />
+        <button
+          type="button"
+          className="btn-ghost"
+          style={{ padding: '6px 12px' }}
+          onClick={openTransactions}
+        >
+          Transaksi
+        </button>
         <button
           type="button"
           className="btn-ghost"
@@ -364,7 +425,12 @@ export function PosPage() {
           ) : (
             <div className="product-grid">
               {visible.map((item) => (
-                <button key={item.id} type="button" className="product-card" onClick={() => add(item)}>
+                <button
+                  key={item.id}
+                  type="button"
+                  className="product-card"
+                  onClick={() => openItem(item)}
+                >
                   <span className="product-thumb">
                     {item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : null}
                     {item.promo_label && <span className="badge-best">Promo</span>}
@@ -396,7 +462,18 @@ export function PosPage() {
           <div className="cart-head">
             <div className="cart-head-top">
               <h2>Pesanan</h2>
-              <span className="pill neutral">{itemCount} item</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className="pill neutral">{itemCount} item</span>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={resetCart}
+                  disabled={lines.length === 0}
+                  title="Kosongkan keranjang"
+                >
+                  Reset
+                </button>
+              </div>
             </div>
             <p className="cart-meta">
               <span>{ORDER_TYPES.find((item) => item.id === orderType)?.label}</span>
@@ -489,6 +566,110 @@ export function PosPage() {
           </div>
         </aside>
       </div>
+
+      {activeItem && (
+        <div
+          className="pos-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setActiveItem(null)
+          }}
+        >
+          <div className="pay-panel item-modal" role="dialog" aria-modal="true" aria-label={activeItem.name}>
+            <div className="pay-head">
+              <div>
+                <h2>{activeItem.name}</h2>
+                <p>
+                  {activeItem.promo_label
+                    ? `${activeItem.promo_label} · ${rupiah(activeItem.price_final)}`
+                    : rupiah(activeItem.price_final)}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setActiveItem(null)}
+                aria-label="Tutup"
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+
+            <div className="pay-body">
+              {activeItem.image && (
+                <img className="item-modal-image" src={activeItem.image} alt={activeItem.name} />
+              )}
+
+              <div className="pay-section">
+                <span className="label">Jumlah</span>
+                <div className="qty-row">
+                  <button
+                    type="button"
+                    className="qty-btn"
+                    onClick={() => setModalQty((value) => Math.max(1, value - 1))}
+                    aria-label="Kurangi jumlah"
+                  >
+                    <Icon name="minus" size={15} />
+                  </button>
+                  <span className="qty-value">{modalQty}</span>
+                  <button
+                    type="button"
+                    className="qty-btn"
+                    onClick={() => setModalQty((value) => Math.min(99, value + 1))}
+                    aria-label="Tambah jumlah"
+                  >
+                    <Icon name="plus" size={15} />
+                  </button>
+                  <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-display)' }}>
+                    {rupiah(activeItem.price_final * modalQty)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pay-section">
+                <span className="label">Tambahan / permintaan khusus</span>
+                <div className="note-chips">
+                  {['Extra pedas', 'Tanpa sambal', 'Tanpa es', 'Less ice', 'Bungkus', 'Pisah sambal'].map(
+                    (option) => {
+                      const active = modalNotes.includes(option)
+
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          className={`note-chip ${active ? 'is-active' : ''}`}
+                          onClick={() =>
+                            setModalNotes((current) =>
+                              active ? current.filter((item) => item !== option) : [...current, option],
+                            )
+                          }
+                        >
+                          {option}
+                        </button>
+                      )
+                    },
+                  )}
+                </div>
+                <input
+                  className="line-note"
+                  style={{ width: '100%', padding: '9px 11px' }}
+                  placeholder="Catatan lain untuk dapur (opsional)"
+                  value={modalNote}
+                  onChange={(event) => setModalNote(event.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="pay-foot">
+              <button type="button" className="btn-ghost" onClick={() => setActiveItem(null)}>
+                Batal
+              </button>
+              <button type="button" className="btn-pay" onClick={confirmItem}>
+                Tambah · {rupiah(activeItem.price_final * modalQty)}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {checkoutOpen && (
         <div
@@ -836,6 +1017,79 @@ export function PosPage() {
                   {busy ? 'Membuka…' : 'Buka shift'}
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {txOpen && (
+        <div
+          className="pos-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setTxOpen(false)
+          }}
+        >
+          <div className="pay-panel" role="dialog" aria-modal="true" aria-label="Transaksi shift">
+            <div className="pay-head">
+              <div>
+                <h2>Transaksi shift ini</h2>
+                <p>
+                  {shift ? `Shift dibuka ${clock(new Date(shift.opened_at))}` : 'Belum ada shift aktif'} ·{' '}
+                  {txOrders.length} transaksi terakhir
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setTxOpen(false)}
+                aria-label="Tutup"
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+
+            <div className="pay-body">
+              {txLoading && (
+                <p style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--muted)' }}>
+                  <Spinner size={15} /> Memuat transaksi…
+                </p>
+              )}
+
+              {!txLoading && txOrders.length === 0 && (
+                <p style={{ color: 'var(--muted)' }}>Belum ada transaksi di shift ini.</p>
+              )}
+
+              <div className="tx-list">
+                {txOrders.map((order) => (
+                  <div className="tx-row" key={order.id}>
+                    <div>
+                      <strong>{order.code}</strong>
+                      <small>
+                        {order.created_at
+                          ? new Date(order.created_at).toLocaleTimeString('id-ID', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : ''}{' '}
+                        · {order.methods.map((m) => (m === 'tunai' ? 'Tunai' : m.toUpperCase())).join(', ') || '—'}
+                      </small>
+                    </div>
+                    <span className={`pill ${order.status === 'paid' ? 'ok' : order.status === 'void' ? 'danger' : 'warn'}`}>
+                      {order.status === 'paid' ? 'Lunas' : order.status === 'void' ? 'Void' : 'Terbuka'}
+                    </span>
+                    <strong className="tx-total">{rupiah(order.grand_total)}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pay-foot">
+              <button type="button" className="btn-ghost" onClick={() => void openTransactions()}>
+                Muat ulang
+              </button>
+              <button type="button" className="btn-pay" onClick={() => setTxOpen(false)}>
+                Tutup
+              </button>
             </div>
           </div>
         </div>

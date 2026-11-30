@@ -18,6 +18,44 @@ class OrderController extends Controller
     {
     }
 
+    public function index(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('order.read'), 403);
+
+        $perPage = min(100, max(1, $request->integer('per_page', 15)));
+        $sort = in_array($request->string('sort')->toString(), ['paid_at', 'grand_total', 'code'], true)
+            ? $request->string('sort')->toString()
+            : 'id';
+        $direction = $request->string('direction')->toString() === 'desc' ? 'desc' : 'asc';
+
+        $orders = Order::query()
+            ->with(['items', 'payments', 'table', 'user'])
+            ->when($request->integer('branch_id'), fn ($query, $id) => $query->where('branch_id', $id))
+            ->when($request->integer('shift_id'), fn ($query, $id) => $query->where('shift_id', $id))
+            ->when($request->string('status')->toString(), fn ($query, $status) => $query->where('status', $status))
+            ->when($request->string('type')->toString(), fn ($query, $type) => $query->where('type', $type))
+            ->when($request->string('method')->toString(), fn ($query, $method) => $query->whereHas(
+                'payments',
+                fn ($paymentQuery) => $paymentQuery->where('method', $method),
+            ))
+            ->when($request->date('date_from'), fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
+            ->when($request->date('date_to'), fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
+            ->when($request->string('q')->toString(), fn ($query, $term) => $query->where('code', 'ilike', "%{$term}%"))
+            ->orderBy($sort, $direction)
+            ->paginate($perPage)
+            ->withQueryString();
+
+        return response()->json([
+            'data' => $orders->getCollection()->map(fn (Order $order) => $this->payload($order))->values(),
+            'meta' => [
+                'current_page' => $orders->currentPage(),
+                'per_page' => $orders->perPage(),
+                'last_page' => $orders->lastPage(),
+                'total' => $orders->total(),
+            ],
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         abort_unless($request->user()->can('order.create'), 403);
@@ -155,6 +193,9 @@ class OrderController extends Controller
             'type' => $order->type,
             'status' => $order->status,
             'table' => $order->table?->code,
+            'cashier' => $order->user?->name,
+            'created_at' => $order->created_at?->toIso8601String(),
+            'methods' => $order->payments->pluck('method')->unique()->values(),
             'guest_count' => $order->guest_count,
             'customer_name' => $order->customer_name,
             'scheduled_at' => $order->scheduled_at?->toIso8601String(),

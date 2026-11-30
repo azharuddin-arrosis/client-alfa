@@ -145,3 +145,25 @@ export interface ApiTable {
   area: string | null
   is_active: boolean
 }
+
+
+export interface AdminOrder {
+  id: number
+  code: string
+  branch_id: number
+  type: string
+  status: 'open' | 'paid' | 'void'
+  table: string | null
+  guest_count: number
+  cashier: string | null
+  created_at: string
+  subtotal: number
+  discount_total: number
+  service_total: number
+  tax_total: number
+  grand_total: number
+  paid_total: number
+  methods: string[]
+  items: { id: number; name: string; qty: number; unit_price: number; line_total: number; note: string | null }[]
+  payments: { id: number; method: string; amount: number; change_amount: number }[]
+}

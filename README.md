@@ -86,8 +86,9 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/menu` | Menu & harga: kartu (ribbon promo/terlaris, badge diskon, harga coret) atau tabel (TanStack), paging 12/halaman, toggle 86 |
 | `/admin/menu/new`, `/admin/menu/:id` | Detail menu: form + promo (searchable select) + upload multi-foto (pilih gambar utama) + pratinjau kartu POS |
 | `/admin/branches` | Daftar cabang dari API + tambah/ubah |
+| `/admin/orders` | Transaksi POS: filter periode/cabang/status/metode/tipe + detail item & pembayaran |
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
-| `/pos` | POS kasir nyata: shift, katalog dari API, order, pembayaran, struk, blind close (Z-report) |
+| `/pos` | POS kasir nyata: shift, katalog API, order, pembayaran, struk, daftar transaksi shift, reset keranjang, blind close |
 
 ## Komponen list reusable
 

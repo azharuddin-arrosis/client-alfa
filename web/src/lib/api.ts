@@ -153,6 +153,34 @@ export const api = {
       authorized(`/shifts/${shiftId}/close`, json({ counted_cash: countedCash, notes })),
     cashMovement: (shiftId: number, type: 'in' | 'out', amount: number, reason: string) =>
       authorized(`/shifts/${shiftId}/cash-movements`, json({ type, amount, reason })),
+    orders: (params: {
+      page?: number
+      perPage?: number
+      q?: string
+      status?: string
+      method?: string
+      type?: string
+      branchId?: number
+      shiftId?: number
+      dateFrom?: string
+      sort?: string
+      direction?: 'asc' | 'desc'
+    }) => {
+      const search = new URLSearchParams()
+      if (params.page) search.set('page', String(params.page))
+      if (params.perPage) search.set('per_page', String(params.perPage))
+      if (params.q) search.set('q', params.q)
+      if (params.status) search.set('status', params.status)
+      if (params.method) search.set('method', params.method)
+      if (params.type) search.set('type', params.type)
+      if (params.branchId) search.set('branch_id', String(params.branchId))
+      if (params.shiftId) search.set('shift_id', String(params.shiftId))
+      if (params.dateFrom) search.set('date_from', params.dateFrom)
+      if (params.sort) search.set('sort', params.sort)
+      if (params.direction) search.set('direction', params.direction)
+      return authorized<{ data: unknown[]; meta: unknown }>(`/orders?${search.toString()}`)
+    },
+    order: (id: number) => authorized<{ data: unknown }>(`/orders/${id}`),
     createOrder: (body: unknown) => authorized('/orders', json(body)),
     payOrder: (orderId: number, body: unknown) =>
       authorized(`/orders/${orderId}/payments`, json(body)),

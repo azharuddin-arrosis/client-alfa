@@ -78,6 +78,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('shifts/{shift}/close', [ShiftController::class, 'close']);
 
     // POS: pesanan & pembayaran
+    Route::get('orders', [OrderController::class, 'index']);
     Route::post('orders', [OrderController::class, 'store']);
     Route::get('orders/{order}', [OrderController::class, 'show']);
     Route::post('orders/{order}/payments', [OrderController::class, 'pay']);

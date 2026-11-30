@@ -9,6 +9,7 @@ import { BranchesPage } from './pages/admin/BranchesPage'
 import { DashboardPage } from './pages/admin/DashboardPage'
 import { MenuFormPage } from './pages/admin/MenuFormPage'
 import { MenuPage } from './pages/admin/MenuPage'
+import { OrdersPage } from './pages/admin/OrdersPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { PosPage } from './pages/pos/PosPage'
 import './styles/app.css'
@@ -80,6 +81,7 @@ export default function App() {
               <Route path="menu/new" element={<MenuFormPage />} />
               <Route path="menu/:id" element={<MenuFormPage />} />
               <Route path="branches" element={<BranchesPage />} />
+              <Route path="orders" element={<OrdersPage />} />
             </Route>
           </Route>
 
