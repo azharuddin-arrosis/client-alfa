@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
+import { useQueryClient } from '@tanstack/react-query'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
 import { Drawer } from '../../../components/Drawer'
 import { Icon } from '../../../components/Icon'
 import { Toast } from '../../../components/Toast'
 import { api } from '../../../lib/api'
+import { qk } from '../../../lib/queryClient'
 import type { ApiCategory } from '../../../lib/menu'
 
 interface Draft {
@@ -19,6 +21,7 @@ interface Draft {
 const empty: Draft = { name: '', sort_order: '0', is_active: true }
 
 export function MenuCategoriesPanel() {
+  const queryClient = useQueryClient()
   const [rows, setRows] = useState<ApiCategory[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -73,6 +76,7 @@ export function MenuCategoriesPanel() {
         setToast('Kategori ditambahkan')
       }
       setDraft(null)
+      await queryClient.invalidateQueries({ queryKey: qk.menu })
       await load()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal menyimpan kategori.')
@@ -88,6 +92,7 @@ export function MenuCategoriesPanel() {
       await api.categories.remove(deleting.id)
       setToast(`Kategori ${deleting.name} dihapus`)
       setDeleting(null)
+      await queryClient.invalidateQueries({ queryKey: qk.menu })
       await load()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal menghapus kategori.')

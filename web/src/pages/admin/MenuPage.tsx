@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { ConfirmModal } from '../../components/ConfirmModal'
@@ -11,6 +12,7 @@ import { useCan } from '../../lib/useCan'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
+import { qk } from '../../lib/queryClient'
 import type { ApiBranch, ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
 import { MenuCategoriesPanel } from './menu/MenuCategoriesPanel'
 
@@ -51,30 +53,36 @@ const discountLabel = (item: ApiMenuItem) => {
 }
 
 function MenuItemsPanel() {
-  const [categories, setCategories] = useState<ApiCategory[]>([])
-  const [branches, setBranches] = useState<ApiBranch[]>([])
-  const [items, setItems] = useState<ApiMenuItem[]>([])
-  const [meta, setMeta] = useState<PageMeta | null>(null)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PER_PAGE)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'created_at', desc: true }])
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<FilterValues>({})
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const [actionError, setActionError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [pending, setPending] = useState<{ kind: 'delete' | 'publish' | 'unpublish'; item: ApiMenuItem } | null>(null)
-  const [busy, setBusy] = useState(false)
 
   const debouncedQuery = useDebounced(query, 350)
   const sortParam = sorting[0] ?? { id: 'created_at', desc: true }
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-
-    try {
-      const response = await api.menuItems.list({
+  const itemsQuery = useQuery({
+    queryKey: [
+      ...qk.menu,
+      'list',
+      page,
+      pageSize,
+      debouncedQuery,
+      filters.category ?? '',
+      filters.branch ?? '',
+      filters.promo ?? '',
+      filters.status ?? '',
+      filters.bestseller ?? '',
+      sortParam.id,
+      sortParam.desc ? 'desc' : 'asc',
+    ],
+    queryFn: () =>
+      api.menuItems.list({
         q: debouncedQuery.trim() || undefined,
         page,
         perPage: pageSize,
@@ -90,31 +98,45 @@ function MenuItemsPanel() {
               ? false
               : undefined,
         bestseller: filters.bestseller === '1' ? true : undefined,
-      })
-      setItems(response.data as ApiMenuItem[])
-      setMeta(response.meta as PageMeta)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal memuat menu.')
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedQuery, page, sortParam.id, sortParam.desc, filters])
+      }),
+    placeholderData: keepPreviousData,
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const categoriesQuery = useQuery({
+    queryKey: [...qk.menu, 'categories'],
+    queryFn: () => api.categories.list(),
+    staleTime: 5 * 60_000,
+  })
 
-  useEffect(() => {
-    api.categories
-      .list()
-      .then((response) => setCategories(response.data as ApiCategory[]))
-      .catch(() => setCategories([]))
+  const branchesQuery = useQuery({
+    queryKey: [...qk.branches],
+    queryFn: () => api.branches.list(),
+    staleTime: 5 * 60_000,
+  })
 
-    api.branches
-      .list()
-      .then((response) => setBranches(response.data as ApiBranch[]))
-      .catch(() => setBranches([]))
-  }, [])
+  const items = (itemsQuery.data?.data ?? []) as ApiMenuItem[]
+  const meta = (itemsQuery.data?.meta ?? null) as PageMeta | null
+  const categories = (categoriesQuery.data?.data ?? []) as ApiCategory[]
+  const branches = (branchesQuery.data?.data ?? []) as ApiBranch[]
+  const loading = itemsQuery.isPending
+  const error =
+    actionError ?? (itemsQuery.error instanceof Error ? itemsQuery.error.message : null)
+
+  const actionMutation = useMutation({
+    mutationFn: async (target: { kind: 'delete' | 'publish' | 'unpublish'; item: ApiMenuItem }) => {
+      if (target.kind === 'delete') {
+        await api.menuItems.remove(target.item.id)
+        return
+      }
+      await api.menuItems.setAvailability(target.item.id, target.kind === 'publish')
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.menu })
+      void queryClient.invalidateQueries({ queryKey: qk.dashboard })
+    },
+  })
+
+  const busy = actionMutation.isPending
 
   const filterFields = useMemo<FilterField[]>(
     () => [
@@ -141,32 +163,20 @@ function MenuItemsPanel() {
 
   const runPending = async () => {
     if (!pending) return
-    setBusy(true)
-    setError(null)
+    setActionError(null)
 
     try {
-      if (pending.kind === 'delete') {
-        await api.menuItems.remove(pending.item.id)
-        setItems((current) => current.filter((row) => row.id !== pending.item.id))
-        setToast(`"${pending.item.name}" dihapus (bisa dipulihkan dari recycle bin)`)
-        void load()
-      } else {
-        const next = pending.kind === 'publish'
-        await api.menuItems.setAvailability(pending.item.id, next)
-        setItems((current) =>
-          current.map((row) => (row.id === pending.item.id ? { ...row, is_available: next } : row)),
-        )
-        setToast(
-          next
+      await actionMutation.mutateAsync(pending)
+      setToast(
+        pending.kind === 'delete'
+          ? `"${pending.item.name}" dihapus (bisa dipulihkan dari recycle bin)`
+          : pending.kind === 'publish'
             ? `"${pending.item.name}" diterbitkan ke POS`
             : `"${pending.item.name}" ditarik dari POS (86)`,
-        )
-      }
+      )
       setPending(null)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Aksi gagal diproses.')
-    } finally {
-      setBusy(false)
+      setActionError(cause instanceof Error ? cause.message : 'Aksi gagal diproses.')
     }
   }
 
@@ -296,7 +306,7 @@ function MenuItemsPanel() {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [load],
+    [],
   )
 
   return (
@@ -394,22 +404,16 @@ function MenuItemsPanel() {
 type MenuTab = 'menu' | 'kategori' | 'varian'
 
 function MenuVariantsPanel() {
-  const [rows, setRows] = useState<ApiMenuItem[]>([])
-  const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
 
-  useEffect(() => {
-    void (async () => {
-      setLoading(true)
-      try {
-        const response = await api.menuItems.list({ perPage: 100 })
-        setRows(response.data as ApiMenuItem[])
-      } finally {
-        setLoading(false)
-      }
-    })()
-  }, [])
+  const variantsQuery = useQuery({
+    queryKey: [...qk.menu, 'variants', 100],
+    queryFn: () => api.menuItems.list({ perPage: 100 }),
+    staleTime: 60_000,
+  })
 
+  const rows = (variantsQuery.data?.data ?? []) as ApiMenuItem[]
+  const loading = variantsQuery.isPending
   const filtered = rows.filter((row) => row.name.toLowerCase().includes(query.toLowerCase()))
 
   const columns = useMemo<ColumnDef<ApiMenuItem, unknown>[]>(

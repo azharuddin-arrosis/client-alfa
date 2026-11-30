@@ -7,7 +7,9 @@ import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { SearchSelect } from '../../components/SearchSelect'
 import { SuccessModal } from '../../components/SuccessModal'
 import { Toast } from '../../components/Toast'
+import { useQueryClient } from '@tanstack/react-query'
 import { api, ApiError } from '../../lib/api'
+import { qk } from '../../lib/queryClient'
 import { rupiah } from '../../lib/format'
 import { IMAGE_OPTIONS } from '../../lib/menu'
 import type { ApiCategory, ApiMenuItem } from '../../lib/menu'
@@ -58,6 +60,7 @@ export function MenuFormPage() {
   const { id } = useParams<{ id: string }>()
   const isEdit = Boolean(id) && id !== 'new'
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
 
   const [categories, setCategories] = useState<ApiCategory[]>([])
   const [form, setForm] = useState<FormState>(emptyForm)
@@ -270,6 +273,9 @@ export function MenuFormPage() {
     }
 
     try {
+      await queryClient.invalidateQueries({ queryKey: qk.menu })
+      void queryClient.invalidateQueries({ queryKey: qk.dashboard })
+
       if (isEdit && id) {
         await api.menuItems.update(Number(id), payload)
         setSuccess({
@@ -315,6 +321,8 @@ export function MenuFormPage() {
     setSaving(true)
     try {
       await api.menuItems.remove(Number(id))
+      await queryClient.invalidateQueries({ queryKey: qk.menu })
+      void queryClient.invalidateQueries({ queryKey: qk.dashboard })
       setSuccess({
         title: 'Menu dihapus',
         description: 'Menu dipindahkan ke recycle bin. Bisa dipulihkan dari daftar menu → Recycle bin.',
