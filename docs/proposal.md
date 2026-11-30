@@ -191,6 +191,8 @@ flowchart LR
     class C f2;
 ```
 
+> Cetak struk ke printer kasir standar (lewat dialog print browser) sudah berjalan; integrasi printer thermal & EDC otomatis masuk Fase 2.
+
 #### (2) Peran, Shift & Kas
 ```mermaid
 flowchart TB
@@ -199,8 +201,6 @@ flowchart TB
     D["Buka shift (float)"] --> E["Transaksi + petty cash masuk/keluar"]
     E --> F["Blind close: fisik → expected → selisih"]
     F --> G["Z-report: penjualan per metode"]
-    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
-    class C f2;
 ```
 
 #### (3) Katalog Menu
@@ -246,7 +246,7 @@ flowchart TB
     J -->|"setelah masak"| L["Waste"]
     J -->|"settled"| M["Refund non-tunai"]
     classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
-    class E,H,J,K,L,M f2;
+    class H,L,M f2;
 ```
 
 #### (6) Offline-First & Edge Cases — Fase 2

@@ -66,7 +66,16 @@ class PricingService
         $serviceTotal = (int) round($subtotal * $serviceRate / 100);
         $taxBase = $branch->tax_included ? $subtotal : $subtotal + $serviceTotal;
         $taxTotal = (int) round($taxBase * $taxRate / 100);
-        $grandTotal = $subtotal + $serviceTotal + $taxTotal;
+        $grandBeforeRounding = $subtotal + $serviceTotal + $taxTotal;
+
+        $roundingTo = (int) ($branch->rounding_to ?? 0);
+        $grandTotal = $grandBeforeRounding;
+        $roundingTotal = 0;
+
+        if ($roundingTo > 0) {
+            $grandTotal = (int) (round($grandBeforeRounding / $roundingTo) * $roundingTo);
+            $roundingTotal = $grandTotal - $grandBeforeRounding;
+        }
 
         return [
             'items' => $items,
@@ -74,7 +83,9 @@ class PricingService
             'discount_total' => $discountTotal,
             'service_total' => $serviceTotal,
             'tax_total' => $taxTotal,
-            'rounding_total' => 0,
+            'rounding_total' => $roundingTotal,
+            'rounding_to' => $roundingTo,
+            'pre_round_total' => $grandBeforeRounding,
             'grand_total' => $grandTotal,
         ];
     }

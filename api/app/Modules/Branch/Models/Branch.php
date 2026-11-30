@@ -22,6 +22,7 @@ class Branch extends Model
         'tax_rate',
         'tax_label',
         'tax_included',
+        'rounding_to',
         'is_active',
     ];
 

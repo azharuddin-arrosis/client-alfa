@@ -241,10 +241,11 @@ class PosTransactionTest extends TestCase
             ],
         ])->assertCreated();
 
-        // 50.000 subtotal, service 5% = 2.500, PB1 10% = 5.250, total 57.750
+        // 50.000 + service 2.500 + PB1 5.250 = 57.750 → dibulatkan ke 57.800
         $response
             ->assertJsonPath('data.subtotal', 50_000)
-            ->assertJsonPath('data.grand_total', 57_750)
+            ->assertJsonPath('data.rounding_total', 50)
+            ->assertJsonPath('data.grand_total', 57_800)
             ->assertJsonCount(2, 'data.items');
     }
 
@@ -265,8 +266,53 @@ class PosTransactionTest extends TestCase
             ->assertJsonPath('data.discount', 10_000);
     }
 
+    private function managerPin(): string
+    {
+        $manager = User::factory()->create([
+            'branch_id' => $this->branch->id,
+            'is_active' => true,
+            'pin_hash' => bcrypt('9999'),
+        ]);
+        $manager->assignRole('branch_manager');
+
+        return '9999';
+    }
+
+    public function test_manual_discount_requires_manager_pin(): void
+    {
+        $item = $this->menuItem(100_000);
+
+        $this->postJson('/api/orders', [
+            'branch_id' => $this->branch->id,
+            'type' => 'takeaway',
+            'manual_discount' => 5_000,
+            'items' => [['menu_item_id' => $item->id, 'qty' => 1]],
+        ])->assertStatus(422)->assertJsonValidationErrors('approval_pin');
+    }
+
+    public function test_void_requires_manager_pin(): void
+    {
+        $item = $this->menuItem(50_000);
+        $order = $this->postJson('/api/orders', [
+            'branch_id' => $this->branch->id,
+            'type' => 'takeaway',
+            'items' => [['menu_item_id' => $item->id, 'qty' => 1]],
+        ])->json('data');
+
+        $this->postJson("/api/orders/{$order['id']}/void", ['reason' => 'batal'])
+            ->assertStatus(422);
+
+        $pin = $this->managerPin();
+
+        $this->postJson("/api/orders/{$order['id']}/void", [
+            'reason' => 'batal',
+            'approval_pin' => $pin,
+        ])->assertOk()->assertJsonPath('data.status', 'void');
+    }
+
     public function test_voucher_and_manual_discount_reduce_grand_total(): void
     {
+        $pin = $this->managerPin();
         $item = $this->menuItem(100_000);
 
         $response = $this->postJson('/api/orders', [
@@ -275,11 +321,12 @@ class PosTransactionTest extends TestCase
             'voucher_code' => 'NGOPI5K',
             'manual_discount' => 5_000,
             'manual_discount_reason' => 'kompensasi lambat',
+            'approval_pin' => $pin,
             'items' => [['menu_item_id' => $item->id, 'qty' => 1]],
         ])->assertCreated();
 
-        // subtotal 100.000 + service 5.000 + PB1 10.500 = 115.500
-        // voucher 5.000 + manual 5.000 → 105.500
+        // 100.000 + service 5.000 + PB1 10.500 = 115.500
+        // voucher 5.000 + manual 5.000 → 105.500 (sudah kelipatan 100)
         $response
             ->assertJsonPath('data.subtotal', 100_000)
             ->assertJsonPath('data.voucher_discount', 5_000)

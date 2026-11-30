@@ -122,6 +122,7 @@ export interface PosShift {
   branch_name?: string | null
   service_rate?: number
   tax_rate?: number
+  rounding_to?: number
   tax_label?: string | null
   status: 'open' | 'closed'
   opening_float: number
@@ -177,6 +178,7 @@ export interface AdminOrder {
   manual_discount_reason: string | null
   service_total: number
   tax_total: number
+  rounding_total: number
   grand_total: number
   paid_total: number
   methods: string[]

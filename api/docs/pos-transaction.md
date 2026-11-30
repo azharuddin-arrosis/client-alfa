@@ -83,7 +83,14 @@ Diskon opsional saat membuat order:
 - **Voucher**: divalidasi server (aktif, periode, min belanja, kuota). Persen/nominal,
   maksimum potongan didukung.
 - **Potongan langsung**: nominal bebas, di-cap agar total tidak negatif.
-- `grand_total = subtotal + service + tax − voucher_discount − manual_discount`.
+  **Wajib `approval_pin` milik manager** (owner / area_manager / branch_manager).
+- ```
+grand_total = subtotal + service + tax − voucher_discount − manual_discount + rounding
+```
+
+**Pembulatan**: kolom `branches.rounding_to` (default 100). Total dibulatkan ke
+kelipatan terdekat, selisihnya disimpan di `rounding_total` (bisa negatif).
+Set `rounding_to = 0` untuk menonaktifkan.
 
 Cek voucher sebelum checkout:
 
@@ -122,8 +129,10 @@ Menu yang `is_available = false` ditolak (422). Kode order: `INV-YYYYMMDD-0001` 
 ### Void
 
 ```json
-{ "reason": "pelanggan batal" }
+{ "reason": "pelanggan batal", "approval_pin": "9999" }
 ```
+
+Void wajib PIN manager; `approved_by` dicatat di order.
 
 Status jadi `void`, order tetap tersimpan untuk audit (belum memotong stok — menunggu modul inventory).
 

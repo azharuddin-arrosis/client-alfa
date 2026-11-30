@@ -60,6 +60,11 @@ export function OrdersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState<AdminOrder | null>(null)
+  const [voidTarget, setVoidTarget] = useState<AdminOrder | null>(null)
+  const [voidReason, setVoidReason] = useState('')
+  const [voidPin, setVoidPin] = useState('')
+  const [voidBusy, setVoidBusy] = useState(false)
+  const [voidError, setVoidError] = useState<string | null>(null)
 
   const debouncedQuery = useDebounced(query, 350)
   const sortParam = sorting[0] ?? { id: 'id', desc: true }
@@ -152,6 +157,24 @@ export function OrdersPage() {
     ],
     [branches],
   )
+
+  const submitVoid = async () => {
+    if (!voidTarget) return
+    setVoidBusy(true)
+    setVoidError(null)
+
+    try {
+      await api.pos.voidOrder(voidTarget.id, voidReason.trim() || 'Void oleh admin', voidPin)
+      setVoidTarget(null)
+      setVoidReason('')
+      setVoidPin('')
+      void load()
+    } catch (cause) {
+      setVoidError(cause instanceof Error ? cause.message : 'Gagal membatalkan transaksi.')
+    } finally {
+      setVoidBusy(false)
+    }
+  }
 
   const branchName = (id: number) =>
     branches.find((branch) => branch.id === id)?.code ?? `#${id}`
@@ -274,6 +297,22 @@ export function OrdersPage() {
             >
               <Icon name="receipt" size={16} />
             </button>
+            {row.original.status !== 'void' && (
+              <button
+                type="button"
+                className="icon-btn icon-btn-light is-danger"
+                title="Void transaksi (butuh PIN manager)"
+                aria-label={`Void ${row.original.code}`}
+                onClick={() => {
+                  setVoidTarget(row.original)
+                  setVoidReason('')
+                  setVoidPin('')
+                  setVoidError(null)
+                }}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            )}
           </div>
         ),
       },
@@ -337,6 +376,56 @@ export function OrdersPage() {
         />
       </section>
 
+      {voidTarget && (
+        <Modal
+          title={`Void ${voidTarget.code}?`}
+          subtitle="Transaksi tetap tersimpan untuk audit. Butuh PIN manager (branch manager / owner)."
+          onClose={() => setVoidTarget(null)}
+        >
+          {voidError && (
+            <p className="form-error" role="alert">
+              {voidError}
+            </p>
+          )}
+
+          <div className="field">
+            <label htmlFor="void-reason">Alasan void</label>
+            <input
+              id="void-reason"
+              value={voidReason}
+              onChange={(event) => setVoidReason(event.target.value)}
+              placeholder="Contoh: pelanggan batal"
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="void-pin">PIN manager</label>
+            <input
+              id="void-pin"
+              type="password"
+              inputMode="numeric"
+              value={voidPin}
+              onChange={(event) => setVoidPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="4–6 angka"
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 14 }}>
+            <button type="button" className="btn-ghost" onClick={() => setVoidTarget(null)}>
+              Batal
+            </button>
+            <button
+              type="button"
+              className="btn-danger"
+              disabled={voidBusy || voidPin.length < 4}
+              onClick={submitVoid}
+            >
+              {voidBusy ? 'Memproses…' : 'Void transaksi'}
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {detail && (
         <Modal
           title={`Transaksi ${detail.code}`}
@@ -391,6 +480,15 @@ export function OrdersPage() {
                 <span>Pajak</span>
                 <strong>{rupiah(detail.tax_total)}</strong>
               </div>
+              {detail.rounding_total !== 0 && (
+                <div className="shift-row">
+                  <span>Pembulatan</span>
+                  <strong>
+                    {detail.rounding_total > 0 ? '+' : '−'}
+                    {rupiah(Math.abs(detail.rounding_total))}
+                  </strong>
+                </div>
+              )}
               <div className="shift-row highlight">
                 <span>Total</span>
                 <strong>{rupiah(detail.grand_total)}</strong>

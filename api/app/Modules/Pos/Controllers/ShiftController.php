@@ -142,6 +142,7 @@ class ShiftController extends Controller
             'service_rate' => (float) ($shift->branch?->service_rate ?? 0),
             'tax_rate' => (float) ($shift->branch?->tax_rate ?? 0),
             'tax_label' => $shift->branch?->tax_label,
+            'rounding_to' => (int) ($shift->branch?->rounding_to ?? 0),
             'user_id' => $shift->user_id,
             'status' => $shift->status,
             'opening_float' => $shift->opening_float,

@@ -210,6 +210,8 @@ export const api = {
     createOrder: (body: unknown) => authorized('/orders', json(body)),
     payOrder: (orderId: number, body: unknown) =>
       authorized(`/orders/${orderId}/payments`, json(body)),
+    voidOrder: (orderId: number, reason: string, approvalPin: string) =>
+      authorized(`/orders/${orderId}/void`, json({ reason, approval_pin: approvalPin })),
   },
 
   users: {

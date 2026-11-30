@@ -74,6 +74,10 @@ pnpm dev                  # http://localhost:5173
 | Owner | `owner@resto.test` | `password` | `/admin` |
 | Branch Manager | `manager.jakarta@resto.test` | `password` | `/admin` |
 | Kasir | `kasir@resto.test` | `password` (PIN `1234`) | `/pos` |
+| Kasir Bandung | `kasir.bandung@resto.test` | `password` (PIN `2345`) | `/pos` |
+| Waiter | `waiter@resto.test` | `password` | `/pos` |
+
+PIN manager untuk aksi sensitif (void, potongan langsung): **owner `0000`**, **branch manager `9999`**.
 
 Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/master-data.md`](api/docs/master-data.md) · [`api/docs/pos-transaction.md`](api/docs/pos-transaction.md).
 

@@ -1066,3 +1066,15 @@ th.dt-row-number { padding: 11px 10px; text-align: center; }
   border: 0; background: rgba(47, 107, 69, 0.12); color: #2f6b45; width: 20px; height: 20px;
   border-radius: 50%; display: grid; place-items: center;
 }
+
+/* Cetak struk: hanya area struk yang ikut tercetak */
+@media print {
+  body * { visibility: hidden; }
+  .receipt, .receipt * { visibility: visible; }
+  .receipt {
+    position: absolute; left: 0; top: 0; width: 100%; padding: 0;
+    color: #000; background: #fff;
+  }
+  .receipt-actions, .pos-overlay { background: none; }
+  .receipt-actions { display: none; }
+}

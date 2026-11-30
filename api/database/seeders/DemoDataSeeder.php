@@ -33,8 +33,8 @@ class DemoDataSeeder extends Seeder
 
         $bandung = Branch::withoutGlobalScopes()->where('code', 'CBG-02')->first();
 
-        $this->user('owner@resto.test', 'Arif Nugroho', 'owner', null);
-        $this->user('manager.jakarta@resto.test', 'Rina Kartika', 'branch_manager', $jakarta->id);
+        $this->user('owner@resto.test', 'Arif Nugroho', 'owner', null, pin: '0000');
+        $this->user('manager.jakarta@resto.test', 'Rina Kartika', 'branch_manager', $jakarta->id, pin: '9999');
 
         // Kasir = nama orang, terikat ke cabangnya masing-masing.
         $this->user('kasir@resto.test', 'Andi Pratama', 'kasir', $jakarta->id, pin: '1234');

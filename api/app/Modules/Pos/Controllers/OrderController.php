@@ -7,6 +7,7 @@ use App\Modules\Branch\Models\Branch;
 use App\Modules\Pos\Models\Order;
 use App\Modules\Pos\Models\Shift;
 use App\Modules\Pos\Services\PricingService;
+use App\Modules\Pos\Services\PinService;
 use App\Modules\Pos\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class OrderController extends Controller
     public function __construct(
         private readonly PricingService $pricing,
         private readonly VoucherService $vouchers,
+        private readonly PinService $pins,
     ) {
     }
 
@@ -76,6 +78,7 @@ class OrderController extends Controller
             'voucher_code' => ['nullable', 'string', 'max:30'],
             'manual_discount' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'manual_discount_reason' => ['nullable', 'string', 'max:120'],
+            'approval_pin' => ['nullable', 'string', 'max:10'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.menu_item_id' => ['required', 'integer', 'exists:menu_items,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
@@ -95,22 +98,40 @@ class OrderController extends Controller
         }
 
         $manualDiscount = (int) ($data['manual_discount'] ?? 0);
-        $maxDiscount = $quote['subtotal'] + $quote['service_total'] + $quote['tax_total'];
+        $maxDiscount = $quote['pre_round_total'];
         $manualDiscount = max(0, min($manualDiscount, $maxDiscount - $voucherDiscount));
+
+        // Diskon manual = aksi sensitif → wajib PIN manager.
+        $approvedBy = null;
+
+        if ($manualDiscount > 0) {
+            if (empty($data['approval_pin'])) {
+                throw ValidationException::withMessages([
+                    'approval_pin' => ['Potongan langsung butuh PIN manager.'],
+                ]);
+            }
+
+            $approvedBy = $this->pins->approve($data['approval_pin'], $branch->id)->id;
+        }
+
+        $afterDiscount = max(0, $quote['pre_round_total'] - $voucherDiscount - $manualDiscount);
+        $roundingTo = (int) ($quote['rounding_to'] ?? 0);
+        $rounding = $roundingTo > 0
+            ? (int) (round($afterDiscount / $roundingTo) * $roundingTo) - $afterDiscount
+            : 0;
 
         $quote['voucher_discount'] = $voucherDiscount;
         $quote['manual_discount'] = $manualDiscount;
-        $quote['grand_total'] = max(
-            0,
-            $quote['subtotal'] + $quote['service_total'] + $quote['tax_total'] - $voucherDiscount - $manualDiscount,
-        );
+        $quote['rounding_total'] = $rounding;
+        $quote['grand_total'] = $afterDiscount + $rounding;
 
-        $order = DB::transaction(function () use ($data, $quote, $request, $branch, $voucherCode, $voucherDiscount, $manualDiscount) {
+        $order = DB::transaction(function () use ($data, $quote, $request, $branch, $voucherCode, $voucherDiscount, $manualDiscount, $approvedBy) {
             $order = Order::create([
                 'code' => Order::nextCode($branch->id),
                 'branch_id' => $branch->id,
                 'shift_id' => $data['shift_id'] ?? null,
                 'user_id' => $request->user()->id,
+                'approved_by' => $approvedBy,
                 'table_id' => $data['table_id'] ?? null,
                 'type' => $data['type'],
                 'guest_count' => $data['guest_count'] ?? 1,
@@ -201,12 +222,16 @@ class OrderController extends Controller
 
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:200'],
+            'approval_pin' => ['required', 'string', 'max:10'],
         ]);
+
+        $approver = $this->pins->approve($data['approval_pin'], $order->branch_id);
 
         $order->update([
             'status' => 'void',
             'voided_at' => now(),
             'void_reason' => $data['reason'],
+            'approved_by' => $approver->id,
         ]);
 
         return response()->json(['data' => $this->payload($order->fresh(['items', 'payments', 'table']))]);
@@ -235,6 +260,7 @@ class OrderController extends Controller
             'voucher_discount' => $order->voucher_discount,
             'manual_discount' => $order->manual_discount,
             'manual_discount_reason' => $order->manual_discount_reason,
+            'rounding_total' => $order->rounding_total,
             'service_total' => $order->service_total,
             'tax_total' => $order->tax_total,
             'grand_total' => $order->grand_total,

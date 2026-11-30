@@ -78,6 +78,7 @@ export function PosPage() {
   const [voucherError, setVoucherError] = useState<string | null>(null)
   const [manualDiscount, setManualDiscount] = useState('')
   const [manualReason, setManualReason] = useState('')
+  const [approvalPin, setApprovalPin] = useState('')
   const [receipt, setReceipt] = useState<PosOrder | null>(null)
 
   const [shiftOpen, setShiftOpen] = useState(false)
@@ -151,7 +152,11 @@ export function PosPage() {
     subtotal + service + tax,
   )
   const discountTotal = (voucher?.discount ?? 0) + manualValue
-  const total = Math.max(0, subtotal + service + tax - discountTotal)
+  const afterDiscount = Math.max(0, subtotal + service + tax - discountTotal)
+  const roundingTo = shift?.rounding_to ?? 0
+  const rounding =
+    roundingTo > 0 ? Math.round(afterDiscount / roundingTo) * roundingTo - afterDiscount : 0
+  const total = afterDiscount + rounding
 
   const cashValue = Number(cash.replace(/\D/g, '') || 0)
   const change = Math.max(0, cashValue - total)
@@ -300,6 +305,7 @@ export function PosPage() {
         voucher_code: voucher?.code ?? null,
         manual_discount: manualValue,
         manual_discount_reason: manualValue > 0 ? manualReason || 'Potongan langsung kasir' : null,
+        approval_pin: manualValue > 0 ? approvalPin : null,
         items: lines.map((line) => ({
           menu_item_id: line.menuId,
           qty: line.qty,
@@ -321,6 +327,7 @@ export function PosPage() {
       setVoucherInput('')
       setManualDiscount('')
       setManualReason('')
+      setApprovalPin('')
       setAddress('')
       setPlate('')
       void loadData()
@@ -611,6 +618,15 @@ export function PosPage() {
                 <span>Diskon{voucher ? ` · ${voucher.code}` : ''}</span>
                 <span className="numeric" style={{ color: '#2f6b45' }}>
                   −{rupiah(discountTotal)}
+                </span>
+              </div>
+            )}
+            {rounding !== 0 && (
+              <div className="sum-row">
+                <span>Pembulatan</span>
+                <span className="numeric">
+                  {rounding > 0 ? '+' : '−'}
+                  {rupiah(Math.abs(rounding))}
                 </span>
               </div>
             )}
@@ -975,6 +991,22 @@ export function PosPage() {
                     onChange={(event) => setManualReason(event.target.value)}
                   />
                 </div>
+
+                {manualValue > 0 && (
+                  <div className="discount-row">
+                    <input
+                      className="line-note"
+                      style={{ width: '100%', padding: '9px 11px' }}
+                      inputMode="numeric"
+                      type="password"
+                      placeholder="PIN manager (wajib untuk potongan)"
+                      value={approvalPin}
+                      onChange={(event) =>
+                        setApprovalPin(event.target.value.replace(/\D/g, '').slice(0, 6))
+                      }
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="pay-section">
@@ -1049,7 +1081,12 @@ export function PosPage() {
               <button
                 type="button"
                 className="btn-pay"
-                disabled={!orderReady || (method === 'tunai' && !cashEnough) || busy}
+                disabled={
+                  !orderReady ||
+                  (method === 'tunai' && !cashEnough) ||
+                  (manualValue > 0 && approvalPin.length < 4) ||
+                  busy
+                }
                 onClick={pay}
               >
                 {busy ? (
@@ -1096,7 +1133,7 @@ export function PosPage() {
                   type="button"
                   className="btn-pay"
                   style={{ padding: '11px 18px' }}
-                  onClick={() => setReceipt(null)}
+                  onClick={() => window.print()}
                 >
                   Cetak struk
                 </button>

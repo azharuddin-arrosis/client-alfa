@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Order extends Model
 {
     protected $fillable = [
-        'code', 'branch_id', 'shift_id', 'user_id', 'table_id', 'type', 'guest_count',
+        'code', 'branch_id', 'shift_id', 'user_id', 'approved_by', 'table_id', 'type', 'guest_count',
         'customer_name', 'address', 'plate_number', 'scheduled_at', 'status',
         'subtotal', 'discount_total', 'voucher_code', 'voucher_discount', 'manual_discount',
         'manual_discount_reason', 'service_total', 'tax_total', 'rounding_total', 'grand_total',
