@@ -3,6 +3,7 @@ import { Icon } from '../../components/Icon'
 import { Spinner } from '../../components/LoadingOverlay'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/authContext'
+import { useNavigate } from 'react-router-dom'
 import { clock } from '../../lib/format'
 import type { KitchenItem, KitchenOrder } from '../../lib/menu'
 
@@ -30,7 +31,8 @@ const formatTimer = (seconds: number) => {
 const agingTone = (seconds: number) => (seconds > 900 ? 'late' : seconds > 480 ? 'warn' : 'fresh')
 
 export function KdsPage() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const branchId = user?.branch_id ?? undefined
 
   const [orders, setOrders] = useState<KitchenOrder[]>([])
@@ -39,6 +41,7 @@ export function KdsPage() {
   const [busyItem, setBusyItem] = useState<number | null>(null)
   const [station, setStation] = useState<'all' | 'kitchen' | 'bar'>('all')
   const [tick, setTick] = useState(0)
+  const [ending, setEnding] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -113,6 +116,9 @@ export function KdsPage() {
         </div>
 
         <div className="kds-controls">
+          <span className="kds-user">
+            <Icon name="users" size={14} /> {user?.name} · {user?.branch ? String(user.branch) : 'Cabang'}
+          </span>
           <div className="seg seg-light" role="group" aria-label="Stasiun">
             {(['all', 'kitchen', 'bar'] as const).map((value) => (
               <button
@@ -127,6 +133,23 @@ export function KdsPage() {
           </div>
           <button type="button" className="btn-ghost" onClick={() => void load()}>
             Muat ulang
+          </button>
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={ending}
+            onClick={async () => {
+              setEnding(true)
+              try {
+                await api.kitchen.endSession()
+              } catch {
+                // Token mungkin sudah dicabut — tetap keluar.
+              }
+              await logout()
+              navigate('/kds/open', { replace: true })
+            }}
+          >
+            {ending ? 'Menutup…' : 'Selesai tugas'}
           </button>
         </div>
       </header>

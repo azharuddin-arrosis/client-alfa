@@ -42,6 +42,7 @@ class DemoDataSeeder extends Seeder
         $this->user('waiter@resto.test', 'Bagas Prasetyo', 'waiter', $jakarta->id, pin: '1111', code: 'WTR-001');
         $this->user('waiter2@resto.test', 'Nadia Putri', 'waiter', $jakarta->id, pin: '2222', code: 'WTR-002');
         $this->user('waiter3@resto.test', 'Fajar Ramadhan', 'waiter', $jakarta->id, pin: '3333', code: 'WTR-003');
+        $this->user('kitchen@resto.test', 'Bayu Setiawan', 'kitchen', $jakarta->id, pin: '4444', code: 'KTC-001');
 
         // Perangkat POS demo untuk cabang Jakarta.
         \App\Modules\Pos\Models\PosDevice::updateOrCreate(

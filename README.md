@@ -94,7 +94,8 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/menu/new`, `/admin/menu/:id` | Detail menu: form + promo (searchable select) + upload multi-foto (pilih gambar utama) + pratinjau kartu POS |
 | `/admin/branches` | Daftar cabang dari API + tambah/ubah |
 | `/admin/orders` | Transaksi POS: filter periode/cabang/status/metode/tipe, detail, void (PIN) |
-| `/kds` | Kitchen Display System: antrean dapur/bar, timer, queued→cooking→ready |
+| `/kds/open` | Gate layar dapur: aktivasi perangkat mode kds → pilih kru → PIN (presensi masuk otomatis) |
+| `/kds` | Kitchen Display System: antrean dapur/bar, timer, queued→cooking→ready, "Selesai tugas" (presensi keluar) |
 | `/service` | Papan pramusaji: item siap diantar, timer tunggu, bunyi notifikasi, tandai "sudah diantar" + riwayat "diantar oleh" |
 | `/admin/floor-plan` | Denah meja: status kosong/terisi/bill/dirty, occupy/release/clean |
 | `/admin/inventory` | Bahan baku: kategori, multi-UoM, yield, shelf life, HPP rata-rata |

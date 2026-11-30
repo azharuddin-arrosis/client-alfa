@@ -68,6 +68,11 @@ Route::prefix('pos')->group(function () {
 // =====================================================================
 // ADMIN (back-office) — token ability: admin
 // =====================================================================
+// Sesi KDS: tutup tugas (presensi keluar)
+Route::middleware(['auth:sanctum', 'ability:kds,admin'])->group(function () {
+    Route::post('pos/kds/session/end', [PosShiftController::class, 'kdsEnd']);
+});
+
 Route::middleware(['auth:sanctum', 'abilities:admin'])->group(function () {
     Route::get('branches', [BranchController::class, 'index']);
     Route::post('branches', [BranchController::class, 'store']);

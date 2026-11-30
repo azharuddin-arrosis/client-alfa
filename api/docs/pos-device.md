@@ -9,9 +9,20 @@ Model 3 lapis: **perangkat → kasir (PIN) → shift**.
 | Admin | `/login` | email + password | `admin` |
 | POS kasir | `/pos/open` | perangkat mode `pos` + NIP + PIN + float | `pos` |
 | Waiter | `/pos/open` (device `waiter`) → `/waiter` | NIP + PIN, tanpa float | `waiter` |
-| KDS | perangkat mode `kds` | NIP + PIN | `kds` |
+| KDS | `/kds/open` | perangkat mode `kds` + NIP + PIN | `kds` |
 
 Kode aktivasi demo: `AKTIF-CBG01` (pos), `AKTIF-WTR01` (waiter), `AKTIF-KDS01` (kds).
+
+### Sesi KDS + presensi
+
+```
+POST /api/pos/kds/session/open   (header X-Pos-Device) { employee_code, pin }  → token ability kds
+POST /api/pos/kds/session/end    (Bearer token kds)                            → presensi keluar + cabut token
+```
+
+- Saat sesi dibuka, sistem otomatis mencatat **presensi masuk** (`attendances`, method `pin`, device nama layar).
+- "Selesai tugas" mencatat **presensi keluar** dan mencabut token sesi.
+- Daftar kru untuk perangkat KDS hanya role `kitchen` (+ manager/owner).
 Token memakai ability; middleware menolak lintas surface.
 
 ## 1. Aktivasi perangkat (sekali)

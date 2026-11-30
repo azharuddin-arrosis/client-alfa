@@ -210,6 +210,8 @@ class PosShiftController extends Controller
             ]);
         }
 
+        $this->recordPresence($user, $device, 'in');
+
         $token = $user->createToken('kds-session', ['kds'])->plainTextToken;
 
         return response()->json([
@@ -224,6 +226,49 @@ class PosShiftController extends Controller
                 'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             ],
         ], 201);
+    }
+
+    /**
+     * Selesai tugas KDS: catat presensi keluar + cabut token sesi.
+     */
+    public function kdsEnd(Request $request): JsonResponse
+    {
+        /** @var PosDevice $device */
+        $device = $request->attributes->get('pos_device') ?? null;
+        $user = $request->user();
+
+        $attendance = \App\Modules\Attendance\Models\Attendance::query()
+            ->where('user_id', $user->id)
+            ->whereDate('at', now())
+            ->latest('at')
+            ->first();
+
+        if ($attendance && $attendance->type === 'in') {
+            \App\Modules\Attendance\Models\Attendance::create([
+                'branch_id' => $device?->branch_id ?? $user->branch_id,
+                'user_id' => $user->id,
+                'type' => 'out',
+                'method' => 'pin',
+                'at' => now(),
+                'device' => $device?->name,
+            ]);
+        }
+
+        $request->user()->currentAccessToken()?->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function recordPresence(User $user, PosDevice $device, string $type): void
+    {
+        \App\Modules\Attendance\Models\Attendance::create([
+            'branch_id' => $device->branch_id,
+            'user_id' => $user->id,
+            'type' => $type,
+            'method' => 'pin',
+            'at' => now(),
+            'device' => $device->name,
+        ]);
     }
 
     private function resolveCashier(string $code, string $pin, PosDevice $device): User

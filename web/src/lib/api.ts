@@ -245,6 +245,7 @@ export const api = {
       ),
     advance: (itemId: number, status: 'queued' | 'cooking' | 'ready' | 'served') =>
       authorized(`/kitchen/items/${itemId}`, patch({ status })),
+    endSession: () => authorized('/pos/kds/session/end', json({})),
   },
 
   service: {

@@ -18,6 +18,7 @@ import { StockMutationsPage } from './pages/admin/StockMutationsPage'
 import { StockPage } from './pages/admin/StockPage'
 import { SyncPage } from './pages/admin/SyncPage'
 import { FloorPlanPage } from './pages/pos/FloorPlanPage'
+import { KdsOpenPage } from './pages/pos/KdsOpenPage'
 import { KdsPage } from './pages/pos/KdsPage'
 import { ServicePage } from './pages/pos/ServicePage'
 import { UsersPage } from './pages/admin/UsersPage'
@@ -129,10 +130,20 @@ export default function App() {
           </Route>
         </Route>
 
+        {/* ---------- KDS (layar dapur, sesi sendiri) ---------- */}
+        <Route
+          path="/kds/open"
+          element={
+            <Surface surface="kds">
+              <KdsOpenPage />
+            </Surface>
+          }
+        />
+
         <Route
           element={
-            <Surface surface="admin">
-              <RequireAuth roles={KDS_ROLES} />
+            <Surface surface="kds">
+              <RequireAuth roles={KDS_ROLES} loginPath="/kds/open" />
             </Surface>
           }
         >
