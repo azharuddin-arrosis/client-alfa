@@ -7,6 +7,7 @@ import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { Icon } from '../../components/Icon'
 import { Toast } from '../../components/Toast'
 import { useDebounced } from '../../components/filters'
+import { useCan } from '../../lib/useCan'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
@@ -477,6 +478,13 @@ function MenuVariantsPanel() {
 
 export function MenuPage() {
   const [tab, setTab] = useState<MenuTab>('menu')
+  const can = useCan()
+  const tabs: { key: MenuTab; label: string; permission?: string }[] = [
+    { key: 'menu', label: 'Menu & foto', permission: 'menu.read' },
+    { key: 'kategori', label: 'Kategori menu', permission: 'menu.manage' },
+    { key: 'varian', label: 'Varian & add-on', permission: 'menu.manage' },
+  ]
+  const visibleTabs = tabs.filter((item) => can(item.permission))
 
   return (
     <>
@@ -494,13 +502,7 @@ export function MenuPage() {
       </div>
 
       <div className="dt-tabs" role="tablist" aria-label="Bagian menu">
-        {(
-          [
-            ['menu', 'Menu & foto'],
-            ['kategori', 'Kategori menu'],
-            ['varian', 'Varian & add-on'],
-          ] as const
-        ).map(([key, label]) => (
+        {visibleTabs.map(({ key, label }) => (
           <button
             key={key}
             type="button"

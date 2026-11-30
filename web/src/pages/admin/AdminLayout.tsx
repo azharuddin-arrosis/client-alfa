@@ -79,6 +79,13 @@ const ROUTE_PERMISSIONS: Record<string, string> = {
   '/admin/promos': 'promo.manage',
   '/admin/tables': 'menu.manage',
   '/admin/inventory/reports': 'report.inventory',
+  '/admin/inventory/recipes': 'menu.read',
+  '/admin/inventory/opname': 'stock.opname',
+  '/admin/inventory/staff-meal': 'stock.waste',
+  '/admin/inventory/suppliers': 'supplier.manage',
+  '/admin/inventory/purchase/receipts': 'grn.create',
+  '/admin/inventory/purchase': 'po.create',
+  '/admin/inventory/transfer': 'stock.transfer',
   '/admin/inventory': 'stock.read',
   '/admin/customers': 'customer.manage',
   '/admin/users': 'user.manage',
@@ -233,11 +240,13 @@ export function AdminLayout() {
 
   const roleName = roleLabels[user.roles[0]] ?? 'Pengguna'
   const blockedBy = useMemo(() => {
-    const entry = Object.entries(ROUTE_PERMISSIONS).find(([prefix]) =>
-      prefix === '/admin'
-        ? location.pathname === '/admin'
-        : location.pathname === prefix || location.pathname.startsWith(`${prefix}/`),
-    )
+    // Prefix terpanjang menang: /admin/inventory/purchase/receipts sebelum /admin/inventory.
+    const entry = Object.entries(ROUTE_PERMISSIONS)
+      .sort(([a], [b]) => b.length - a.length)
+      .find(
+        ([prefix]) =>
+          location.pathname === prefix || location.pathname.startsWith(`${prefix}/`),
+      )
     if (!entry) return null
     const permission = entry[1]
     return can(permission) ? null : permission

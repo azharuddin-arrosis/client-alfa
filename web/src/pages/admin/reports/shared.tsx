@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 import { branches } from '../../../lib/mock'
+import { useCan } from '../../../lib/useCan'
 import { rangeFromPreset } from '../../../lib/reports'
 import type { RangePreset, ReportQuery } from '../../../lib/reports'
 import { Select } from '../../../components/Select'
@@ -122,20 +123,25 @@ export function useReportData<T>(load: () => Promise<T>, deps: unknown[]) {
   return { data, loading, error }
 }
 
-const TABS = [
-  { to: '/admin/reports', label: 'Penjualan', end: true },
-  { to: '/admin/reports/products', label: 'Produk terlaris' },
-  { to: '/admin/reports/peak-hours', label: 'Jam sibuk' },
-  { to: '/admin/reports/service', label: 'Service level' },
-  { to: '/admin/reports/shifts', label: 'Shift & kas' },
-  { to: '/admin/reports/outlets', label: 'Multi-outlet' },
+const TABS: { to: string; label: string; end?: boolean; permission?: string }[] = [
+  { to: '/admin/reports', label: 'Penjualan', end: true, permission: 'report.sales' },
+  { to: '/admin/reports/products', label: 'Produk terlaris', permission: 'report.sales' },
+  { to: '/admin/reports/peak-hours', label: 'Jam sibuk', permission: 'report.sales' },
+  { to: '/admin/reports/service', label: 'Service level', permission: 'report.sales' },
+  { to: '/admin/reports/shifts', label: 'Shift & kas', permission: 'report.sales' },
+  { to: '/admin/reports/outlets', label: 'Multi-outlet', permission: 'report.sales' },
 ]
 
 /** Sub-navigasi antar halaman laporan. */
 export function ReportTabs() {
+  const can = useCan()
+  const tabs = TABS.filter((tab) => can(tab.permission))
+
+  if (tabs.length <= 1) return null
+
   return (
     <nav className="rp-tabs" aria-label="Jenis laporan">
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <NavLink
           key={tab.to}
           to={tab.to}

@@ -7,6 +7,7 @@ import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { useDebounced } from '../../../components/filters'
 import { crmApi } from '../../../lib/crm'
+import { useCan } from '../../../lib/useCan'
 import type { Customer, LoyaltyEntry } from '../../../lib/crm'
 import { number } from '../../../lib/format'
 import '../admin-extra.css'
@@ -493,6 +494,12 @@ type CustomerTab = 'pelanggan' | 'poin'
 
 export function CustomersPage() {
   const [tab, setTab] = useState<CustomerTab>('pelanggan')
+  const can = useCan()
+  const tabs: { key: CustomerTab; label: string; permission?: string }[] = [
+    { key: 'pelanggan', label: 'Pelanggan', permission: 'customer.manage' },
+    { key: 'poin', label: 'Poin & riwayat', permission: 'loyalty.manage' },
+  ]
+  const visibleTabs = tabs.filter((item) => can(item.permission))
 
   return (
     <>
@@ -504,12 +511,7 @@ export function CustomersPage() {
       </div>
 
       <div className="dt-tabs" role="tablist" aria-label="Bagian pelanggan">
-        {(
-          [
-            ['pelanggan', 'Pelanggan'],
-            ['poin', 'Poin & riwayat'],
-          ] as const
-        ).map(([key, label]) => (
+        {visibleTabs.map(({ key, label }) => (
           <button
             key={key}
             type="button"
