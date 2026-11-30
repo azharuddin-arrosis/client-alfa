@@ -58,9 +58,9 @@ const pageTitles: Record<string, string> = {
   '/admin/inventory/purchase': 'Purchase order',
   '/admin/inventory/purchase/receipts': 'Penerimaan barang',
   '/admin/inventory/transfer': 'Transfer cabang',
-  '/admin/rbac/roles': 'Role & permission',
-  '/admin/rbac/users': 'Role pengguna',
-  '/admin/rbac/matrix': 'Matriks RBAC',
+  '/admin/rbac/roles': 'Akses & role',
+  '/admin/rbac/users': 'Akses & role',
+  '/admin/rbac/matrix': 'Akses & role',
 }
 
 const STORAGE_KEY = 'resto-nav-open-groups'
@@ -153,25 +153,16 @@ export function AdminLayout() {
         label: 'Tim & Performa',
         items: [
           { label: 'Pengguna', icon: 'users', to: '/admin/users' },
-          { label: 'Role & Permission', icon: 'users', to: '/admin/rbac/roles' },
-          { label: 'Role Pengguna', icon: 'users', to: '/admin/rbac/users' },
-          { label: 'Matriks RBAC', icon: 'receipt', to: '/admin/rbac/matrix' },
+          { label: 'Akses & Role', icon: 'users', to: '/admin/rbac/users' },
           { label: 'Absensi', icon: 'check', to: '/admin/attendance' },
-          { label: 'Performa Waiter', icon: 'report', to: '/admin/reports/service' },
-          { label: 'Service Level', icon: 'report', to: '/admin/reports/service' },
         ],
       },
       {
         key: 'laporan',
         label: 'Laporan',
         items: [
-          { label: 'Penjualan', icon: 'report', to: '/admin/reports' },
-          { label: 'Produk Terlaris', icon: 'report', to: '/admin/reports/products' },
-          { label: 'Shift & Kas', icon: 'receipt', to: '/admin/reports/shifts' },
-          { label: 'Jam Sibuk', icon: 'report', to: '/admin/reports/peak-hours' },
-          { label: 'Service Level', icon: 'report', to: '/admin/reports/service' },
-          { label: 'Inventory', icon: 'inventory', soon: true },
-          { label: 'Multi-Outlet', icon: 'branch', to: '/admin/reports/outlets' },
+          { label: 'Laporan & Performa', icon: 'report', to: '/admin/reports' },
+          { label: 'Laporan Inventory', icon: 'inventory', to: '/admin/inventory/reports' },
         ],
       },
       {

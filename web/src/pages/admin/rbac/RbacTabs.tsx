@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import './rbac.css'
 
 const TABS = [
+  { to: '/admin/users', label: 'Pengguna' },
   { to: '/admin/rbac/roles', label: 'Role & permission' },
   { to: '/admin/rbac/users', label: 'Role pengguna' },
   { to: '/admin/rbac/matrix', label: 'Matriks' },
