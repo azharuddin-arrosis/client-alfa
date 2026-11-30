@@ -115,7 +115,8 @@ export function BranchesPage() {
 
   const lastPage = Math.max(1, Math.ceil(filtered.length / PER_PAGE))
   const currentPage = Math.min(page, lastPage)
-  const paged = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE)
+  const newestFirst = [...filtered].sort((a, b) => b.id - a.id)
+  const paged = newestFirst.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE)
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

@@ -55,7 +55,7 @@ export function MenuPage() {
   const [items, setItems] = useState<ApiMenuItem[]>([])
   const [meta, setMeta] = useState<PageMeta | null>(null)
   const [page, setPage] = useState(1)
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'created_at', desc: true }])
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<FilterValues>({})
   const [loading, setLoading] = useState(true)
@@ -65,7 +65,7 @@ export function MenuPage() {
   const [busy, setBusy] = useState(false)
 
   const debouncedQuery = useDebounced(query, 350)
-  const sortParam = sorting[0] ?? { id: 'name', desc: false }
+  const sortParam = sorting[0] ?? { id: 'created_at', desc: true }
 
   const load = useCallback(async () => {
     setLoading(true)

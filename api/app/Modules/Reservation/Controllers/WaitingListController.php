@@ -29,7 +29,8 @@ class WaitingListController extends Controller
         $entries = WaitingList::query()
             ->where('branch_id', $data['branch_id'])
             ->when($data['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->orderBy('joined_at')
+            ->orderByDesc('joined_at')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([

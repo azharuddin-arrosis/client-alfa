@@ -25,7 +25,8 @@ class InventoryItemController extends Controller
                 fn ($inner) => $inner->whereLike('name', "%{$q}%", caseSensitive: false)
                     ->orWhereLike('code', "%{$q}%", caseSensitive: false)
             ))
-            ->orderBy('name')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
 

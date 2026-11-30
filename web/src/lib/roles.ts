@@ -9,7 +9,8 @@ export const ADMIN_ROLES: Role[] = [
   'gudang',
 ]
 
-export const POS_ROLES: Role[] = ['kasir', 'waiter']
+// Manager/owner juga boleh membuka POS (mis. bantu kasir saat ramai).
+export const POS_ROLES: Role[] = ['kasir', 'waiter', 'branch_manager', 'area_manager', 'owner']
 export const KDS_ROLES: Role[] = ['kitchen', 'branch_manager', 'area_manager', 'owner']
 export const FLOOR_ROLES: Role[] = ['owner', 'area_manager', 'branch_manager', 'kasir', 'waiter']
 

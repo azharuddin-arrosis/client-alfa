@@ -89,6 +89,16 @@ export function KdsPage() {
 
   const totalItems = visible.reduce((sum, order) => sum + order.items.length, 0)
   const lateOrders = visible.filter((order) => order.aging_seconds + tick > 900).length
+  const counts = useMemo(() => {
+    const all = visible.flatMap((order) => order.items)
+    return {
+      queued: all.filter((item) => item.kitchen_status === 'queued').length,
+      cooking: all.filter((item) => item.kitchen_status === 'cooking').length,
+      ready: all.filter((item) => item.kitchen_status === 'ready').length,
+      kitchen: all.filter((item) => item.station === 'kitchen').length,
+      bar: all.filter((item) => item.station === 'bar').length,
+    }
+  }, [visible])
 
   return (
     <div className="kds">
@@ -126,6 +136,16 @@ export function KdsPage() {
           {error}
         </p>
       )}
+
+      <section className="kds-summary" aria-label="Ringkasan antrean">
+        <span className="pill neutral">{counts.queued} antre</span>
+        <span className="pill warn">{counts.cooking} dimasak</span>
+        <span className="pill ok">{counts.ready} siap</span>
+        <span className="kds-summary-sep" />
+        <span className="pill neutral">Dapur {counts.kitchen}</span>
+        <span className="pill neutral">Bar {counts.bar}</span>
+        {lateOrders > 0 && <span className="pill danger">{lateOrders} lewat SLA</span>}
+      </section>
 
       {loading ? (
         <p className="kds-empty">

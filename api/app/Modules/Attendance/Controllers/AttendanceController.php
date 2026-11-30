@@ -57,7 +57,8 @@ class AttendanceController extends Controller
         $attendances = Attendance::query()
             ->where('branch_id', $branchId)
             ->whereDate('at', $date)
-            ->orderBy('at')
+            ->orderByDesc('at')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([

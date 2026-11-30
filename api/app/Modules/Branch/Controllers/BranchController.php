@@ -17,7 +17,7 @@ class BranchController extends Controller
         $this->authorize('viewAny', Branch::class);
 
         return BranchResource::collection(
-            Branch::query()->orderBy('code')->get()
+            Branch::query()->orderByDesc('created_at')->orderByDesc('id')->get()
         );
     }
 

@@ -34,7 +34,8 @@ class ReservationController extends Controller
             ->when($data['branch_id'] ?? null, fn ($query, $id) => $query->where('branch_id', $id))
             ->when($data['date'] ?? null, fn ($query, $date) => $query->whereDate('slot_start', $date))
             ->when($data['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
-            ->orderBy('slot_start')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([

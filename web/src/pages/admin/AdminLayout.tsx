@@ -12,6 +12,8 @@ interface NavItem {
   to?: string
   end?: boolean
   soon?: boolean
+  /** Halaman dengan layout berbeda (KDS/Service/Denah) → buka di tab baru. */
+  external?: boolean
 }
 
 interface NavGroup {
@@ -68,11 +70,11 @@ export function AdminLayout() {
         label: 'Operasional Harian',
         items: [
           { label: 'Dashboard', icon: 'dashboard', to: '/admin', end: true },
-          { label: 'POS (Kasir)', icon: 'pos', to: canOpenPos ? '/pos' : undefined, soon: !canOpenPos },
+          { label: 'POS (Kasir)', icon: 'pos', to: canOpenPos ? '/pos' : undefined, soon: !canOpenPos, external: true },
           { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
-          { label: 'KDS Dapur & Bar', icon: 'pos', to: canOpenKds ? '/kds' : undefined, soon: !canOpenKds },
-          { label: 'Siap Diantar', icon: 'receipt', to: canOpenPos ? '/service' : undefined, soon: !canOpenPos },
-          { label: 'Denah Meja', icon: 'branch', to: canOpenFloor ? '/admin/floor-plan' : undefined, soon: !canOpenFloor },
+          { label: 'KDS Dapur & Bar', icon: 'pos', to: canOpenKds ? '/kds' : undefined, soon: !canOpenKds, external: true },
+          { label: 'Siap Diantar', icon: 'receipt', to: canOpenPos ? '/service' : undefined, soon: !canOpenPos, external: true },
+          { label: 'Denah Meja', icon: 'branch', to: canOpenFloor ? '/admin/floor-plan' : undefined, soon: !canOpenFloor, external: true },
         ],
       },
       {
@@ -231,7 +233,19 @@ export function AdminLayout() {
                 {open && (
                   <div className="nav-group-items">
                     {group.items.map((item) =>
-                      item.to ? (
+                      item.to && item.external ? (
+                        <a
+                          key={item.label}
+                          href={item.to}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="nav-item"
+                          title={`${item.label} — buka di tab baru`}
+                        >
+                          <Icon name={item.icon} />
+                          <span>{item.label}</span>
+                        </a>
+                      ) : item.to ? (
                         <NavLink
                           key={item.label}
                           to={item.to}

@@ -26,7 +26,8 @@ class UserController extends Controller
             ->with('branch', 'roles', 'permissions')
             ->when($request->integer('branch_id'), fn ($query, $branchId) => $query->where('branch_id', $branchId))
             ->when($request->string('role')->toString(), fn ($query, $role) => $query->role($role))
-            ->orderBy('name')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         return UserResource::collection($users);

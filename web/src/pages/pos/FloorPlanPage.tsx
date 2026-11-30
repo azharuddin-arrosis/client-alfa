@@ -9,11 +9,20 @@ import type { FloorTable } from '../../lib/menu'
 
 const REFRESH_MS = 15_000
 
-const STATUS_LABEL: Record<FloorTable['status'], string> = {
-  available: 'Kosong',
-  occupied: 'Terisi',
-  bill_printed: 'Bill dicetak',
-  dirty: 'Perlu dibersihkan',
+const STATUS_META: Record<
+  FloorTable['status'],
+  { label: string; tone: 'ok' | 'warn' | 'danger' | 'neutral'; hint: string }
+> = {
+  available: { label: 'Kosong', tone: 'ok', hint: 'Siap dipakai' },
+  occupied: { label: 'Terisi', tone: 'warn', hint: 'Tamu sedang makan' },
+  bill_printed: { label: 'Bill dicetak', tone: 'neutral', hint: 'Menunggu pembayaran' },
+  dirty: { label: 'Kotor', tone: 'danger', hint: 'Perlu dibersihkan' },
+}
+
+const elapsed = (iso: string | null, now: number) => {
+  if (!iso) return null
+  const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000))
+  return minutes
 }
 
 export function FloorPlanPage() {
@@ -28,6 +37,7 @@ export function FloorPlanPage() {
   const [occupyTarget, setOccupyTarget] = useState<FloorTable | null>(null)
   const [pax, setPax] = useState(2)
   const [zone, setZone] = useState<'all' | string>('all')
+  const [now, setNow] = useState(Date.now())
 
   const load = useCallback(async () => {
     try {
@@ -47,8 +57,23 @@ export function FloorPlanPage() {
     return () => clearInterval(timer)
   }, [load])
 
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+
   const zones = useMemo(
     () => Array.from(new Set(tables.map((table) => table.area ?? 'Tanpa area'))),
+    [tables],
+  )
+
+  const summary = useMemo(
+    () => ({
+      available: tables.filter((table) => table.status === 'available').length,
+      occupied: tables.filter((table) => table.status === 'occupied').length,
+      bill: tables.filter((table) => table.status === 'bill_printed').length,
+      dirty: tables.filter((table) => table.status === 'dirty').length,
+    }),
     [tables],
   )
 
@@ -56,15 +81,14 @@ export function FloorPlanPage() {
     (table) => zone === 'all' || (table.area ?? 'Tanpa area') === zone,
   )
 
-  const summary = useMemo(
-    () => ({
-      total: tables.length,
-      occupied: tables.filter((table) => table.status === 'occupied').length,
-      dirty: tables.filter((table) => table.status === 'dirty').length,
-      available: tables.filter((table) => table.status === 'available').length,
-    }),
-    [tables],
-  )
+  const grouped = useMemo(() => {
+    const map = new Map<string, FloorTable[]>()
+    for (const table of visible) {
+      const key = table.area ?? 'Tanpa area'
+      map.set(key, [...(map.get(key) ?? []), table])
+    }
+    return Array.from(map.entries())
+  }, [visible])
 
   const act = async (table: FloorTable, action: 'occupy' | 'release' | 'clean' | 'bill') => {
     setBusy(table.id)
@@ -73,7 +97,7 @@ export function FloorPlanPage() {
       if (action === 'occupy') {
         await api.floorPlan.occupy(table.id, pax)
         setOccupyTarget(null)
-        setToast(`Meja ${table.code} ditandai terisi`)
+        setToast(`Meja ${table.code} ditandai terisi (${pax} tamu)`)
       } else if (action === 'bill') {
         await api.floorPlan.update(table.id, { status: 'bill_printed' })
         setToast(`Bill meja ${table.code} dicetak`)
@@ -82,7 +106,7 @@ export function FloorPlanPage() {
         setToast(`Meja ${table.code} siap dipakai`)
       } else {
         await api.floorPlan.release(table.id)
-        setToast(`Meja ${table.code} ditandai perlu dibersihkan`)
+        setToast(`Meja ${table.code} perlu dibersihkan`)
       }
       await load()
     } catch (cause) {
@@ -93,18 +117,58 @@ export function FloorPlanPage() {
   }
 
   return (
-    <div className="standalone-page">
-      <div className="page-head">
+    <div className="standalone-page floor-page">
+      <header className="floor-head">
         <div>
+          <p className="eyebrow">Denah & status meja</p>
           <h1>Denah meja</h1>
-          <p>Status meja real-time: kosong, terisi, bill dicetak, atau perlu dibersihkan.</p>
+          <p className="floor-sub">
+            {tables.length} meja · diperbarui otomatis tiap 15 detik · {new Date(now).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <span className="pill ok">{summary.available} kosong</span>
-          <span className="pill warn">{summary.occupied} terisi</span>
-          <span className="pill neutral">{summary.dirty} kotor</span>
+
+        <div className="floor-controls">
+          <div className="seg seg-light" role="group" aria-label="Zona">
+            <button
+              type="button"
+              className={zone === 'all' ? 'is-active' : ''}
+              onClick={() => setZone('all')}
+            >
+              Semua zona
+            </button>
+            {zones.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={zone === item ? 'is-active' : ''}
+                onClick={() => setZone(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn-ghost" onClick={() => void load()}>
+            Muat ulang
+          </button>
         </div>
-      </div>
+      </header>
+
+      <section className="floor-summary" aria-label="Ringkasan meja">
+        {(
+          [
+            ['available', summary.available, 'Kosong', 'ok'],
+            ['occupied', summary.occupied, 'Terisi', 'warn'],
+            ['bill_printed', summary.bill, 'Bill dicetak', 'neutral'],
+            ['dirty', summary.dirty, 'Perlu dibersihkan', 'danger'],
+          ] as const
+        ).map(([key, total, label, tone]) => (
+          <article key={key} className={`floor-stat is-${tone}`}>
+            <span className="floor-stat-dot" />
+            <strong>{total}</strong>
+            <span>{label}</span>
+          </article>
+        ))}
+      </section>
 
       {error && (
         <p className="form-error" role="alert">
@@ -112,115 +176,115 @@ export function FloorPlanPage() {
         </p>
       )}
 
-      <div className="toolbar">
-        <div className="seg seg-light" role="group" aria-label="Zona">
-          <button
-            type="button"
-            className={zone === 'all' ? 'is-active' : ''}
-            onClick={() => setZone('all')}
-          >
-            Semua
-          </button>
-          {zones.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={zone === item ? 'is-active' : ''}
-              onClick={() => setZone(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn-ghost" onClick={() => void load()}>
-          Muat ulang
-        </button>
-      </div>
-
       {loading ? (
         <p style={{ color: 'var(--muted)', display: 'flex', gap: 8 }}>
           <Spinner size={16} /> Memuat denah…
         </p>
       ) : (
-        <div className="floor-grid">
-          {visible.map((table) => (
-            <article key={table.id} className={`floor-tile is-${table.status}`}>
-              <header>
-                <strong>{table.code}</strong>
-                <span className="floor-status">{STATUS_LABEL[table.status]}</span>
-              </header>
+        grouped.map(([area, rows]) => (
+          <section className="floor-zone" key={area}>
+            <header className="floor-zone-head">
+              <h2>{area}</h2>
+              <span className="hint">{rows.length} meja</span>
+            </header>
 
-              <div className="floor-meta">
-                <span>
-                  <Icon name="users" size={13} /> {table.pax ?? 0}/{table.capacity}
-                </span>
-                {table.area && <span>{table.area}</span>}
-                {table.current_order_code && <span>{table.current_order_code}</span>}
-              </div>
+            <div className="floor-grid">
+              {rows.map((table) => {
+                const meta = STATUS_META[table.status]
+                const minutes = elapsed(table.occupied_at, now)
 
-              <div className="floor-actions">
-                {table.status === 'available' && (
-                  <button
-                    type="button"
-                    className="btn-primary btn-sm"
-                    disabled={busy === table.id}
-                    onClick={() => {
-                      setOccupyTarget(table)
-                      setPax(2)
-                    }}
-                  >
-                    Tandai terisi
-                  </button>
-                )}
+                return (
+                  <article key={table.id} className={`floor-tile is-${table.status}`}>
+                    <header>
+                      <strong>{table.code}</strong>
+                      <span className={`pill ${meta.tone}`}>{meta.label}</span>
+                    </header>
 
-                {(table.status === 'occupied' || table.status === 'bill_printed') && (
-                  <>
-                    {table.status === 'occupied' && (
-                      <button
-                        type="button"
-                        className="btn-ghost btn-sm"
-                        disabled={busy === table.id}
-                        onClick={() => act(table, 'bill')}
-                      >
-                        Cetak bill
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn-ghost btn-sm"
-                      disabled={busy === table.id}
-                      onClick={() => act(table, 'release')}
-                    >
-                      Kosongkan
-                    </button>
-                  </>
-                )}
+                    <div className="floor-meta">
+                      <span>
+                        <Icon name="users" size={13} /> {table.pax ?? 0}/{table.capacity} tamu
+                      </span>
+                      {minutes !== null && <span>{minutes} menit</span>}
+                      {table.current_order_code && <span>{table.current_order_code}</span>}
+                    </div>
 
-                {table.status === 'dirty' && (
-                  <button
-                    type="button"
-                    className="btn-primary btn-sm"
-                    disabled={busy === table.id}
-                    onClick={() => act(table, 'clean')}
-                  >
-                    Sudah bersih
-                  </button>
-                )}
-              </div>
-            </article>
-          ))}
+                    <p className="floor-hint">{meta.hint}</p>
 
-          {visible.length === 0 && (
-            <p style={{ color: 'var(--muted)' }}>Belum ada meja pada zona ini.</p>
-          )}
-        </div>
+                    <div className="floor-actions">
+                      {table.status === 'available' && (
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm"
+                          disabled={busy === table.id}
+                          onClick={() => {
+                            setOccupyTarget(table)
+                            setPax(2)
+                          }}
+                        >
+                          Buka meja
+                        </button>
+                      )}
+
+                      {table.status === 'occupied' && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm"
+                            disabled={busy === table.id}
+                            onClick={() => act(table, 'bill')}
+                          >
+                            Cetak bill
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm"
+                            disabled={busy === table.id}
+                            onClick={() => act(table, 'release')}
+                          >
+                            Kosongkan
+                          </button>
+                        </>
+                      )}
+
+                      {table.status === 'bill_printed' && (
+                        <button
+                          type="button"
+                          className="btn-ghost btn-sm"
+                          disabled={busy === table.id}
+                          onClick={() => act(table, 'release')}
+                        >
+                          Selesai & kosongkan
+                        </button>
+                      )}
+
+                      {table.status === 'dirty' && (
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm"
+                          disabled={busy === table.id}
+                          onClick={() => act(table, 'clean')}
+                        >
+                          Sudah bersih
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        ))
+      )}
+
+      {grouped.length === 0 && !loading && (
+        <p style={{ color: 'var(--muted)' }}>Belum ada meja pada zona ini.</p>
       )}
 
       {occupyTarget && (
         <ConfirmModal
           title={`Buka meja ${occupyTarget.code}?`}
           description="Meja akan ditandai terisi. Jumlah tamu bisa diubah kapan saja."
-          confirmLabel="Tandai terisi"
+          confirmLabel="Buka meja"
           onClose={() => setOccupyTarget(null)}
           onConfirm={() => void act(occupyTarget, 'occupy')}
           loading={busy === occupyTarget.id}

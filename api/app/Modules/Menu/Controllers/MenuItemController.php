@@ -15,10 +15,11 @@ class MenuItemController extends Controller
     {
         abort_unless($request->user()->can('menu.read'), 403);
 
-        $sortable = ['name', 'price', 'category_id', 'updated_at'];
+        $sortable = ['name', 'price', 'category_id', 'updated_at', 'created_at'];
+        // Default: data terbaru di atas.
         $sort = in_array($request->string('sort')->toString(), $sortable, true)
             ? $request->string('sort')->toString()
-            : 'name';
+            : 'created_at';
         $direction = $request->string('direction')->toString() === 'desc' ? 'desc' : 'asc';
         $perPage = min(100, max(1, $request->integer('per_page', 12)));
 
@@ -39,6 +40,7 @@ class MenuItemController extends Controller
                 fn ($branchQuery) => $branchQuery->where('branches.id', $branchId)->where('menu_item_branches.is_available', true),
             ))
             ->orderBy($sort, $direction)
+            ->orderByDesc('id')
             ->paginate($perPage)
             ->withQueryString();
 

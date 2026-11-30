@@ -1269,3 +1269,54 @@ th.dt-row-number { padding: 11px 10px; text-align: center; }
 .nav-group.is-open .nav-group-toggle svg { transform: rotate(180deg); }
 .nav-group-items { display: grid; gap: 2px; padding: 2px 0 6px; }
 .nav-group-items .nav-item { padding-left: 12px; }
+
+/* ============================================================
+   Denah meja (revamp)
+   ============================================================ */
+.floor-page { padding: 22px 24px 48px; }
+.floor-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.floor-head h1 { font-family: var(--font-display); font-size: 24px; letter-spacing: -0.02em; }
+.floor-sub { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.floor-controls { display: flex; align-items: center; gap: 10px; }
+
+.floor-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+.floor-stat {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #fff;
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-sm);
+}
+.floor-stat strong { font-family: var(--font-display); font-size: 20px; line-height: 1; }
+.floor-stat span:last-child { font-size: 11.5px; color: var(--muted); }
+.floor-stat-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.floor-stat.is-warn .floor-stat-dot { background: var(--warn); }
+.floor-stat.is-danger .floor-stat-dot { background: var(--danger); }
+.floor-stat.is-neutral .floor-stat-dot { background: #8a6a1d; }
+
+.floor-zone { margin-bottom: 22px; }
+.floor-zone-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.floor-zone-head h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.floor-zone-head .hint { font-size: 11.5px; color: var(--muted); }
+
+.floor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.floor-tile {
+  background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--ok);
+  border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.14s ease, transform 0.14s ease;
+}
+.floor-tile:hover { box-shadow: 0 8px 20px rgba(27, 36, 48, 0.09); transform: translateY(-1px); }
+.floor-tile.is-occupied { border-left-color: var(--warn); }
+.floor-tile.is-bill_printed { border-left-color: #8a6a1d; }
+.floor-tile.is-dirty { border-left-color: var(--danger); background: #fffafa; }
+.floor-tile header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.floor-tile header strong { font-family: var(--font-display); font-size: 17px; letter-spacing: 0.02em; }
+.floor-meta { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 11.5px; }
+.floor-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.floor-hint { font-size: 11.5px; color: var(--muted); margin: 0; }
+.floor-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+
+/* KDS summary bar */
+.kds-summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+  padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+}
+.kds-summary-sep { width: 1px; height: 16px; background: var(--line); margin: 0 2px; }
+.kds-head { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: 6px; }

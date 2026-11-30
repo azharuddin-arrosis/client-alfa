@@ -24,7 +24,8 @@ class CustomerController extends Controller
                 });
             })
             ->when($request->has('is_active'), fn ($query) => $query->where('is_active', $request->boolean('is_active')))
-            ->orderBy('name')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate((int) $request->integer('per_page', 50));
 
         return CustomerResource::collection($customers);
