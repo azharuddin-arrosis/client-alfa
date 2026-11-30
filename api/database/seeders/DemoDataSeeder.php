@@ -40,6 +40,8 @@ class DemoDataSeeder extends Seeder
         $this->user('kasir@resto.test', 'Andi Pratama', 'kasir', $jakarta->id, pin: '1234');
         $this->user('kasir.bandung@resto.test', 'Sinta Maharani', 'kasir', $bandung?->id, pin: '2345');
         $this->user('waiter@resto.test', 'Bagas Prasetyo', 'waiter', $jakarta->id);
+        $this->user('waiter2@resto.test', 'Nadia Putri', 'waiter', $jakarta->id);
+        $this->user('waiter3@resto.test', 'Fajar Ramadhan', 'waiter', $jakarta->id);
     }
 
     private function user(

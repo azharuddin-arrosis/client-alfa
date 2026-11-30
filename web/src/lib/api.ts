@@ -250,6 +250,10 @@ export const api = {
       ),
     served: (itemId: number) =>
       authorized(`/service/items/${itemId}/served`, patch({})),
+    history: (date?: string) =>
+      authorized<{ data: unknown[]; meta: unknown }>(
+        `/service/history${date ? `?date=${date}` : ''}`,
+      ),
   },
 
   floorPlan: {

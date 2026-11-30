@@ -78,7 +78,10 @@ class ServiceController extends Controller
             403,
         );
 
-        $orderItem->update(['kitchen_status' => 'served']);
+        $orderItem->update([
+            'kitchen_status' => 'served',
+            'served_by' => $request->user()->id,
+        ]);
 
         OrderEvent::create([
             'order_id' => $orderItem->order_id,
@@ -87,6 +90,7 @@ class ServiceController extends Controller
                 'item_id' => $orderItem->id,
                 'name' => $orderItem->name,
                 'station' => $orderItem->station,
+                'served_by' => $request->user()->name,
             ],
             'user_id' => $request->user()->id,
             'created_at' => now(),
@@ -97,6 +101,49 @@ class ServiceController extends Controller
                 'id' => $orderItem->id,
                 'name' => $orderItem->name,
                 'kitchen_status' => $orderItem->kitchen_status,
+                'served_by' => $request->user()->name,
+                'served_at' => $orderItem->updated_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /**
+     * Riwayat item yang sudah diantar hari ini (untuk tahu siapa yang mengantar).
+     */
+    public function history(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('order.read'), 403);
+
+        $branchId = $request->integer('branch_id') ?: $request->user()->branch_id;
+        $date = $request->date('date') ?? now();
+
+        $rows = OrderItem::query()
+            ->with(['order:id,code,table_id', 'order.table:id,code', 'servedBy:id,name'])
+            ->where('kitchen_status', 'served')
+            ->whereDate('updated_at', $date)
+            ->whereHas('order', function ($query) use ($branchId) {
+                $query->when($branchId, fn ($inner, $id) => $inner->where('branch_id', $id));
+            })
+            ->orderByDesc('updated_at')
+            ->limit(200)
+            ->get()
+            ->map(fn (OrderItem $item) => [
+                'id' => $item->id,
+                'name' => $item->name,
+                'qty' => $item->qty,
+                'served_at' => $item->updated_at?->toIso8601String(),
+                'served_by' => $item->servedBy?->name ?? 'Tidak tercatat',
+                'order_code' => $item->order?->code,
+                'table' => $item->order?->table?->code,
+            ])
+            ->values();
+
+        return response()->json([
+            'data' => $rows,
+            'meta' => [
+                'date' => $date->toDateString(),
+                'total' => $rows->count(),
+                'by_waiter' => $rows->groupBy('served_by')->map->count(),
             ],
         ]);
     }

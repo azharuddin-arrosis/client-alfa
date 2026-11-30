@@ -11,7 +11,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id', 'parent_item_id', 'split_id', 'menu_item_id', 'name', 'unit_price', 'base_price', 'qty',
         'seat_no', 'line_total', 'discount_total', 'note', 'variant_summary', 'variants_total',
-        'kitchen_status', 'station', 'started_at', 'ready_at',
+        'kitchen_status', 'station', 'started_at', 'ready_at', 'served_by',
     ];
 
     protected function casts(): array
@@ -33,6 +33,11 @@ class OrderItem extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function servedBy(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'served_by');
     }
 
     public function menuItem(): BelongsTo

@@ -87,6 +87,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // POS: pesanan & pembayaran
     Route::get('orders', [OrderController::class, 'index']);
     Route::get('service/ready', [ServiceController::class, 'ready']);
+    Route::get('service/history', [ServiceController::class, 'history']);
     Route::patch('service/items/{orderItem}/served', [ServiceController::class, 'served']);
 
     Route::post('vouchers/check', [VoucherController::class, 'check']);

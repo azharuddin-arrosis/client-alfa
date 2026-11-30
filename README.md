@@ -92,7 +92,7 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/branches` | Daftar cabang dari API + tambah/ubah |
 | `/admin/orders` | Transaksi POS: filter periode/cabang/status/metode/tipe, detail, void (PIN) |
 | `/kds` | Kitchen Display System: antrean dapur/bar, timer, queued→cooking→ready |
-| `/service` | Papan pramusaji: item siap diantar, timer tunggu, bunyi notifikasi, tandai "sudah diantar" |
+| `/service` | Papan pramusaji: item siap diantar, timer tunggu, bunyi notifikasi, tandai "sudah diantar" + riwayat "diantar oleh" |
 | `/admin/floor-plan` | Denah meja: status kosong/terisi/bill/dirty, occupy/release/clean |
 | `/admin/inventory` | Bahan baku: kategori, multi-UoM, yield, shelf life, HPP rata-rata |
 | `/admin/inventory/stock` | Stok per gudang + badge kritis, sesuaikan & waste |

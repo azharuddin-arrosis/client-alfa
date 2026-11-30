@@ -284,3 +284,14 @@ export interface ReadyItem {
     area: string | null
   }
 }
+
+
+export interface ServedItem {
+  id: number
+  name: string
+  qty: number
+  served_at: string | null
+  served_by: string
+  order_code: string | null
+  table: string | null
+}

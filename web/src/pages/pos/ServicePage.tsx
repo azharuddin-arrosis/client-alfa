@@ -5,7 +5,7 @@ import { Toast } from '../../components/Toast'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/authContext'
 import { clock } from '../../lib/format'
-import type { ReadyItem } from '../../lib/menu'
+import type { ReadyItem, ServedItem } from '../../lib/menu'
 
 const REFRESH_MS = 5000
 
@@ -55,6 +55,8 @@ export function ServicePage() {
   const [toast, setToast] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const [soundOn, setSoundOn] = useState(true)
+  const [history, setHistory] = useState<ServedItem[]>([])
+  const [historyBy, setHistoryBy] = useState<Record<string, number>>({})
   const knownIds = useRef<Set<number>>(new Set())
   const beep = useBeep()
 
@@ -80,23 +82,40 @@ export function ServicePage() {
   }, [branchId, beep, soundOn])
 
   useEffect(() => {
-    void load()
-    const timer = setInterval(() => void load(), REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [load])
-
-  useEffect(() => {
     const timer = setInterval(() => setTick((value) => value + 1), 1000)
     return () => clearInterval(timer)
   }, [])
 
+  const loadHistory = useCallback(async () => {
+    try {
+      const response = await api.service.history()
+      setHistory(response.data as ServedItem[])
+      const meta = response.meta as { by_waiter?: Record<string, number> }
+      setHistoryBy(meta.by_waiter ?? {})
+    } catch {
+      setHistory([])
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+    void loadHistory()
+    const timer = setInterval(() => void load(), REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [load, loadHistory])
+
   const served = async (item: ReadyItem) => {
     setBusy(item.id)
     try {
-      await api.service.served(item.id)
+      const response = (await api.service.served(item.id)) as {
+        data: { served_by?: string }
+      }
       setItems((current) => current.filter((row) => row.id !== item.id))
       knownIds.current.delete(item.id)
-      setToast(`${item.name} ditandai sudah diantar`)
+      setToast(
+        `${item.name} diantar oleh ${response.data.served_by ?? user?.name ?? 'pramusaji'}`,
+      )
+      void loadHistory()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal menandai item.')
     } finally {
@@ -214,6 +233,56 @@ export function ServicePage() {
           ))}
         </div>
       )}
+
+      <section className="card" style={{ marginTop: 20 }}>
+        <div className="card-head">
+          <h2>Riwayat diantar hari ini</h2>
+          <span className="hint">
+            {history.length} item
+            {Object.entries(historyBy).length > 0
+              ? ' · ' +
+                Object.entries(historyBy)
+                  .map(([name, total]) => `${name}: ${total}`)
+                  .join(' · ')
+              : ''}
+          </span>
+        </div>
+
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Item</th>
+              <th>Order</th>
+              <th>Meja</th>
+              <th>Diantar oleh</th>
+            </tr>
+          </thead>
+          <tbody>
+            {history.map((row) => (
+              <tr key={row.id}>
+                <td>{row.served_at ? clock(new Date(row.served_at)) : '—'}</td>
+                <td>
+                  {row.qty}× {row.name}
+                </td>
+                <td>{row.order_code ?? '—'}</td>
+                <td>{row.table ?? '—'}</td>
+                <td>
+                  <span className="role-chip">{row.served_by}</span>
+                </td>
+              </tr>
+            ))}
+
+            {history.length === 0 && (
+              <tr>
+                <td colSpan={5} style={{ padding: 20, textAlign: 'center', color: 'var(--muted)' }}>
+                  Belum ada item yang diantar hari ini.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>

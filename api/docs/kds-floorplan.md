@@ -121,6 +121,9 @@ PATCH /api/service/items/{orderItem}/served
 ```
 
 - Item berpindah `ready → served` saat pramusaji menekan "Sudah diantar".
+- **`served_by`** dicatat di `order_items` + `order_events` → ketahuan siapa pramusaji
+  yang mengantar. Riwayat: `GET /api/service/history?date=&branch_id=` (dengan rekap
+  `by_waiter`).
 - Setiap perpindahan status KDS (`cooking`, `ready`, `served`) dicatat di `order_events`
   untuk perhitungan service level.
 - Halaman `/service` (papan pramusaji) refresh tiap 5 detik, bunyi singkat saat ada item baru,
