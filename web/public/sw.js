@@ -2,7 +2,7 @@
 // - App shell (/ dan /index.html) di-precache saat install.
 // - GET same-origin: cache-first (aset build) + simpan hasil fetch.
 // - /api/*: network-first (data selalu segar; offline ditangani outbox di app).
-const CACHE = 'resto-v1'
+const CACHE = 'resto-v2'
 const SHELL = ['/', '/index.html']
 
 self.addEventListener('install', (event) => {
@@ -37,7 +37,23 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Aset & navigasi: cache-first, lalu perbarui cache di latar belakang.
+  // Navigasi: network-first supaya update build langsung terpakai; cache hanya fallback offline.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone()
+            caches.open(CACHE).then((cache) => cache.put('/index.html', copy)).catch(() => undefined)
+          }
+          return response
+        })
+        .catch(() => caches.match('/index.html').then((shell) => shell ?? Response.error())),
+    )
+    return
+  }
+
+  // Aset: cache-first, lalu perbarui cache di latar belakang.
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached

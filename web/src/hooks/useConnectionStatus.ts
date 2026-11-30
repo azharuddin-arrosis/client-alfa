@@ -8,7 +8,7 @@ export interface ConnectionStatus {
   refresh: () => void
 }
 
-const POLL_MS = 5_000
+const POLL_MS = 15_000
 
 export function useConnectionStatus(): ConnectionStatus {
   const [online, setOnline] = useState(() =>
@@ -27,15 +27,24 @@ export function useConnectionStatus(): ConnectionStatus {
   useEffect(() => {
     const handleOnline = () => setOnline(true)
     const handleOffline = () => setOnline(false)
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
 
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
+    document.addEventListener('visibilitychange', handleVisibility)
     refresh()
 
-    const timer = setInterval(refresh, POLL_MS)
+    // Saat tab background, jangan polling terus-menerus.
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') refresh()
+    }, POLL_MS)
+
     return () => {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
+      document.removeEventListener('visibilitychange', handleVisibility)
       clearInterval(timer)
     }
   }, [refresh])
