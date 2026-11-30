@@ -9,16 +9,7 @@ import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import type { ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
 
-const PER_PAGE = 18
-
-const discountLabel = (item: ApiMenuItem) => {
-  if (!item.promo_type || !item.promo_value) return null
-  if (item.promo_price === null) return null
-
-  return item.promo_type === 'percent'
-    ? `-${item.promo_value}%`
-    : `-${new Intl.NumberFormat('id-ID').format(item.promo_value)}`
-}
+const PER_PAGE = 15
 
 export function MenuPage() {
   const [categories, setCategories] = useState<ApiCategory[]>([])
@@ -30,7 +21,6 @@ export function MenuPage() {
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<'all' | number>('all')
-  const [view, setView] = useState<'cards' | 'table'>('cards')
   const [toast, setToast] = useState<string | null>(null)
 
   const sortParam = sorting[0] ?? { id: 'name', desc: false }
@@ -171,11 +161,20 @@ export function MenuPage() {
             <Link to={`/admin/menu/${row.original.id}`} className="btn-ghost btn-sm">
               Ubah
             </Link>
+            <button
+              type="button"
+              className="icon-btn icon-btn-light"
+              onClick={() => remove(row.original)}
+              aria-label={`Hapus ${row.original.name}`}
+            >
+              <Icon name="close" size={15} />
+            </button>
           </div>
         ),
       },
     ],
-    [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [load],
   )
 
   return (
@@ -224,22 +223,6 @@ export function MenuPage() {
           />
         </div>
 
-        <div className="seg seg-light" role="group" aria-label="Tampilan">
-          <button
-            type="button"
-            className={view === 'cards' ? 'is-active' : ''}
-            onClick={() => setView('cards')}
-          >
-            Kartu
-          </button>
-          <button
-            type="button"
-            className={view === 'table' ? 'is-active' : ''}
-            onClick={() => setView('table')}
-          >
-            Tabel
-          </button>
-        </div>
 
       </div>
 
@@ -249,153 +232,30 @@ export function MenuPage() {
         </p>
       )}
 
-      {view === 'table' ? (
-        <section className="card">
-          <DataTable
-            columns={columns}
-            data={items}
-            loading={loading}
-            sorting={sorting}
-            onSortingChange={(next) => {
-              setSorting(next)
-              setPage(1)
-            }}
-            page={
-              meta
-                ? {
-                    current: meta.current_page,
-                    last: meta.last_page,
-                    total: meta.total,
-                    perPage: meta.per_page,
-                  }
-                : undefined
-            }
-            onPageChange={setPage}
-            emptyText="Belum ada menu pada filter ini."
-          />
-        </section>
-      ) : (
-        <>
-          <div className="menu-grid">
-            {items.map((item) => {
-              const discount = discountLabel(item)
-
-              return (
-                <article key={item.id} className={`menu-card ${item.is_available ? '' : 'is-out'}`}>
-                  <Link to={`/admin/menu/${item.id}`} className="menu-thumb">
-                    {item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : null}
-
-                    {(item.promo_price !== null || item.is_bestseller) && (
-                      <span className={`ribbon ${item.promo_price !== null ? 'ribbon-promo' : ''}`}>
-                        {item.promo_price !== null ? 'Promo' : 'Terlaris'}
-                      </span>
-                    )}
-
-                    {discount && <span className="discount-badge">{discount}</span>}
-
-                    <span className={`status-badge ${item.is_available ? 'is-ok' : 'is-off'}`}>
-                      {item.is_available ? 'Tersedia' : 'Habis · 86'}
-                    </span>
-                  </Link>
-
-                  <div className="menu-body">
-                    <span className="chip chip-muted">{item.category}</span>
-                    <strong className="menu-name" title={item.name}>
-                      {item.name}
-                    </strong>
-
-                    <div className="menu-price-row">
-                      {item.promo_price !== null ? (
-                        <>
-                          <s className="price-strike">{rupiah(item.price)}</s>
-                          <span className="menu-price">{rupiah(item.promo_price)}</span>
-                        </>
-                      ) : (
-                        <span className="menu-price">{rupiah(item.price)}</span>
-                      )}
-                    </div>
-
-                    <div className="menu-foot">
-                      <button
-                        type="button"
-                        className={`switch ${item.is_available ? 'is-on' : ''}`}
-                        onClick={() => toggleAvailability(item)}
-                        aria-pressed={item.is_available}
-                        aria-label={`Ubah ketersediaan ${item.name}`}
-                      >
-                        <span />
-                        {item.is_available ? 'Tersedia' : 'Habis'}
-                      </button>
-                      <Link
-                        to={`/admin/menu/${item.id}`}
-                        className="icon-btn icon-btn-light"
-                        aria-label={`Ubah ${item.name}`}
-                      >
-                        <Icon name="settings" size={16} />
-                      </Link>
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn-light"
-                        onClick={() => remove(item)}
-                        aria-label={`Hapus ${item.name}`}
-                      >
-                        <Icon name="close" size={16} />
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              )
-            })}
-
-            {!loading && items.length === 0 && (
-              <p style={{ color: 'var(--muted)' }}>Belum ada menu pada filter ini.</p>
-            )}
-            {loading && <p style={{ color: 'var(--muted)' }}>Memuat menu…</p>}
-          </div>
-
-          {meta && meta.last_page > 1 && (
-            <div className="pager">
-              <span className="dt-info">
-                Halaman {meta.current_page} dari {meta.last_page} · {meta.total} menu
-              </span>
-              <div className="dt-pager">
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  disabled={meta.current_page <= 1}
-                  onClick={() => setPage(meta.current_page - 1)}
-                >
-                  Sebelumnya
-                </button>
-                {Array.from({ length: Math.min(5, meta.last_page) }, (_, index) => {
-                  const start = Math.max(1, Math.min(meta.current_page - 2, meta.last_page - 4))
-                  const number = start + index
-                  if (number > meta.last_page) return null
-
-                  return (
-                    <button
-                      key={number}
-                      type="button"
-                      className={`dt-page ${number === meta.current_page ? 'is-active' : ''}`}
-                      onClick={() => setPage(number)}
-                    >
-                      {number}
-                    </button>
-                  )
-                })}
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  disabled={meta.current_page >= meta.last_page}
-                  onClick={() => setPage(meta.current_page + 1)}
-                >
-                  Berikutnya
-                </button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+      <section className="card">
+        <DataTable
+          columns={columns}
+          data={items}
+          loading={loading}
+          sorting={sorting}
+          onSortingChange={(next) => {
+            setSorting(next)
+            setPage(1)
+          }}
+          page={
+            meta
+              ? {
+                  current: meta.current_page,
+                  last: meta.last_page,
+                  total: meta.total,
+                  perPage: meta.per_page,
+                }
+              : undefined
+          }
+          onPageChange={setPage}
+          emptyText="Belum ada menu pada filter ini."
+        />
+      </section>
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </>
