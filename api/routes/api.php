@@ -3,6 +3,9 @@
 use App\Modules\Auth\Controllers\AuthController;
 use App\Modules\Auth\Controllers\UserController;
 use App\Modules\Branch\Controllers\BranchController;
+use App\Modules\Branch\Controllers\DiningTableController;
+use App\Modules\Menu\Controllers\MenuCategoryController;
+use App\Modules\Menu\Controllers\MenuItemController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -36,5 +39,24 @@ Route::prefix('auth')->group(function () {
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('branches', [BranchController::class, 'index']);
+    Route::post('branches', [BranchController::class, 'store']);
+    Route::patch('branches/{branch}', [BranchController::class, 'update']);
+
+    Route::get('branches/{branch}/tables', [DiningTableController::class, 'index']);
+    Route::post('branches/{branch}/tables', [DiningTableController::class, 'store']);
+    Route::patch('tables/{table}', [DiningTableController::class, 'update']);
+    Route::delete('tables/{table}', [DiningTableController::class, 'destroy']);
+
+    Route::get('menu/categories', [MenuCategoryController::class, 'index']);
+    Route::post('menu/categories', [MenuCategoryController::class, 'store']);
+    Route::patch('menu/categories/{menuCategory}', [MenuCategoryController::class, 'update']);
+    Route::delete('menu/categories/{menuCategory}', [MenuCategoryController::class, 'destroy']);
+
+    Route::get('menu/items', [MenuItemController::class, 'index']);
+    Route::post('menu/items', [MenuItemController::class, 'store']);
+    Route::patch('menu/items/{menuItem}/availability', [MenuItemController::class, 'updateAvailability']);
+    Route::patch('menu/items/{menuItem}', [MenuItemController::class, 'update']);
+    Route::delete('menu/items/{menuItem}', [MenuItemController::class, 'destroy']);
+
     Route::apiResource('users', UserController::class)->only(['index', 'store', 'update']);
 });

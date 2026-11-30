@@ -1,65 +1,109 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Icon } from '../../components/Icon'
 import { Modal } from '../../components/Modal'
 import { Toast } from '../../components/Toast'
-import { branches, roleLabels, users as seedUsers } from '../../lib/mock'
-import type { Role, UserRow } from '../../lib/types'
+import { api } from '../../lib/api'
+import { roleLabels } from '../../lib/mock'
+import type { ApiBranch, ApiUser } from '../../lib/menu'
+import type { Role } from '../../lib/types'
 
 const roleOptions = Object.keys(roleLabels) as Role[]
 
-const emptyDraft = {
+interface Draft {
+  name: string
+  email: string
+  password: string
+  role: Role
+  branch_id: number | ''
+  pin: string
+}
+
+const emptyDraft: Draft = {
   name: '',
   email: '',
-  role: 'kasir' as Role,
-  branch: branches[0]?.name ?? '',
+  password: '',
+  role: 'kasir',
+  branch_id: '',
   pin: '',
 }
 
 export function UsersPage() {
-  const [rows, setRows] = useState<UserRow[]>(seedUsers)
+  const [users, setUsers] = useState<ApiUser[]>([])
+  const [branches, setBranches] = useState<ApiBranch[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState<'all' | Role>('all')
-  const [branchFilter, setBranchFilter] = useState('all')
+  const [branchFilter, setBranchFilter] = useState<'all' | number>('all')
   const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState(emptyDraft)
+  const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
-  const branchNames = useMemo(
-    () => Array.from(new Set(rows.map((row) => row.branch))),
-    [rows],
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const userResponse = await api.users.list()
+      setUsers(userResponse.data as ApiUser[])
+      try {
+        const branchResponse = await api.branches.list()
+        setBranches(branchResponse.data as ApiBranch[])
+      } catch {
+        setBranches([])
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal memuat pengguna.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const filtered = useMemo(
+    () =>
+      users.filter((user) => {
+        const matchQuery =
+          !query ||
+          user.name.toLowerCase().includes(query.toLowerCase()) ||
+          user.email.toLowerCase().includes(query.toLowerCase())
+        const matchRole = roleFilter === 'all' || user.roles.includes(roleFilter)
+        const matchBranch = branchFilter === 'all' || user.branch_id === branchFilter
+
+        return matchQuery && matchRole && matchBranch
+      }),
+    [users, query, roleFilter, branchFilter],
   )
 
-  const filtered = rows.filter((row) => {
-    const matchQuery =
-      !query ||
-      row.name.toLowerCase().includes(query.toLowerCase()) ||
-      row.email.toLowerCase().includes(query.toLowerCase())
-    const matchRole = roleFilter === 'all' || row.role === roleFilter
-    const matchBranch = branchFilter === 'all' || row.branch === branchFilter
-
-    return matchQuery && matchRole && matchBranch
-  })
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!draft.name.trim() || !draft.email.trim()) return
+    setSaving(true)
+    setError(null)
 
-    setRows((current) => [
-      {
-        id: Math.max(0, ...current.map((row) => row.id)) + 1,
+    try {
+      const created = (await api.users.create({
         name: draft.name.trim(),
         email: draft.email.trim(),
+        password: draft.password,
         role: draft.role,
-        branch: draft.branch,
-        status: 'aktif',
-        lastActive: 'Baru ditambahkan',
-      },
-      ...current,
-    ])
-    setDraft(emptyDraft)
-    setOpen(false)
-    setToast('Pengguna ditambahkan')
+        branch_id: draft.branch_id === '' ? null : Number(draft.branch_id),
+        pin: draft.pin || null,
+        is_active: true,
+      })) as { data: ApiUser }
+
+      setUsers((current) => [...current, created.data])
+      setDraft(emptyDraft)
+      setOpen(false)
+      setToast('Pengguna ditambahkan')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal menambah pengguna.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -102,11 +146,16 @@ export function UsersPage() {
 
         <label className="select-control">
           <span className="sr-only">Filter cabang</span>
-          <select value={branchFilter} onChange={(event) => setBranchFilter(event.target.value)}>
+          <select
+            value={branchFilter}
+            onChange={(event) =>
+              setBranchFilter(event.target.value === 'all' ? 'all' : Number(event.target.value))
+            }
+          >
             <option value="all">Semua cabang</option>
-            {branchNames.map((branch) => (
-              <option key={branch} value={branch}>
-                {branch}
+            {branches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
               </option>
             ))}
           </select>
@@ -114,6 +163,12 @@ export function UsersPage() {
 
         <span className="pill neutral">{filtered.length} pengguna</span>
       </div>
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <section className="card">
         <table className="table">
@@ -127,31 +182,52 @@ export function UsersPage() {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((row) => (
-              <tr key={row.id}>
+            {filtered.map((user) => (
+              <tr key={user.id}>
                 <td>
                   <div className="branch-cell">
-                    <span className="strong">{row.name}</span>
-                    <small>{row.email}</small>
+                    <span className="strong">{user.name}</span>
+                    <small>{user.email}</small>
                   </div>
                 </td>
                 <td>
-                  <span className="role-chip">{roleLabels[row.role]}</span>
+                  {user.roles.map((role) => (
+                    <span className="role-chip" key={role}>
+                      {roleLabels[role as Role] ?? role}
+                    </span>
+                  ))}
                 </td>
-                <td>{row.branch}</td>
+                <td>{typeof user.branch === 'object' && user.branch ? user.branch.name : 'Semua cabang'}</td>
                 <td>
-                  <span className={`pill ${row.status === 'aktif' ? 'ok' : 'neutral'}`}>
-                    {row.status === 'aktif' ? 'Aktif' : 'Nonaktif'}
+                  <span className={`pill ${user.is_active ? 'ok' : 'neutral'}`}>
+                    {user.is_active ? 'Aktif' : 'Nonaktif'}
                   </span>
                 </td>
-                <td style={{ color: 'var(--muted)' }}>{row.lastActive}</td>
+                <td style={{ color: 'var(--muted)' }}>
+                  {user.last_login_at
+                    ? new Date(user.last_login_at).toLocaleString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : 'Belum pernah masuk'}
+                </td>
               </tr>
             ))}
 
-            {filtered.length === 0 && (
+            {!loading && filtered.length === 0 && (
               <tr>
                 <td colSpan={5} style={{ padding: 28, textAlign: 'center', color: 'var(--muted)' }}>
                   Tidak ada pengguna yang cocok. Ubah filter atau tambah pengguna baru.
+                </td>
+              </tr>
+            )}
+
+            {loading && (
+              <tr>
+                <td colSpan={5} style={{ padding: 28, textAlign: 'center', color: 'var(--muted)' }}>
+                  Memuat pengguna…
                 </td>
               </tr>
             )}
@@ -186,7 +262,20 @@ export function UsersPage() {
                   required
                   value={draft.email}
                   onChange={(event) => setDraft({ ...draft, email: event.target.value })}
-                  placeholder="nama@resto.id"
+                  placeholder="nama@resto.test"
+                />
+              </div>
+
+              <div className="field span-2">
+                <label htmlFor="new-password">Kata sandi awal</label>
+                <input
+                  id="new-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={draft.password}
+                  onChange={(event) => setDraft({ ...draft, password: event.target.value })}
+                  placeholder="Minimal 8 karakter"
                 />
               </div>
 
@@ -209,20 +298,25 @@ export function UsersPage() {
                 <label htmlFor="new-branch">Cabang</label>
                 <select
                   id="new-branch"
-                  value={draft.branch}
-                  onChange={(event) => setDraft({ ...draft, branch: event.target.value })}
+                  value={draft.branch_id}
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      branch_id: event.target.value === '' ? '' : Number(event.target.value),
+                    })
+                  }
                 >
+                  <option value="">Semua cabang / pusat</option>
                   {branches.map((branch) => (
-                    <option key={branch.id} value={branch.name}>
+                    <option key={branch.id} value={branch.id}>
                       {branch.name}
                     </option>
                   ))}
-                  <option value="Kantor Pusat">Kantor Pusat</option>
                 </select>
               </div>
 
               <div className="field span-2">
-                <label htmlFor="new-pin">PIN aksi sensitif (4–6 angka)</label>
+                <label htmlFor="new-pin">PIN aksi sensitif (4–6 angka, opsional)</label>
                 <input
                   id="new-pin"
                   inputMode="numeric"
@@ -240,8 +334,8 @@ export function UsersPage() {
               <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>
                 Batal
               </button>
-              <button type="submit" className="btn-primary">
-                Simpan pengguna
+              <button type="submit" className="btn-primary" disabled={saving}>
+                {saving ? 'Menyimpan…' : 'Simpan pengguna'}
               </button>
             </div>
           </form>

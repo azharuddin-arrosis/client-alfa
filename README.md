@@ -83,15 +83,18 @@ Detail endpoint auth: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md).
 |---|---|
 | `/login` | Login 2 panel + akun demo |
 | `/admin` | Dashboard grup: KPI, penjualan per cabang, perlu perhatian |
-| `/admin/users` | Daftar pengguna + filter + modal tambah pengguna |
+| `/admin/menu` | Menu & harga dari API: foto, filter kategori, tambah/ubah, toggle 86 |
+| `/admin/branches` | Daftar cabang dari API + tambah/ubah |
+| `/admin/users` | Pengguna dari API + filter + modal tambah pengguna |
 | `/pos` | POS kasir: status bar, grid menu, cart, pajak, pembayaran, struk |
 
 ## Roadmap pengerjaan
 
 1. ✅ Fondasi — monorepo, docker-compose, health check
-2. ✅ Auth + RBAC (users, branches, 9 role, PIN) + UI login/admin/POS (mock data)
-3. ⏳ Inventory inti (items, multi-UoM, BOM, stock ledger)
-4. ⏳ POS inti (order, payment, tax, shift)
-5. ⏳ Offline sync (outbox, idempotensi)
-6. ⏳ Dashboard & laporan
-7. ⏳ QA/UAT & deploy
+2. ✅ Auth + RBAC (users, branches, 9 role, PIN) + UI login/admin/POS
+3. ✅ Master data admin: menu + kategori + harga + foto, meja, cabang, pengguna (API nyata)
+4. ⏳ POS transaksi: shift buka/tutup, order, payment, struk (simpan DB + outbox)
+5. ⏳ Inventory inti (items, multi-UoM, BOM, stock ledger)
+6. ⏳ Offline sync (outbox, idempotensi)
+7. ⏳ Dashboard & laporan
+8. ⏳ QA/UAT & deploy

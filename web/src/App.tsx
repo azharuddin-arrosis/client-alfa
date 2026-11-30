@@ -5,7 +5,9 @@ import { ADMIN_ROLES, POS_ROLES, homeFor } from './lib/roles'
 import type { Role } from './lib/types'
 import { LoginPage } from './pages/LoginPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
+import { BranchesPage } from './pages/admin/BranchesPage'
 import { DashboardPage } from './pages/admin/DashboardPage'
+import { MenuPage } from './pages/admin/MenuPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { PosPage } from './pages/pos/PosPage'
 import './styles/app.css'
@@ -73,6 +75,8 @@ export default function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<DashboardPage />} />
               <Route path="users" element={<UsersPage />} />
+              <Route path="menu" element={<MenuPage />} />
+              <Route path="branches" element={<BranchesPage />} />
             </Route>
           </Route>
 

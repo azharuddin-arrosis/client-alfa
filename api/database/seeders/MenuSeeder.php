@@ -1,0 +1,96 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Modules\Branch\Models\Branch;
+use App\Modules\Menu\Models\MenuCategory;
+use App\Modules\Menu\Models\MenuItem;
+use Illuminate\Database\Seeder;
+
+class MenuSeeder extends Seeder
+{
+    /** @var array<string, list<array{0:string,1:int,2:string,3?:bool,4?:bool}>> */
+    private const MENU = [
+        'Nasi' => [
+            ['Nasi Goreng Kampung', 42_000, 'nasi-goreng', true],
+            ['Nasi Ayam Bakar', 48_000, 'nasi-ayam-bakar'],
+            ['Nasi Rendang Sapi', 55_000, 'nasi-rendang', true],
+            ['Nasi Uduk Komplit', 45_000, 'nasi-uduk'],
+        ],
+        'Mie' => [
+            ['Mie Goreng Jawa', 38_000, 'mie-goreng'],
+            ['Mie Kuah Bakso', 40_000, 'mie-bakso'],
+            ['Kwetiau Siram', 45_000, 'kwetiau'],
+        ],
+        'Ayam' => [
+            ['Ayam Geprek Sambal Ijo', 35_000, 'ayam-geprek', true],
+            ['Ayam Penyet', 38_000, 'ayam-penyet'],
+            ['Ayam Bakar Madu', 45_000, 'ayam-bakar-madu'],
+        ],
+        'Sate' => [
+            ['Sate Ayam Madura', 42_000, 'sate-ayam'],
+            ['Sate Taichan', 38_000, 'sate-taichan'],
+        ],
+        'Minuman' => [
+            ['Es Teh Manis', 10_000, 'es-teh'],
+            ['Es Jeruk', 14_000, 'es-jeruk'],
+            ['Air Mineral', 8_000, 'air-mineral'],
+            ['Lemon Tea', 18_000, 'lemon-tea'],
+        ],
+        'Kopi' => [
+            ['Kopi Susu Gula Aren', 26_000, 'kopi-susu', true],
+            ['Americano', 22_000, 'americano'],
+            ['Cappuccino', 28_000, 'cappuccino'],
+        ],
+        'Dessert' => [
+            ['Pisang Goreng Keju', 24_000, 'pisang-goreng'],
+            ['Es Campur', 25_000, 'es-campur'],
+            ['Klepon', 18_000, 'klepon'],
+        ],
+        'Paket' => [
+            ['Paket Hemat Nasi + Ayam + Teh', 55_000, 'nasi-ayam-bakar'],
+            ['Paket Keluarga', 185_000, 'nasi-rendang'],
+        ],
+    ];
+
+    public function run(): void
+    {
+        $order = 0;
+
+        foreach (self::MENU as $categoryName => $items) {
+            $category = MenuCategory::updateOrCreate(
+                ['name' => $categoryName],
+                ['sort_order' => ++$order, 'is_active' => true],
+            );
+
+            foreach ($items as $item) {
+                MenuItem::updateOrCreate(
+                    ['name' => $item[0], 'category_id' => $category->id],
+                    [
+                        'price' => $item[1],
+                        'image' => '/products/'.$item[2].'.jpg',
+                        'is_bestseller' => (bool) ($item[3] ?? false),
+                        'is_available' => $item[0] !== 'Kwetiau Siram',
+                    ],
+                );
+            }
+        }
+
+        $branch = Branch::withoutGlobalScopes()->where('code', 'CBG-01')->first();
+
+        if (! $branch) {
+            return;
+        }
+
+        foreach (range(1, 12) as $number) {
+            $branch->diningTables()->updateOrCreate(
+                ['code' => 'A-'.str_pad((string) $number, 2, '0', STR_PAD_LEFT)],
+                [
+                    'capacity' => $number <= 8 ? 4 : 6,
+                    'area' => $number <= 8 ? 'indoor' : 'outdoor',
+                    'is_active' => true,
+                ],
+            );
+        }
+    }
+}

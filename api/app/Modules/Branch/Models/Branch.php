@@ -33,6 +33,11 @@ class Branch extends Model
         return BranchFactory::new();
     }
 
+    public function diningTables(): HasMany
+    {
+        return $this->hasMany(DiningTable::class);
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);

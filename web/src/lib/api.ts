@@ -1,3 +1,4 @@
+import { getSession } from './tokenStore'
 import type { AuthSession, User } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
@@ -48,6 +49,22 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
   }
 }
 
+async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const session = await getSession()
+  if (!session) throw new ApiError('Sesi berakhir. Silakan masuk lagi.', 401)
+  return request<T>(path, init, session.token)
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: 'POST',
+  body: JSON.stringify(body),
+})
+
+const patch = (body: unknown): RequestInit => ({
+  method: 'PATCH',
+  body: JSON.stringify(body),
+})
+
 export const api = {
   login: (email: string, password: string) =>
     request<AuthSession>('/auth/login', {
@@ -60,4 +77,39 @@ export const api = {
       (result) => (result.user ?? result.data) as User,
     ),
   logout: (token: string) => request<void>('/auth/logout', { method: 'POST' }, token),
+
+  categories: {
+    list: () => authorized<{ data: unknown[] }>('/menu/categories'),
+    create: (body: unknown) => authorized('/menu/categories', json(body)),
+    update: (id: number, body: unknown) => authorized(`/menu/categories/${id}`, patch(body)),
+    remove: (id: number) => authorized<void>(`/menu/categories/${id}`, { method: 'DELETE' }),
+  },
+
+  menuItems: {
+    list: (params?: { categoryId?: number; q?: string }) => {
+      const search = new URLSearchParams()
+      if (params?.categoryId) search.set('category_id', String(params.categoryId))
+      if (params?.q) search.set('q', params.q)
+      const suffix = search.toString() ? `?${search.toString()}` : ''
+      return authorized<{ data: unknown[] }>(`/menu/items${suffix}`)
+    },
+    create: (body: unknown) => authorized('/menu/items', json(body)),
+    update: (id: number, body: unknown) => authorized(`/menu/items/${id}`, patch(body)),
+    setAvailability: (id: number, isAvailable: boolean) =>
+      authorized(`/menu/items/${id}/availability`, patch({ is_available: isAvailable })),
+    remove: (id: number) => authorized<void>(`/menu/items/${id}`, { method: 'DELETE' }),
+  },
+
+  branches: {
+    list: () => authorized<{ data: unknown[] }>('/branches'),
+    create: (body: unknown) => authorized('/branches', json(body)),
+    update: (id: number, body: unknown) => authorized(`/branches/${id}`, patch(body)),
+    tables: (id: number) => authorized<{ data: unknown[] }>(`/branches/${id}/tables`),
+  },
+
+  users: {
+    list: () => authorized<{ data: unknown[] }>('/users'),
+    create: (body: unknown) => authorized('/users', json(body)),
+    update: (id: number, body: unknown) => authorized(`/users/${id}`, patch(body)),
+  },
 }

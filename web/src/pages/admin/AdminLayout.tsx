@@ -16,6 +16,8 @@ interface NavItem {
 const pageTitles: Record<string, string> = {
   '/admin': 'Ringkasan grup',
   '/admin/users': 'Pengguna',
+  '/admin/menu': 'Menu & harga',
+  '/admin/branches': 'Cabang',
 }
 
 export function AdminLayout() {
@@ -45,9 +47,9 @@ export function AdminLayout() {
     {
       label: 'Master data',
       items: [
-        { label: 'Cabang', icon: 'branch', soon: true },
+        { label: 'Cabang', icon: 'branch', to: '/admin/branches' },
         { label: 'Pengguna', icon: 'users', to: '/admin/users' },
-        { label: 'Menu', icon: 'menu', soon: true },
+        { label: 'Menu', icon: 'menu', to: '/admin/menu' },
         { label: 'Inventory', icon: 'inventory', soon: true },
       ],
     },
