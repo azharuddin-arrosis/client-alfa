@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
@@ -54,6 +54,9 @@ interface CartLine {
   note: string
   variantOptionIds: number[]
   variantSummary: string
+  image?: string | null
+  /** Baris add-on menempel ke baris induk, tidak dihitung sebagai produk terpisah. */
+  parentKey?: string
 }
 
 const round100 = (value: number) => Math.round(value / 100) * 100
@@ -123,6 +126,17 @@ export function PosPage() {
   const [activeItem, setActiveItem] = useState<PosCatalogItem | null>(null)
   const [modalQty, setModalQty] = useState(1)
   const [addonQty, setAddonQty] = useState<Record<number, number>>({})
+  const [adding, setAdding] = useState(false)
+  const [flying, setFlying] = useState<null | {
+    id: number
+    image: string
+    fromX: number
+    fromY: number
+    toX: number
+    toY: number
+  }>(null)
+  const itemImageRef = useRef<HTMLImageElement | null>(null)
+  const cartRef = useRef<HTMLElement | null>(null)
   const [modalNotes, setModalNotes] = useState<string[]>([])
   const [modalNote, setModalNote] = useState('')
   const [txOpen, setTxOpen] = useState(false)
@@ -294,7 +308,9 @@ export function PosPage() {
     note: string,
     variantOptionIds: number[] = [],
     variantSummary = '',
+    extra: { image?: string | null; parentKey?: string } = {},
   ) => {
+    const newKey = lineKey()
     setLines((current) => {
       const signature = variantKey(variantOptionIds)
       const existing = current.find(
@@ -310,13 +326,26 @@ export function PosPage() {
 
       return [
         ...current,
-        { key: lineKey(), menuId, name, price, qty, note, variantOptionIds, variantSummary },
+        {
+          key: newKey,
+          menuId,
+          name,
+          price,
+          qty,
+          note,
+          variantOptionIds,
+          variantSummary,
+          image: extra.image ?? null,
+          parentKey: extra.parentKey,
+        },
       ]
     })
+
+    return newKey
   }
 
   const confirmItem = () => {
-    if (!activeItem) return
+    if (!activeItem || adding) return
 
     const extras = [...modalNotes, modalNote.trim()].filter(Boolean).join(', ')
     const selected = activeVariantGroups.flatMap((group) =>
@@ -324,23 +353,55 @@ export function PosPage() {
     )
     const delta = selected.reduce((sum, option) => sum + option.price_delta, 0)
 
-    pushLine(
-      activeItem.id,
-      activeItem.name,
-      activeItem.price_final + delta,
-      modalQty,
-      extras,
-      selected.map((option) => option.id),
-      selected.map((option) => option.name).join(' · '),
-    )
+    const commit = () => {
+      const parentKey = pushLine(
+        activeItem.id,
+        activeItem.name,
+        activeItem.price_final + delta,
+        modalQty,
+        extras,
+        selected.map((option) => option.id),
+        selected.map((option) => option.name).join(' · '),
+        { image: activeItem.image },
+      )
 
-    // Add-on jadi baris tersendiri agar stok & laporan tetap akurat per item.
-    activeItem.addons.forEach((addon) => {
-      const qty = addonQty[addon.id] ?? 0
-      if (qty > 0) pushLine(addon.id, addon.name, addon.price, qty, `Add-on: ${activeItem.name}`)
-    })
+      // Add-on tetap baris tersendiri (stok akurat) tapi menempel ke induknya di UI.
+      activeItem.addons.forEach((addon) => {
+        const qty = addonQty[addon.id] ?? 0
+        if (qty > 0) {
+          pushLine(addon.id, addon.name, addon.price, qty, `Add-on: ${activeItem.name}`, [], '', {
+            image: addon.image,
+            parentKey,
+          })
+        }
+      })
 
-    setActiveItem(null)
+      setActiveItem(null)
+      setAdding(false)
+    }
+
+    // Animasi terbang ke keranjang (kalau elemennya ada & user tidak minta reduced motion).
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const from = itemImageRef.current?.getBoundingClientRect()
+    const to = cartRef.current?.getBoundingClientRect()
+    if (!reduce && from && to && activeItem.image) {
+      setFlying({
+        id: Date.now(),
+        image: activeItem.image,
+        fromX: from.left + from.width / 2,
+        fromY: from.top + from.height / 2,
+        toX: to.left + 44,
+        toY: to.top + 60,
+      })
+      setAdding(true)
+      window.setTimeout(() => {
+        setFlying(null)
+        commit()
+      }, 520)
+      return
+    }
+
+    commit()
   }
 
   const addonTotal = activeItem
@@ -743,9 +804,32 @@ export function PosPage() {
     setGuestLabel('')
   }
 
+  const renderCart = useMemo(() => {
+    const groups: { line: CartLine; addons: CartLine[] }[] = []
+    const byKey = new Map<string, { line: CartLine; addons: CartLine[] }>()
+
+    for (const line of lines) {
+      if (line.parentKey && byKey.has(line.parentKey)) {
+        byKey.get(line.parentKey)!.addons.push(line)
+        continue
+      }
+      const group = { line, addons: [] as CartLine[] }
+      groups.push(group)
+      byKey.set(line.key, group)
+    }
+
+    return groups
+  }, [lines])
+
   const handleLogout = async () => {
+    // Shift wajib ditutup dulu supaya kas berikutnya tidak tertahan shift terbuka.
+    if (shift) {
+      setShiftOpen(true)
+      setToast('Tutup shift dulu sebelum keluar.')
+      return
+    }
     await logout()
-    navigate('/pos/open', { replace: true })
+    navigate('/login', { replace: true })
   }
 
   return (
@@ -823,6 +907,20 @@ export function PosPage() {
         </p>
       )}
 
+      {flying && (
+        <span
+          className="fly-chip"
+          style={{
+            left: flying.fromX,
+            top: flying.fromY,
+            ['--dx' as string]: `${flying.toX - flying.fromX}px`,
+            ['--dy' as string]: `${flying.toY - flying.fromY}px`,
+          }}
+        >
+          <img src={flying.image} alt="" />
+        </span>
+      )}
+
       <div className="pos-body">
         <section className="pos-main">
           <div className="pos-toolbar">
@@ -897,7 +995,7 @@ export function PosPage() {
           )}
         </section>
 
-        <aside className="pos-cart" aria-label="Keranjang pesanan">
+        <aside className="pos-cart" aria-label="Keranjang pesanan" ref={cartRef}>
           <div className="cart-head">
             <div className="cart-head-top">
               <h2>Pesanan</h2>
@@ -929,14 +1027,44 @@ export function PosPage() {
               </div>
             )}
 
-            {lines.map((line) => (
+            {renderCart.map(({ line, addons }) => (
               <div className="cart-line" key={line.key}>
                 <div className="cart-line-top">
-                  <strong>{line.name}</strong>
+                  <span className="cart-line-main">
+                    {line.image ? (
+                      <img className="cart-thumb" src={line.image} alt="" loading="lazy" />
+                    ) : (
+                      <span className="cart-thumb cart-thumb-empty" />
+                    )}
+                    <strong>{line.name}</strong>
+                  </span>
                   <span className="line-price">{rupiah(line.price * line.qty)}</span>
                 </div>
                 {line.variantSummary && (
                   <p className="cart-variant">{line.variantSummary}</p>
+                )}
+                {addons.length > 0 && (
+                  <ul className="cart-addons">
+                    {addons.map((addon) => (
+                      <li key={addon.key}>
+                        <span>
+                          + {addon.name} <em>×{addon.qty}</em>
+                        </span>
+                        <span className="cart-addon-actions">
+                          <span>{rupiah(addon.price * addon.qty)}</span>
+                          <button
+                            type="button"
+                            className="line-remove"
+                            disabled={activeOrder !== null}
+                            onClick={() => remove(addon.key)}
+                            aria-label={`Hapus ${addon.name}`}
+                          >
+                            <Icon name="close" size={13} />
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 <div className="qty-row">
                   <button
@@ -1115,7 +1243,7 @@ export function PosPage() {
 
             <div className="pay-body">
               {activeItem.image && (
-                <img className="item-modal-image" src={activeItem.image} alt={activeItem.name} />
+                <img ref={itemImageRef} className="item-modal-image" src={activeItem.image} alt={activeItem.name} />
               )}
 
               {activeVariantGroups.length > 0 && (
@@ -1289,9 +1417,15 @@ export function PosPage() {
                 type="button"
                 className="btn-pay"
                 onClick={confirmItem}
-                disabled={!variantsReady}
+                disabled={!variantsReady || adding}
               >
-                Tambah · {rupiah((activeItem.price_final + variantDelta) * modalQty + addonTotal)}
+                {adding ? (
+                  <span className="btn-loading">
+                    <Spinner size={15} /> Menambahkan…
+                  </span>
+                ) : (
+                  <>Tambah · {rupiah((activeItem.price_final + variantDelta) * modalQty + addonTotal)}</>
+                )}
               </button>
             </div>
           </div>

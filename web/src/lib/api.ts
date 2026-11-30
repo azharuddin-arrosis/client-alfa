@@ -1,4 +1,4 @@
-import { clearSession, getSession } from './tokenStore'
+import { clearSession, getActiveSurface, getSession } from './tokenStore'
 import type { AuthSession, User } from './types'
 import type { OrderSplit, TableSession, VariantGroup } from './menu'
 
@@ -66,7 +66,7 @@ async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch (error) {
     // Token kedaluwarsa / dicabut: langsung keluar, jangan biarkan user menatap "Unauthenticated".
     if (error instanceof ApiError && error.status === 401) {
-      await clearSession()
+      await clearSession(getActiveSurface())
       redirectToLogin()
     }
 
@@ -76,8 +76,10 @@ async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 function redirectToLogin() {
   if (typeof window === 'undefined') return
-  if (window.location.pathname.startsWith('/login')) return
-  window.location.assign('/login?expired=1')
+  const surface = getActiveSurface()
+  const target = surface === 'pos' ? '/pos/open' : surface === 'waiter' ? '/waiter/open' : surface === 'kds' ? '/kds/open' : '/login'
+  if (window.location.pathname.startsWith(target)) return
+  window.location.assign(target)
 }
 
 const json = (body: unknown): RequestInit => ({

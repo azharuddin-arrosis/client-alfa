@@ -8,6 +8,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { installGlobalErrorHandlers } from './lib/errorTracking.ts'
 import { installFormValidation } from './lib/formValidation.ts'
 import { queryClient } from './lib/queryClient.ts'
+import { BootSplashGate } from './components/BootSplashGate.tsx'
 import { unregisterServiceWorker } from './lib/offline/register-sw.ts'
 
 // Devtools hanya di dev dan dimuat lazy supaya tidak masuk bundle produksi.
@@ -32,6 +33,7 @@ if (!import.meta.env.PROD) {
 declare global {
   interface Window {
     __hideBootSplash?: () => void
+    __bootSplashSlow?: () => void
   }
 }
 
@@ -39,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
+        <BootSplashGate />
         <App />
         {ReactQueryDevtools && (
           <Suspense fallback={null}>
@@ -49,6 +52,3 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
-
-// Splash index.html disembunyikan setelah React benar-benar terpasang.
-requestAnimationFrame(() => window.__hideBootSplash?.())

@@ -5,7 +5,7 @@ import { AuthContext } from './authContext'
 import type { AuthValue } from './authContext'
 import { mockLogin } from './mock'
 import { queryClient } from './queryClient'
-import { clearSession, getSession, saveSession } from './tokenStore'
+import { clearAllSessions, clearSession, setActiveSurface, getSession, saveSession } from './tokenStore'
 import type { AuthSurface } from './tokenStore'
 import type { AuthSession, User } from './types'
 
@@ -79,12 +79,21 @@ export function AuthProvider({
     }
   }, [surface])
 
+  useEffect(() => {
+    setActiveSurface(surface)
+  }, [surface])
+
   const logout = useCallback(async () => {
     const token = state.token
     if (token && !token.startsWith('mock-')) {
       await api.logout(token).catch(() => undefined)
     }
-    await clearSession(surface)
+    // Logout selalu membersihkan semua surface (admin/POS/waiter/KDS).
+    if (surface === 'pos') {
+      await clearAllSessions()
+    } else {
+      await clearSession(surface)
+    }
     // Jangan biarkan cache data user sebelumnya terbaca sesi berikutnya.
     queryClient.clear()
     setState({ ...EMPTY, ready: true })
