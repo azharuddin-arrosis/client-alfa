@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Modules\Pos\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Branch\Models\Branch;
+use App\Modules\Pos\Models\Order;
+use App\Modules\Pos\Models\Shift;
+use App\Modules\Pos\Services\PricingService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class OrderController extends Controller
+{
+    public function __construct(private readonly PricingService $pricing)
+    {
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('order.create'), 403);
+
+        $data = $request->validate([
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'shift_id' => ['nullable', 'integer', 'exists:shifts,id'],
+            'type' => ['required', 'in:dine_in,takeaway,delivery,drive_thru'],
+            'table_id' => ['nullable', 'integer', 'exists:dining_tables,id'],
+            'guest_count' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'customer_name' => ['nullable', 'string', 'max:100'],
+            'address' => ['nullable', 'string', 'max:200'],
+            'plate_number' => ['nullable', 'string', 'max:20'],
+            'scheduled_at' => ['nullable', 'date'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.menu_item_id' => ['required', 'integer', 'exists:menu_items,id'],
+            'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
+            'items.*.note' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $branch = Branch::query()->findOrFail($data['branch_id']);
+        $quote = $this->pricing->quote($branch, $data['items']);
+
+        $order = DB::transaction(function () use ($data, $quote, $request, $branch) {
+            $order = Order::create([
+                'code' => Order::nextCode($branch->id),
+                'branch_id' => $branch->id,
+                'shift_id' => $data['shift_id'] ?? null,
+                'user_id' => $request->user()->id,
+                'table_id' => $data['table_id'] ?? null,
+                'type' => $data['type'],
+                'guest_count' => $data['guest_count'] ?? 1,
+                'customer_name' => $data['customer_name'] ?? null,
+                'address' => $data['address'] ?? null,
+                'plate_number' => $data['plate_number'] ?? null,
+                'scheduled_at' => $data['scheduled_at'] ?? null,
+                'status' => 'open',
+                'subtotal' => $quote['subtotal'],
+                'discount_total' => $quote['discount_total'],
+                'service_total' => $quote['service_total'],
+                'tax_total' => $quote['tax_total'],
+                'rounding_total' => $quote['rounding_total'],
+                'grand_total' => $quote['grand_total'],
+            ]);
+
+            $order->items()->createMany($quote['items']);
+
+            return $order;
+        });
+
+        return response()->json(['data' => $this->payload($order->load('items', 'payments', 'table'))], 201);
+    }
+
+    public function show(Order $order): JsonResponse
+    {
+        return response()->json(['data' => $this->payload($order->load('items', 'payments', 'table'))]);
+    }
+
+    public function pay(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($request->user()->can('payment.process'), 403);
+        abort_if($order->status !== 'open', 422, 'Pesanan sudah dibayar atau dibatalkan.');
+
+        $data = $request->validate([
+            'method' => ['required', 'in:tunai,qris,edc,ewallet'],
+            'amount' => ['required', 'integer', 'min:0'],
+            'tendered' => ['nullable', 'integer', 'min:0'],
+            'reference' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $paid = $order->paidTotal();
+        $remaining = $order->grand_total - $paid;
+
+        if ($data['amount'] < $remaining) {
+            throw ValidationException::withMessages([
+                'amount' => ['Jumlah pembayaran kurang dari sisa tagihan.'],
+            ]);
+        }
+
+        if ($data['method'] === 'tunai' && ($data['tendered'] ?? 0) < $data['amount']) {
+            throw ValidationException::withMessages([
+                'tendered' => ['Uang diterima kurang dari jumlah pembayaran.'],
+            ]);
+        }
+
+        DB::transaction(function () use ($order, $data, $request) {
+            $order->payments()->create([
+                'method' => $data['method'],
+                'amount' => $data['amount'],
+                'tendered' => $data['tendered'] ?? null,
+                'change_amount' => max(0, ($data['tendered'] ?? 0) - $data['amount']),
+                'reference' => $data['reference'] ?? null,
+                'user_id' => $request->user()->id,
+                'paid_at' => now(),
+            ]);
+
+            if ($order->paidTotal() >= $order->grand_total) {
+                $order->update(['status' => 'paid', 'paid_at' => now()]);
+
+                if ($order->shift_id) {
+                    Shift::query()->whereKey($order->shift_id)->update(['updated_at' => now()]);
+                }
+            }
+        });
+
+        return response()->json(['data' => $this->payload($order->fresh(['items', 'payments', 'table']))]);
+    }
+
+    public function void(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($request->user()->can('order.void'), 403);
+        abort_if($order->status === 'void', 422, 'Pesanan sudah dibatalkan.');
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:200'],
+        ]);
+
+        $order->update([
+            'status' => 'void',
+            'voided_at' => now(),
+            'void_reason' => $data['reason'],
+        ]);
+
+        return response()->json(['data' => $this->payload($order->fresh(['items', 'payments', 'table']))]);
+    }
+
+    /** @return array<string, mixed> */
+    private function payload(Order $order): array
+    {
+        return [
+            'id' => $order->id,
+            'code' => $order->code,
+            'branch_id' => $order->branch_id,
+            'shift_id' => $order->shift_id,
+            'type' => $order->type,
+            'status' => $order->status,
+            'table' => $order->table?->code,
+            'guest_count' => $order->guest_count,
+            'customer_name' => $order->customer_name,
+            'scheduled_at' => $order->scheduled_at?->toIso8601String(),
+            'subtotal' => $order->subtotal,
+            'discount_total' => $order->discount_total,
+            'service_total' => $order->service_total,
+            'tax_total' => $order->tax_total,
+            'grand_total' => $order->grand_total,
+            'paid_total' => $order->paidTotal(),
+            'paid_at' => $order->paid_at?->toIso8601String(),
+            'items' => $order->items->map(fn ($item) => [
+                'id' => $item->id,
+                'name' => $item->name,
+                'qty' => $item->qty,
+                'unit_price' => $item->unit_price,
+                'base_price' => $item->base_price,
+                'line_total' => $item->line_total,
+                'note' => $item->note,
+            ]),
+            'payments' => $order->payments->map(fn ($payment) => [
+                'id' => $payment->id,
+                'method' => $payment->method,
+                'amount' => $payment->amount,
+                'tendered' => $payment->tendered,
+                'change_amount' => $payment->change_amount,
+            ]),
+        ];
+    }
+}

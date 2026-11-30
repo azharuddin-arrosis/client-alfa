@@ -75,7 +75,7 @@ pnpm dev                  # http://localhost:5173
 | Branch Manager | `manager.jakarta@resto.test` | `password` | `/admin` |
 | Kasir | `kasir@resto.test` | `password` (PIN `1234`) | `/pos` |
 
-Detail endpoint auth: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md).
+Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/master-data.md`](api/docs/master-data.md) · [`api/docs/pos-transaction.md`](api/docs/pos-transaction.md).
 
 ## Halaman web
 
@@ -87,7 +87,7 @@ Detail endpoint auth: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md).
 | `/admin/menu/new`, `/admin/menu/:id` | Detail menu: form + promo (searchable select) + upload multi-foto (pilih gambar utama) + pratinjau kartu POS |
 | `/admin/branches` | Daftar cabang dari API + tambah/ubah |
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
-| `/pos` | POS kasir: status bar, grid menu, cart, pajak, pembayaran, struk |
+| `/pos` | POS kasir nyata: shift, katalog dari API, order, pembayaran, struk, blind close (Z-report) |
 
 ## Komponen list reusable
 
@@ -110,7 +110,7 @@ Contoh implementasi: `pages/admin/MenuPage.tsx` (server-side) dan `pages/admin/U
 1. ✅ Fondasi — monorepo, docker-compose, health check
 2. ✅ Auth + RBAC (users, branches, 9 role, PIN) + UI login/admin/POS
 3. ✅ Master data admin: menu + kategori + harga + foto, meja, cabang, pengguna (API nyata)
-4. ⏳ POS transaksi: shift buka/tutup, order, payment, struk (simpan DB + outbox)
+4. ✅ POS transaksi: shift buka/tutup (float, petty cash, blind close), order, payment, struk — tersimpan di DB
 5. ⏳ Inventory inti (items, multi-UoM, BOM, stock ledger)
 6. ⏳ Offline sync (outbox, idempotensi)
 7. ⏳ Dashboard & laporan

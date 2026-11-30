@@ -1,16 +1,24 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
+import { LoadingOverlay } from '../../components/LoadingOverlay'
+import { Spinner } from '../../components/LoadingOverlay'
 import { useAuth } from '../../lib/authContext'
+import { api } from '../../lib/api'
 import { clock, rupiah } from '../../lib/format'
-import { posShift, productCategories, products, tables } from '../../lib/mock'
-import type { CartLine, Product } from '../../lib/types'
+import type {
+  ApiTable,
+  PosCatalogCategory,
+  PosCatalogItem,
+  PosOrder,
+  PosShift,
+} from '../../lib/menu'
 
 const ORDER_TYPES = [
-  { id: 'dine-in', label: 'Dine-in', hint: 'Makan di tempat' },
+  { id: 'dine_in', label: 'Dine-in', hint: 'Makan di tempat' },
   { id: 'takeaway', label: 'Takeaway', hint: 'Ambil sendiri' },
   { id: 'delivery', label: 'Delivery', hint: 'Diantar kurir' },
-  { id: 'drive-thru', label: 'Drive-thru', hint: 'Ambil di mobil' },
+  { id: 'drive_thru', label: 'Drive-thru', hint: 'Ambil di mobil' },
 ] as const
 
 type OrderType = (typeof ORDER_TYPES)[number]['id']
@@ -22,19 +30,35 @@ const METHODS = [
   { id: 'ewallet', label: 'E-wallet', hint: 'GoPay, OVO, Dana' },
 ] as const
 
-const SERVICE_RATE = 0.05
-const TAX_RATE = 0.1
+interface CartLine {
+  menuId: number
+  name: string
+  price: number
+  qty: number
+  note: string
+}
 
 const round100 = (value: number) => Math.round(value / 100) * 100
-
 const today = () => new Date().toISOString().slice(0, 10)
 
 export function PosPage() {
   const { user, demo, logout } = useAuth()
   const navigate = useNavigate()
 
-  const [orderType, setOrderType] = useState<OrderType>('dine-in')
-  const [table, setTable] = useState(tables[0])
+  const branchId = user?.branch_id ?? 1
+
+  const [catalog, setCatalog] = useState<PosCatalogCategory[]>([])
+  const [tables, setTables] = useState<ApiTable[]>([])
+  const [shift, setShift] = useState<PosShift | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('Semua')
+  const [lines, setLines] = useState<CartLine[]>([])
+
+  const [orderType, setOrderType] = useState<OrderType>('dine_in')
+  const [tableCode, setTableCode] = useState('')
   const [pax, setPax] = useState(2)
   const [deliveryDate, setDeliveryDate] = useState(today())
   const [deliveryTime, setDeliveryTime] = useState('12:00')
@@ -42,35 +66,68 @@ export function PosPage() {
   const [pickupTime, setPickupTime] = useState('12:00')
   const [plate, setPlate] = useState('')
 
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('Semua')
-  const [lines, setLines] = useState<CartLine[]>([])
-
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [method, setMethod] = useState<(typeof METHODS)[number]['id']>('tunai')
   const [cash, setCash] = useState('')
-  const [receipt, setReceipt] = useState<null | {
-    total: number
-    method: string
-    change: number
-    type: string
-    detail: string
-  }>(null)
+  const [busy, setBusy] = useState(false)
+  const [receipt, setReceipt] = useState<PosOrder | null>(null)
 
   const [shiftOpen, setShiftOpen] = useState(false)
-  const [floatCash, setFloatCash] = useState(String(posShift.openingFloat))
+  const [floatCash, setFloatCash] = useState('500000')
   const [closingCash, setClosingCash] = useState('')
-  const [cashSales, setCashSales] = useState(0)
+  const [closeReport, setCloseReport] = useState<PosShift | null>(null)
 
-  const visible = products.filter((product) => {
-    const matchCategory = category === 'Semua' || product.category === category
-    const matchQuery = product.name.toLowerCase().includes(query.trim().toLowerCase())
-    return matchCategory && matchQuery
-  })
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+
+    try {
+      const [shiftResponse, catalogResponse] = await Promise.all([
+        api.pos.currentShift(),
+        api.pos.catalog(branchId),
+      ])
+
+      setShift((shiftResponse.data as PosShift | null) ?? null)
+      setCatalog(catalogResponse.data as PosCatalogCategory[])
+
+      try {
+        const tableResponse = await api.branches.tables(branchId)
+        setTables(tableResponse.data as ApiTable[])
+        const first = (tableResponse.data as ApiTable[])[0]
+        if (first) setTableCode(first.code)
+      } catch {
+        setTables([])
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal memuat katalog POS.')
+    } finally {
+      setLoading(false)
+    }
+  }, [branchId])
+
+  useEffect(() => {
+    void loadData()
+  }, [loadData])
+
+  const flatItems = useMemo(() => catalog.flatMap((group) => group.items), [catalog])
+
+  const visible = useMemo(
+    () =>
+      flatItems.filter((item) => {
+        const group = catalog.find((entry) => entry.items.some((row) => row.id === item.id))
+        const matchCategory = category === 'Semua' || group?.name === category
+        const matchQuery = item.name.toLowerCase().includes(query.trim().toLowerCase())
+
+        return matchCategory && matchQuery
+      }),
+    [flatItems, catalog, category, query],
+  )
 
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0)
-  const service = round100(subtotal * SERVICE_RATE)
-  const tax = round100((subtotal + service) * TAX_RATE)
+  const serviceRate = shift?.service_rate ?? 0
+  const taxRate = shift?.tax_rate ?? 0
+  const service = round100((subtotal * serviceRate) / 100)
+  const tax = round100(((subtotal + service) * taxRate) / 100)
   const total = subtotal + service + tax
   const itemCount = lines.reduce((sum, line) => sum + line.qty, 0)
 
@@ -80,8 +137,8 @@ export function PosPage() {
 
   const orderDetail = useMemo(() => {
     switch (orderType) {
-      case 'dine-in':
-        return `Meja ${table} · ${pax} tamu`
+      case 'dine_in':
+        return `Meja ${tableCode || '—'} · ${pax} tamu`
       case 'takeaway':
         return `Ambil ${pickupTime}`
       case 'delivery':
@@ -89,65 +146,123 @@ export function PosPage() {
       default:
         return plate ? `Kendaraan ${plate}` : 'Drive-thru'
     }
-  }, [orderType, table, pax, pickupTime, deliveryDate, deliveryTime, address, plate])
+  }, [orderType, tableCode, pax, pickupTime, deliveryDate, deliveryTime, address, plate])
 
   const orderReady =
     (orderType !== 'delivery' || (address.trim().length > 3 && deliveryDate !== '')) &&
-    (orderType !== 'drive-thru' || plate.trim().length >= 3)
+    (orderType !== 'drive_thru' || plate.trim().length >= 3) &&
+    shift !== null
 
-  const expectedCash = Number(floatCash.replace(/\D/g, '') || 0) + cashSales
-  const closingValue = Number(closingCash.replace(/\D/g, '') || 0)
-  const difference = closingValue - expectedCash
-
-  const add = (product: Product) => {
+  const add = (item: PosCatalogItem) => {
     setLines((current) => {
-      const existing = current.find((line) => line.productId === product.id)
+      const existing = current.find((line) => line.menuId === item.id)
       if (existing) {
         return current.map((line) =>
-          line.productId === product.id ? { ...line, qty: line.qty + 1 } : line,
+          line.menuId === item.id ? { ...line, qty: line.qty + 1 } : line,
         )
       }
+
       return [
         ...current,
-        { productId: product.id, name: product.name, price: product.price, qty: 1, note: '' },
+        { menuId: item.id, name: item.name, price: item.price_final, qty: 1, note: '' },
       ]
     })
   }
 
-  const setQty = (productId: number, delta: number) =>
+  const setQty = (menuId: number, delta: number) =>
     setLines((current) =>
       current
-        .map((line) => (line.productId === productId ? { ...line, qty: line.qty + delta } : line))
+        .map((line) => (line.menuId === menuId ? { ...line, qty: line.qty + delta } : line))
         .filter((line) => line.qty > 0),
     )
 
-  const setNote = (productId: number, note: string) =>
+  const setNote = (menuId: number, note: string) =>
     setLines((current) =>
-      current.map((line) => (line.productId === productId ? { ...line, note } : line)),
+      current.map((line) => (line.menuId === menuId ? { ...line, note } : line)),
     )
 
-  const remove = (productId: number) =>
-    setLines((current) => current.filter((line) => line.productId !== productId))
+  const remove = (menuId: number) =>
+    setLines((current) => current.filter((line) => line.menuId !== menuId))
 
-  const pay = () => {
-    setReceipt({
-      total,
-      method: METHODS.find((item) => item.id === method)?.label ?? 'Tunai',
-      change: method === 'tunai' ? change : 0,
-      type: ORDER_TYPES.find((item) => item.id === orderType)?.label ?? 'Dine-in',
-      detail: orderDetail,
-    })
-    if (method === 'tunai') setCashSales((value) => value + total)
-    setCheckoutOpen(false)
-    setCash('')
+  const openShift = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const response = (await api.pos.openShift(
+        branchId,
+        Number(floatCash.replace(/\D/g, '') || 0),
+      )) as { data: PosShift }
+      setShift(response.data)
+      setShiftOpen(false)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal membuka shift.')
+    } finally {
+      setBusy(false)
+    }
   }
 
-  const resetOrder = () => {
-    setLines([])
-    setReceipt(null)
-    setMethod('tunai')
-    setAddress('')
-    setPlate('')
+  const pay = async () => {
+    if (!shift) return
+    setBusy(true)
+    setError(null)
+
+    try {
+      const tableId = tables.find((table) => table.code === tableCode)?.id ?? null
+      const scheduled =
+        orderType === 'delivery' ? `${deliveryDate}T${deliveryTime}:00` : null
+
+      const created = (await api.pos.createOrder({
+        branch_id: branchId,
+        shift_id: shift.id,
+        type: orderType,
+        table_id: orderType === 'dine_in' ? tableId : null,
+        guest_count: pax,
+        address: orderType === 'delivery' ? address : null,
+        plate_number: orderType === 'drive_thru' ? plate : null,
+        scheduled_at: scheduled,
+        items: lines.map((line) => ({
+          menu_item_id: line.menuId,
+          qty: line.qty,
+          note: line.note || null,
+        })),
+      })) as { data: PosOrder }
+
+      const paid = (await api.pos.payOrder(created.data.id, {
+        method,
+        amount: created.data.grand_total,
+        tendered: method === 'tunai' ? cashValue : null,
+      })) as { data: PosOrder }
+
+      setReceipt(paid.data)
+      setCheckoutOpen(false)
+      setLines([])
+      setCash('')
+      setAddress('')
+      setPlate('')
+      void loadData()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Pembayaran gagal diproses.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const closeShift = async () => {
+    if (!shift) return
+    setBusy(true)
+    setError(null)
+    try {
+      const response = (await api.pos.closeShift(
+        shift.id,
+        Number(closingCash.replace(/\D/g, '') || 0),
+      )) as { data: PosShift }
+      setCloseReport(response.data)
+      setShift(null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal menutup shift.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const cashSuggestions = useMemo(
@@ -171,29 +286,42 @@ export function PosPage() {
         </span>
         <span className="status-sep" />
         <span className="status-item">
-          Antrean sync <strong>{posShift.syncQueue}</strong>
+          Shift{' '}
+          <strong>{shift ? `${clock(new Date(shift.opened_at))} · buka` : 'belum dibuka'}</strong>
         </span>
         <span className="status-sep" />
         <span className="status-item">
-          Shift <strong>{posShift.start}–{posShift.end}</strong>
-        </span>
-        <span className="status-sep" />
-        <span className="status-item">
-          <strong>{posShift.branch}</strong> · {user?.name ?? posShift.cashier}
+          <strong>{shift?.branch_name ?? 'Cabang'}</strong> · {user?.name ?? 'Kasir'}
         </span>
         {demo && <span className="pill warn">Mode demo</span>}
         <span className="grow" />
         <span className="status-item">{clock()}</span>
         <span className="status-sep" />
-        <button type="button" className="btn-ghost" style={{ padding: '6px 12px' }} onClick={() => setShiftOpen(true)}>
-          Tutup shift
+        <button
+          type="button"
+          className="btn-ghost"
+          style={{ padding: '6px 12px' }}
+          onClick={() => (shift ? setShiftOpen(true) : setShiftOpen(true))}
+        >
+          {shift ? 'Tutup shift' : 'Buka shift'}
         </button>
-        <button type="button" className="btn-ghost" style={{ padding: '6px 12px' }} onClick={handleLogout}>
+        <button
+          type="button"
+          className="btn-ghost"
+          style={{ padding: '6px 12px' }}
+          onClick={handleLogout}
+        >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Icon name="logout" size={15} /> Keluar
           </span>
         </button>
       </div>
+
+      {error && (
+        <p className="form-error" style={{ margin: '10px 20px 0' }} role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="pos-body">
         <section className="pos-main">
@@ -210,46 +338,58 @@ export function PosPage() {
           </div>
 
           <div className="cat-tabs" role="tablist" aria-label="Kategori menu">
-            {productCategories.map((item) => (
+            <button
+              type="button"
+              className={category === 'Semua' ? 'is-active' : ''}
+              onClick={() => setCategory('Semua')}
+            >
+              Semua
+            </button>
+            {catalog.map((group) => (
               <button
-                key={item}
-                role="tab"
-                aria-selected={category === item}
-                className={category === item ? 'is-active' : ''}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <div className="product-grid">
-            {visible.map((product) => (
-              <button
-                key={product.id}
+                key={group.id}
                 type="button"
-                className="product-card"
-                disabled={!product.available}
-                onClick={() => add(product)}
+                className={category === group.name ? 'is-active' : ''}
+                onClick={() => setCategory(group.name)}
               >
-                <span className="product-thumb">
-                  <img src={product.image} alt={product.name} loading="lazy" />
-                  {product.bestseller && product.available && <span className="badge-best">Terlaris</span>}
-                  {!product.available && <span className="badge-out">Habis · 86</span>}
-                </span>
-                <span className="product-info">
-                  <span className="p-name">{product.name}</span>
-                  <span className="p-price">{rupiah(product.price)}</span>
-                </span>
+                {group.name}
               </button>
             ))}
-
-            {visible.length === 0 && (
-              <p style={{ color: 'var(--muted)', padding: 12 }}>
-                Menu tidak ditemukan. Coba kata kunci lain.
-              </p>
-            )}
           </div>
+
+          {loading ? (
+            <p style={{ color: 'var(--muted)', display: 'flex', gap: 10, alignItems: 'center' }}>
+              <Spinner size={16} /> Memuat katalog…
+            </p>
+          ) : (
+            <div className="product-grid">
+              {visible.map((item) => (
+                <button key={item.id} type="button" className="product-card" onClick={() => add(item)}>
+                  <span className="product-thumb">
+                    {item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : null}
+                    {item.promo_label && <span className="badge-best">Promo</span>}
+                  </span>
+                  <span className="product-info">
+                    <span className="p-name">{item.name}</span>
+                    {item.price_final !== item.price ? (
+                      <span className="p-price">
+                        <s style={{ color: 'var(--pos-muted, #94a0ae)', fontSize: 11 }}>
+                          {rupiah(item.price)}
+                        </s>{' '}
+                        {rupiah(item.price_final)}
+                      </span>
+                    ) : (
+                      <span className="p-price">{rupiah(item.price)}</span>
+                    )}
+                  </span>
+                </button>
+              ))}
+
+              {visible.length === 0 && (
+                <p style={{ color: 'var(--muted)', padding: 12 }}>Menu tidak ditemukan.</p>
+              )}
+            </div>
+          )}
         </section>
 
         <aside className="pos-cart" aria-label="Keranjang pesanan">
@@ -274,7 +414,7 @@ export function PosPage() {
             )}
 
             {lines.map((line) => (
-              <div className="cart-line" key={line.productId}>
+              <div className="cart-line" key={line.menuId}>
                 <div className="cart-line-top">
                   <strong>{line.name}</strong>
                   <span className="line-price">{rupiah(line.price * line.qty)}</span>
@@ -283,7 +423,7 @@ export function PosPage() {
                   <button
                     type="button"
                     className="qty-btn"
-                    onClick={() => setQty(line.productId, -1)}
+                    onClick={() => setQty(line.menuId, -1)}
                     aria-label={`Kurangi ${line.name}`}
                   >
                     <Icon name="minus" size={15} />
@@ -292,7 +432,7 @@ export function PosPage() {
                   <button
                     type="button"
                     className="qty-btn"
-                    onClick={() => setQty(line.productId, 1)}
+                    onClick={() => setQty(line.menuId, 1)}
                     aria-label={`Tambah ${line.name}`}
                   >
                     <Icon name="plus" size={15} />
@@ -301,12 +441,12 @@ export function PosPage() {
                     className="line-note"
                     placeholder="Catatan dapur"
                     value={line.note}
-                    onChange={(event) => setNote(line.productId, event.target.value)}
+                    onChange={(event) => setNote(line.menuId, event.target.value)}
                   />
                   <button
                     type="button"
                     className="line-remove"
-                    onClick={() => remove(line.productId)}
+                    onClick={() => remove(line.menuId)}
                     aria-label={`Hapus ${line.name}`}
                   >
                     <Icon name="close" size={15} />
@@ -322,11 +462,11 @@ export function PosPage() {
               <span className="numeric">{rupiah(subtotal)}</span>
             </div>
             <div className="sum-row">
-              <span>Service 5%</span>
+              <span>Service {serviceRate}%</span>
               <span className="numeric">{rupiah(service)}</span>
             </div>
             <div className="sum-row">
-              <span>PB1 10%</span>
+              <span>PB1 {taxRate}%</span>
               <span className="numeric">{rupiah(tax)}</span>
             </div>
             <div className="sum-row total">
@@ -336,11 +476,16 @@ export function PosPage() {
             <button
               type="button"
               className="btn-pay"
-              disabled={lines.length === 0}
+              disabled={lines.length === 0 || !shift}
               onClick={() => setCheckoutOpen(true)}
             >
               <Icon name="receipt" size={18} /> Checkout · {rupiah(total)}
             </button>
+            {!shift && (
+              <p style={{ fontSize: 11.5, color: '#8c2f29', textAlign: 'center' }}>
+                Buka shift dulu sebelum mulai transaksi.
+              </p>
+            )}
           </div>
         </aside>
       </div>
@@ -388,14 +533,18 @@ export function PosPage() {
                 </div>
               </div>
 
-              {orderType === 'dine-in' && (
+              {orderType === 'dine_in' && (
                 <div className="pay-grid">
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label htmlFor="pos-table">Meja</label>
-                    <select id="pos-table" value={table} onChange={(event) => setTable(event.target.value)}>
-                      {tables.map((item) => (
-                        <option key={item} value={item}>
-                          Meja {item}
+                    <select
+                      id="pos-table"
+                      value={tableCode}
+                      onChange={(event) => setTableCode(event.target.value)}
+                    >
+                      {tables.map((table) => (
+                        <option key={table.id} value={table.code}>
+                          Meja {table.code}
                         </option>
                       ))}
                     </select>
@@ -424,10 +573,6 @@ export function PosPage() {
                       value={pickupTime}
                       onChange={(event) => setPickupTime(event.target.value)}
                     />
-                  </div>
-                  <div className="field" style={{ marginBottom: 0 }}>
-                    <label htmlFor="pos-pickup-name">Nama pemesan</label>
-                    <input id="pos-pickup-name" placeholder="Untuk panggilan" />
                   </div>
                 </div>
               )}
@@ -465,7 +610,7 @@ export function PosPage() {
                 </div>
               )}
 
-              {orderType === 'drive-thru' && (
+              {orderType === 'drive_thru' && (
                 <div className="pay-grid">
                   <div className="field span-2" style={{ marginBottom: 0 }}>
                     <label htmlFor="pos-plate">Nomor kendaraan</label>
@@ -527,7 +672,12 @@ export function PosPage() {
               {method !== 'tunai' && (
                 <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>
                   Minta pelanggan menyelesaikan pembayaran{' '}
-                  {method === 'qris' ? 'lewat QRIS' : method === 'edc' ? 'di mesin EDC' : 'di aplikasi e-wallet'}, lalu tekan Bayar.
+                  {method === 'qris'
+                    ? 'lewat QRIS'
+                    : method === 'edc'
+                      ? 'di mesin EDC'
+                      : 'di aplikasi e-wallet'}
+                  , lalu tekan Bayar.
                 </p>
               )}
             </div>
@@ -539,10 +689,16 @@ export function PosPage() {
               <button
                 type="button"
                 className="btn-pay"
-                disabled={!orderReady || (method === 'tunai' && !cashEnough)}
+                disabled={!orderReady || (method === 'tunai' && !cashEnough) || busy}
                 onClick={pay}
               >
-                Bayar {rupiah(total)}
+                {busy ? (
+                  <span className="btn-loading">
+                    <Spinner size={15} /> Memproses…
+                  </span>
+                ) : (
+                  <>Bayar {rupiah(total)}</>
+                )}
               </button>
             </div>
           </div>
@@ -557,20 +713,24 @@ export function PosPage() {
                 <Icon name="check" size={26} />
               </span>
               <h2>Pembayaran berhasil</h2>
-              <p>
-                {receipt.type} · {receipt.detail}
-              </p>
-              <p>{receipt.method}</p>
-              <p className="receipt-total">{rupiah(receipt.total)}</p>
-              {receipt.change > 0 && <p>Kembalian {rupiah(receipt.change)}</p>}
+              <p>{receipt.code}</p>
+              <p className="receipt-total">{rupiah(receipt.grand_total)}</p>
+              {receipt.payments[0]?.change_amount > 0 && (
+                <p>Kembalian {rupiah(receipt.payments[0].change_amount)}</p>
+              )}
               <p style={{ fontSize: 11.5 }}>
-                Struk terkirim ke printer kasir &amp; dapur. Transaksi masuk antrean sync.
+                Struk terkirim ke printer kasir &amp; dapur. Transaksi tercatat di shift ini.
               </p>
               <div className="receipt-actions">
-                <button type="button" className="btn-ghost" onClick={resetOrder}>
-                  Pesanan baru
+                <button type="button" className="btn-ghost" onClick={() => setReceipt(null)}>
+                  Tutup
                 </button>
-                <button type="button" className="btn-pay" style={{ padding: '11px 18px' }} onClick={resetOrder}>
+                <button
+                  type="button"
+                  className="btn-pay"
+                  style={{ padding: '11px 18px' }}
+                  onClick={() => setReceipt(null)}
+                >
                   Cetak struk
                 </button>
               </div>
@@ -586,11 +746,15 @@ export function PosPage() {
             if (event.target === event.currentTarget) setShiftOpen(false)
           }}
         >
-          <div className="pay-panel" role="dialog" aria-modal="true" aria-label="Tutup shift">
+          <div className="pay-panel" role="dialog" aria-modal="true" aria-label="Shift">
             <div className="pay-head">
               <div>
-                <h2>Tutup shift</h2>
-                <p>Hitung fisik uang dulu — angka penjualan sistem baru muncul setelahnya (blind close).</p>
+                <h2>{shift ? 'Tutup shift' : 'Buka shift'}</h2>
+                <p>
+                  {shift
+                    ? 'Hitung fisik uang dulu — angka sistem muncul setelahnya (blind close).'
+                    : 'Masukkan modal awal laci sebelum mulai transaksi.'}
+                </p>
               </div>
               <button
                 type="button"
@@ -603,7 +767,7 @@ export function PosPage() {
             </div>
 
             <div className="pay-body">
-              <div className="pay-grid">
+              {!shift && (
                 <div className="field" style={{ marginBottom: 0 }}>
                   <label htmlFor="float">Modal awal (float)</label>
                   <input
@@ -613,62 +777,102 @@ export function PosPage() {
                     onChange={(event) => setFloatCash(event.target.value.replace(/[^\d]/g, ''))}
                   />
                 </div>
-                <div className="field" style={{ marginBottom: 0 }}>
-                  <label htmlFor="closing">Fisik uang di laci</label>
-                  <input
-                    id="closing"
-                    inputMode="numeric"
-                    placeholder="Hitung uang tunai"
-                    value={closingCash}
-                    onChange={(event) => setClosingCash(event.target.value.replace(/[^\d]/g, ''))}
-                  />
-                </div>
-              </div>
-
-              {closingCash && (
-                <div className="shift-grid">
-                  <div className="shift-row">
-                    <span>Modal awal</span>
-                    <strong>{rupiah(Number(floatCash || 0))}</strong>
-                  </div>
-                  <div className="shift-row">
-                    <span>Penjualan tunai shift ini</span>
-                    <strong>{rupiah(cashSales)}</strong>
-                  </div>
-                  <div className="shift-row">
-                    <span>Seharusnya (expected)</span>
-                    <strong>{rupiah(expectedCash)}</strong>
-                  </div>
-                  <div className="shift-row highlight">
-                    <span>Selisih</span>
-                    <strong style={{ color: difference === 0 ? 'var(--ok)' : 'var(--danger)' }}>
-                      {difference === 0 ? 'Pas' : (difference > 0 ? '+' : '') + rupiah(difference)}
-                    </strong>
-                  </div>
-                  <div className="shift-row">
-                    <span>Setoran ke pusat</span>
-                    <strong>{rupiah(closingValue - Number(floatCash || 0))}</strong>
-                  </div>
-                  <p className="shift-note">
-                    Setoran = fisik − modal awal. Selisih di luar batas akan meminta PIN manager saat backend siap.
-                  </p>
-                </div>
               )}
 
-              {!closingCash && <p className="shift-note">Masukkan hasil hitung fisik untuk melihat selisih dan setoran.</p>}
+              {shift && (
+                <>
+                  <div className="pay-grid">
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="closing">Fisik uang di laci</label>
+                      <input
+                        id="closing"
+                        inputMode="numeric"
+                        placeholder="Hitung uang tunai"
+                        value={closingCash}
+                        onChange={(event) =>
+                          setClosingCash(event.target.value.replace(/[^\d]/g, ''))
+                        }
+                      />
+                    </div>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label>Modal awal</label>
+                      <input readOnly value={rupiah(shift.opening_float)} />
+                    </div>
+                  </div>
+
+                  <div className="shift-grid">
+                    <div className="shift-row">
+                      <span>Penjualan tunai</span>
+                      <strong>{rupiah(shift.summary.by_method.tunai ?? 0)}</strong>
+                    </div>
+                    <div className="shift-row">
+                      <span>Total penjualan (semua metode)</span>
+                      <strong>{rupiah(shift.summary.gross_sales)}</strong>
+                    </div>
+                    <div className="shift-row">
+                      <span>Order lunas</span>
+                      <strong>{shift.summary.paid_count}</strong>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="pay-foot">
               <button type="button" className="btn-ghost" onClick={() => setShiftOpen(false)}>
-                Nanti
+                {shift ? 'Nanti' : 'Batal'}
               </button>
-              <button type="button" className="btn-pay" disabled={!closingCash} onClick={() => setShiftOpen(false)}>
-                Tutup shift &amp; cetak Z-report
-              </button>
+              {shift ? (
+                <button
+                  type="button"
+                  className="btn-pay"
+                  disabled={!closingCash || busy}
+                  onClick={closeShift}
+                >
+                  {busy ? 'Menutup…' : 'Tutup shift & cetak Z-report'}
+                </button>
+              ) : (
+                <button type="button" className="btn-pay" disabled={busy} onClick={openShift}>
+                  {busy ? 'Membuka…' : 'Buka shift'}
+                </button>
+              )}
             </div>
           </div>
         </div>
       )}
+
+      {closeReport && (
+        <div className="pos-overlay">
+          <div className="pay-panel">
+            <div className="receipt">
+              <span className="receipt-mark">
+                <Icon name="check" size={26} />
+              </span>
+              <h2>Shift ditutup</h2>
+              <p>
+                {closeReport.summary.paid_count} order lunas ·{' '}
+                {rupiah(closeReport.summary.gross_sales)}
+              </p>
+              <p className="receipt-total">
+                {closeReport.difference === 0
+                  ? 'Pas'
+                  : `${closeReport.difference! > 0 ? '+' : ''}${rupiah(closeReport.difference!)}`}
+              </p>
+              <p>
+                Expected {rupiah(closeReport.expected_cash ?? 0)} · Fisik{' '}
+                {rupiah(closeReport.counted_cash ?? 0)}
+              </p>
+              <div className="receipt-actions">
+                <button type="button" className="btn-pay" onClick={() => setCloseReport(null)}>
+                  Selesai
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <LoadingOverlay show={busy && !checkoutOpen && !shiftOpen} label="Memproses transaksi…" />
     </div>
   )
 }

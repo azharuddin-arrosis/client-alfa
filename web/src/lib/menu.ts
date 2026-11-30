@@ -79,3 +79,69 @@ export const IMAGE_OPTIONS = [
   '/products/es-campur.jpg',
   '/products/klepon.jpg',
 ]
+
+
+export interface PosCatalogItem {
+  id: number
+  name: string
+  price: number
+  price_final: number
+  promo_label: string | null
+  is_bestseller: boolean
+  image: string | null
+}
+
+export interface PosCatalogCategory {
+  id: number
+  name: string
+  items: PosCatalogItem[]
+}
+
+export interface PosShiftSummary {
+  orders_count: number
+  paid_count: number
+  void_count: number
+  gross_sales: number
+  by_method: Record<string, number>
+  cash_in: number
+  cash_out: number
+  expected_cash: number
+}
+
+export interface PosShift {
+  id: number
+  branch_id: number
+  branch_name?: string | null
+  service_rate?: number
+  tax_rate?: number
+  tax_label?: string | null
+  status: 'open' | 'closed'
+  opening_float: number
+  opened_at: string
+  closed_at: string | null
+  counted_cash: number | null
+  expected_cash: number | null
+  difference: number | null
+  summary: PosShiftSummary
+}
+
+export interface PosOrder {
+  id: number
+  code: string
+  status: string
+  grand_total: number
+  subtotal: number
+  service_total: number
+  tax_total: number
+  discount_total: number
+  paid_total: number
+  payments: { id: number; method: string; amount: number; change_amount: number }[]
+}
+
+export interface ApiTable {
+  id: number
+  code: string
+  capacity: number
+  area: string | null
+  is_active: boolean
+}

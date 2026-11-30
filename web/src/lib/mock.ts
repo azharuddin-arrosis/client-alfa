@@ -1,4 +1,4 @@
-import type { AuthSession, Branch, Product, Role, User, UserRow } from './types'
+import type { AuthSession, Branch, Role, User, UserRow } from './types'
 
 export const DEMO_PASSWORD = 'password'
 
@@ -198,46 +198,3 @@ export const roleLabels: Record<Role, string> = {
   finance: 'Finance',
 }
 
-export const products: Product[] = [
-  { id: 1, image: '/products/nasi-goreng.jpg', name: 'Nasi Goreng Kampung', category: 'Nasi', price: 42_000, bestseller: true, available: true },
-  { id: 2, image: '/products/nasi-ayam-bakar.jpg', name: 'Nasi Ayam Bakar', category: 'Nasi', price: 48_000, available: true },
-  { id: 3, image: '/products/nasi-rendang.jpg', name: 'Nasi Rendang Sapi', category: 'Nasi', price: 55_000, bestseller: true, available: true },
-  { id: 4, image: '/products/nasi-uduk.jpg', name: 'Nasi Uduk Komplit', category: 'Nasi', price: 45_000, available: true },
-  { id: 5, image: '/products/mie-goreng.jpg', name: 'Mie Goreng Jawa', category: 'Mie', price: 38_000, available: true },
-  { id: 6, image: '/products/mie-bakso.jpg', name: 'Mie Kuah Bakso', category: 'Mie', price: 40_000, available: true },
-  { id: 7, image: '/products/kwetiau.jpg', name: 'Kwetiau Siram', category: 'Mie', price: 45_000, available: false },
-  { id: 8, image: '/products/ayam-geprek.jpg', name: 'Ayam Geprek Sambal Ijo', category: 'Ayam', price: 35_000, bestseller: true, available: true },
-  { id: 9, image: '/products/ayam-penyet.jpg', name: 'Ayam Penyet', category: 'Ayam', price: 38_000, available: true },
-  { id: 10, image: '/products/ayam-bakar-madu.jpg', name: 'Ayam Bakar Madu', category: 'Ayam', price: 45_000, available: true },
-  { id: 11, image: '/products/sate-ayam.jpg', name: 'Sate Ayam Madura', category: 'Sate', price: 42_000, available: true },
-  { id: 12, image: '/products/sate-taichan.jpg', name: 'Sate Taichan', category: 'Sate', price: 38_000, available: true },
-  { id: 13, image: '/products/es-teh.jpg', name: 'Es Teh Manis', category: 'Minuman', price: 10_000, available: true },
-  { id: 14, image: '/products/es-jeruk.jpg', name: 'Es Jeruk', category: 'Minuman', price: 14_000, available: true },
-  { id: 15, image: '/products/air-mineral.jpg', name: 'Air Mineral', category: 'Minuman', price: 8_000, available: true },
-  { id: 16, image: '/products/lemon-tea.jpg', name: 'Lemon Tea', category: 'Minuman', price: 18_000, available: true },
-  { id: 17, image: '/products/kopi-susu.jpg', name: 'Kopi Susu Gula Aren', category: 'Kopi', price: 26_000, bestseller: true, available: true },
-  { id: 18, image: '/products/americano.jpg', name: 'Americano', category: 'Kopi', price: 22_000, available: true },
-  { id: 19, image: '/products/cappuccino.jpg', name: 'Cappuccino', category: 'Kopi', price: 28_000, available: true },
-  { id: 20, image: '/products/pisang-goreng.jpg', name: 'Pisang Goreng Keju', category: 'Dessert', price: 24_000, available: true },
-  { id: 21, image: '/products/es-campur.jpg', name: 'Es Campur', category: 'Dessert', price: 25_000, available: true },
-  { id: 22, image: '/products/klepon.jpg', name: 'Klepon', category: 'Dessert', price: 18_000, available: true },
-  { id: 23, image: '/products/nasi-ayam-bakar.jpg', name: 'Paket Hemat Nasi + Ayam + Teh', category: 'Paket', price: 55_000, available: true },
-  { id: 24, image: '/products/nasi-rendang.jpg', name: 'Paket Keluarga', category: 'Paket', price: 185_000, available: true },
-]
-
-export const productCategories = [
-  'Semua',
-  ...Array.from(new Set(products.map((product) => product.category))),
-]
-
-export const posShift = {
-  id: 12,
-  openingFloat: 500_000,
-  cashier: 'Andi Pratama',
-  branch: 'Cabang Sudirman',
-  start: '08.00',
-  end: '16.00',
-  syncQueue: 3,
-}
-
-export const tables = Array.from({ length: 12 }, (_, index) => `A-${String(index + 1).padStart(2, '0')}`)

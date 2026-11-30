@@ -143,6 +143,21 @@ export const api = {
     tables: (id: number) => authorized<{ data: unknown[] }>(`/branches/${id}/tables`),
   },
 
+  pos: {
+    catalog: (branchId: number) =>
+      authorized<{ data: unknown[] }>(`/pos/catalog?branch_id=${branchId}`),
+    currentShift: () => authorized<{ data: unknown }>('/shifts/current'),
+    openShift: (branchId: number, openingFloat: number) =>
+      authorized('/shifts', json({ branch_id: branchId, opening_float: openingFloat })),
+    closeShift: (shiftId: number, countedCash: number, notes?: string) =>
+      authorized(`/shifts/${shiftId}/close`, json({ counted_cash: countedCash, notes })),
+    cashMovement: (shiftId: number, type: 'in' | 'out', amount: number, reason: string) =>
+      authorized(`/shifts/${shiftId}/cash-movements`, json({ type, amount, reason })),
+    createOrder: (body: unknown) => authorized('/orders', json(body)),
+    payOrder: (orderId: number, body: unknown) =>
+      authorized(`/orders/${orderId}/payments`, json(body)),
+  },
+
   users: {
     list: () => authorized<{ data: unknown[] }>('/users'),
     create: (body: unknown) => authorized('/users', json(body)),

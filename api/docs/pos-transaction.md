@@ -1,0 +1,114 @@
+# POS Transaksi — Shift, Order, Pembayaran
+
+Semua endpoint butuh `Authorization: Bearer <token>`.
+
+## Alur
+
+```
+buka shift → katalog → buat order → bayar → struk → tutup shift (blind close)
+```
+
+Permission: `shift.open`, `shift.close`, `order.create`, `payment.process`, `order.void`.
+
+## Shift
+
+```
+GET  /api/shifts/current            → shift terbuka milik user (null bila belum)
+POST /api/shifts                    { branch_id, opening_float }
+POST /api/shifts/{id}/cash-movements { type: in|out, amount, reason }
+POST /api/shifts/{id}/close         { counted_cash, notes? }
+GET  /api/shifts/{id}               → ringkasan & Z-report data
+```
+
+### Buka shift
+
+```json
+{ "branch_id": 1, "opening_float": 500000 }
+```
+
+Satu user hanya boleh punya satu shift `open` (422 bila mencoba membuka lagi).
+Respons menyertakan `service_rate`, `tax_rate`, `tax_label`, `branch_name`.
+
+### Kas masuk/keluar (petty cash)
+
+```json
+{ "type": "out", "amount": 20000, "reason": "beli es batu" }
+```
+
+### Tutup shift — blind close
+
+```json
+{ "counted_cash": 650000 }
+```
+
+Server yang menghitung:
+
+```
+expected = opening_float + penjualan tunai + cash_in − cash_out
+difference = counted_cash − expected
+```
+
+Respons: `expected_cash`, `counted_cash`, `difference`, `summary`
+(`paid_count`, `gross_sales`, `by_method`, `cash_in`, `cash_out`).
+
+## Katalog POS
+
+```
+GET /api/pos/catalog?branch_id=1
+```
+
+Hanya menu yang **tersedia dan terhubung ke cabang** tersebut. Harga promo sudah dihitung:
+`price` (normal), `price_final` (setelah promo), `promo_label`.
+
+## Order
+
+```
+POST /api/orders              { branch_id, shift_id?, type, items[] , table_id?, ... }
+GET  /api/orders/{id}
+POST /api/orders/{id}/payments { method, amount, tendered?, reference? }
+POST /api/orders/{id}/void     { reason }
+```
+
+`type`: `dine_in` | `takeaway` | `delivery` | `drive_thru`.
+`items[]`: `{ menu_item_id, qty, note? }`.
+
+**Total dihitung server** (angka klien diabaikan):
+
+```
+subtotal        = Σ(harga efektif × qty)
+service_total   = round(subtotal × service_rate%)
+tax_total       = round((subtotal + service_total) × tax_rate%)
+grand_total     = subtotal + service_total + tax_total
+```
+
+Menu yang `is_available = false` ditolak (422). Kode order: `INV-YYYYMMDD-0001` per cabang.
+
+### Bayar
+
+```json
+{ "method": "tunai", "amount": 94248, "tendered": 200000 }
+```
+
+- `amount` < sisa tagihan → 422.
+- Tunai: `tendered` < `amount` → 422.
+- Bila total pembayaran ≥ `grand_total` → status `paid`, `paid_at` diisi.
+- `change_amount = tendered − amount` dikembalikan di respons.
+
+### Void
+
+```json
+{ "reason": "pelanggan batal" }
+```
+
+Status jadi `void`, order tetap tersimpan untuk audit (belum memotong stok — menunggu modul inventory).
+
+## Tabel
+
+`shifts`, `cash_movements`, `orders`, `order_items`, `payments`
+(+ kolom `service_rate`, `tax_rate`, `tax_label`, `tax_included` di `branches`).
+
+## Test
+
+```bash
+cd api && php artisan test --filter=PosTransactionTest   # 8 test
+```

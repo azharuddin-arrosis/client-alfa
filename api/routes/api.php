@@ -7,6 +7,9 @@ use App\Modules\Branch\Controllers\DiningTableController;
 use App\Modules\Menu\Controllers\MenuCategoryController;
 use App\Modules\Menu\Controllers\MenuImageController;
 use App\Modules\Menu\Controllers\MenuItemController;
+use App\Modules\Pos\Controllers\CatalogController;
+use App\Modules\Pos\Controllers\OrderController;
+use App\Modules\Pos\Controllers\ShiftController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
@@ -65,4 +68,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('menu/items/{menuItem}/restore', [MenuItemController::class, 'restore']);
 
     Route::apiResource('users', UserController::class)->only(['index', 'store', 'update']);
+
+    // POS: katalog & shift
+    Route::get('pos/catalog', [CatalogController::class, 'index']);
+    Route::get('shifts/current', [ShiftController::class, 'current']);
+    Route::post('shifts', [ShiftController::class, 'store']);
+    Route::get('shifts/{shift}', [ShiftController::class, 'show']);
+    Route::post('shifts/{shift}/cash-movements', [ShiftController::class, 'cashMovement']);
+    Route::post('shifts/{shift}/close', [ShiftController::class, 'close']);
+
+    // POS: pesanan & pembayaran
+    Route::post('orders', [OrderController::class, 'store']);
+    Route::get('orders/{order}', [OrderController::class, 'show']);
+    Route::post('orders/{order}/payments', [OrderController::class, 'pay']);
+    Route::post('orders/{order}/void', [OrderController::class, 'void']);
 });

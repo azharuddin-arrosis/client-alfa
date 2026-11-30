@@ -18,6 +18,10 @@ class Branch extends Model
         'name',
         'area',
         'timezone',
+        'service_rate',
+        'tax_rate',
+        'tax_label',
+        'tax_included',
         'is_active',
     ];
 
