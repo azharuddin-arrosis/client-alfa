@@ -1287,9 +1287,34 @@ export function PosPage() {
                   )}
                   {activeItem.is_bestseller && <span className="pill ok">Best seller</span>}
                 </div>
+
+                <div className="item-media-actions">
+                  <button type="button" className="btn-ghost" onClick={() => setActiveItem(null)}>
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-pay"
+                    onClick={confirmItem}
+                    disabled={!variantsReady || adding}
+                  >
+                    {adding ? (
+                      <span className="btn-loading">
+                        <Spinner size={15} /> Menambahkan…
+                      </span>
+                    ) : (
+                      <>Tambah · {rupiah((activeItem.price_final + variantDelta) * modalQty + addonTotal)}</>
+                    )}
+                  </button>
+                </div>
               </aside>
 
               <div className="item-options">
+                {activeVariantGroups.length === 0 && activeItem.addons.length === 0 && (
+                  <p className="item-empty-hint">
+                    Menu ini tanpa varian dan add-on. Atur jumlah, lalu tekan <strong>Tambah</strong>.
+                  </p>
+                )}
 
               {activeVariantGroups.length > 0 && (
                 <div className="pay-section">
@@ -1455,7 +1480,7 @@ export function PosPage() {
               </div>
             </div>
 
-            <div className="pay-foot">
+            <div className="pay-foot item-modal-foot">
               <button type="button" className="btn-ghost" onClick={() => setActiveItem(null)}>
                 Batal
               </button>

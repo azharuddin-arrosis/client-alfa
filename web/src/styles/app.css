@@ -1702,3 +1702,19 @@ textarea.is-invalid {
   .item-media-zoom .item-modal-image, .item-media-empty { height: 200px; }
   .checkout-lines { max-height: 240px; }
 }
+
+/* Lightbox harus di atas modal item (z-index sama tadinya menutupi) */
+.zoom-overlay { z-index: 120; }
+
+/* Aksi tambah item: satu sisi (kiri) di desktop, footer hanya di mobile */
+.item-media-actions { display: flex; gap: 8px; margin-top: 10px; }
+.item-media-actions .btn-pay { flex: 1; }
+.item-modal .item-modal-foot { display: none; }
+.item-empty-hint {
+  padding: 10px 12px; border-radius: 10px; background: #f6f7fa;
+  border: 1px dashed var(--line); color: var(--muted); font-size: 12.5px;
+}
+@media (max-width: 860px) {
+  .item-media-actions { display: none; }
+  .item-modal .item-modal-foot { display: flex; }
+}
