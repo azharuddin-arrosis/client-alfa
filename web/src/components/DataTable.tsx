@@ -359,10 +359,6 @@ export function DataTable<T>({
 
       {hasToolbar && (
         <div className="dt-toolbar">
-          <span className="dt-count" title="Jumlah data">
-            {formatNumber(viewPage.total)}
-          </span>
-
           {page && onPageSizeChange && (
             <label className="dt-size">
               <select
