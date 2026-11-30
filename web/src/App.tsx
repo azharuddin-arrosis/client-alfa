@@ -34,6 +34,20 @@ import { PromosPage } from './pages/admin/catalog/PromosPage'
 import { TablesPage } from './pages/admin/catalog/TablesPage'
 import { VariantsPage } from './pages/admin/catalog/VariantsPage'
 import { SettingsPage } from './pages/admin/settings/SettingsPage'
+import { RecipeFormPage } from './pages/admin/inventory/recipes/RecipeFormPage'
+import { RecipeListPage } from './pages/admin/inventory/recipes/RecipeListPage'
+import { OpnameDetailPage } from './pages/admin/inventory/opname/OpnameDetailPage'
+import { OpnameListPage } from './pages/admin/inventory/opname/OpnameListPage'
+import { StaffMealPage } from './pages/admin/inventory/opname/StaffMealPage'
+import { InventoryReportsPage } from './pages/admin/inventory/reports/InventoryReportsPage'
+import { PurchaseDetailPage } from './pages/admin/inventory/purchase/PurchaseDetailPage'
+import { PurchaseListPage } from './pages/admin/inventory/purchase/PurchaseListPage'
+import { ReceiptsPage } from './pages/admin/inventory/purchase/ReceiptsPage'
+import { SuppliersPage } from './pages/admin/inventory/purchase/SuppliersPage'
+import { TransferPage } from './pages/admin/inventory/transfer/TransferPage'
+import { MatrixPage } from './pages/admin/rbac/MatrixPage'
+import { RolesPage } from './pages/admin/rbac/RolesPage'
+import { UsersRolesPage } from './pages/admin/rbac/UsersRolesPage'
 import { MonitoringPage } from './pages/admin/monitoring/MonitoringPage'
 import { OutletsReportPage } from './pages/admin/reports/OutletsReportPage'
 import { PeakHoursReportPage } from './pages/admin/reports/PeakHoursReportPage'
@@ -165,6 +179,20 @@ export default function App() {
             <Route path="promos" element={<PromosPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="menu/trash" element={<MenuTrashPage />} />
+            <Route path="inventory/recipes" element={<RecipeListPage />} />
+            <Route path="inventory/recipes/:menuItemId" element={<RecipeFormPage />} />
+            <Route path="inventory/opname" element={<OpnameListPage />} />
+            <Route path="inventory/opname/:id" element={<OpnameDetailPage />} />
+            <Route path="inventory/staff-meal" element={<StaffMealPage />} />
+            <Route path="inventory/reports" element={<InventoryReportsPage />} />
+            <Route path="inventory/suppliers" element={<SuppliersPage />} />
+            <Route path="inventory/purchase" element={<PurchaseListPage />} />
+            <Route path="inventory/purchase/receipts" element={<ReceiptsPage />} />
+            <Route path="inventory/purchase/:id" element={<PurchaseDetailPage />} />
+            <Route path="inventory/transfer" element={<TransferPage />} />
+            <Route path="rbac/roles" element={<RolesPage />} />
+            <Route path="rbac/users" element={<UsersRolesPage />} />
+            <Route path="rbac/matrix" element={<MatrixPage />} />
           </Route>
         </Route>
 

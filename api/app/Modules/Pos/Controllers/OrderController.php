@@ -291,6 +291,18 @@ class OrderController extends Controller
             }
         });
 
+        // Potong stok cabang berdasarkan resep (dasar/varian) — idempoten per order.
+        if ($order->fresh()->status === 'paid') {
+            try {
+                app(\App\Modules\Inventory\Services\DeductionService::class)
+                    ->deductForOrder($order->fresh(['items', 'user']));
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Auto-deduction gagal: '.$e->getMessage(), [
+                    'order_id' => $order->id,
+                ]);
+            }
+        }
+
         return response()->json(['data' => $this->payload($order->fresh(['items', 'payments', 'table']))]);
     }
 

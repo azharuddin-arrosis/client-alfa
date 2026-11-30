@@ -1,0 +1,379 @@
+/* Modul Resep & HPP — hanya tambahan; warna/radius ikut variabel global. */
+
+.rcp-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.rcp-summary > div {
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e7e2da);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rcp-summary span {
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rcp-summary strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rcp-menu-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rcp-menu-cell small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.rcp-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rcp-muted {
+  color: var(--muted);
+}
+
+.rcp-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.rcp-btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.rcp-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+}
+
+.rcp-chip.is-active {
+  color: #1f5c3a;
+  background: #e8f5ee;
+  border-color: #bfe3cf;
+}
+
+.rcp-chip.is-draft {
+  color: #7a5a12;
+  background: #fdf6e3;
+  border-color: #f0e0b0;
+}
+
+.rcp-chip.is-none {
+  color: var(--muted);
+  background: #f4f1ec;
+  border-color: #e7e2da;
+}
+
+.rcp-food {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rcp-food.is-good,
+.rcp-food-big.is-good strong {
+  color: #1f5c3a;
+}
+
+.rcp-food.is-warn,
+.rcp-food-big.is-warn strong {
+  color: #8a6410;
+}
+
+.rcp-food.is-bad,
+.rcp-food-big.is-bad strong,
+.rcp-cost-margin .is-bad {
+  color: #a3332b;
+}
+
+.rcp-food.is-none {
+  color: var(--muted);
+}
+
+.rcp-head-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.rcp-danger {
+  color: #a3332b ;
+}
+
+.rcp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 56px 24px;
+  color: var(--muted);
+}
+
+.rcp-empty h2 {
+  margin: 4px 0 0;
+  color: var(--ink, #2a2622);
+}
+
+.rcp-empty p {
+  margin: 0 0 8px;
+  max-width: 380px;
+}
+
+.rcp-header-card {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.rcp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rcp-field > label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rcp-field input,
+.rcp-field select,
+.rcp-input {
+  border: 1px solid var(--line, #e7e2da);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  padding: 9px 11px;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+}
+
+.rcp-field input:focus,
+.rcp-field select:focus,
+.rcp-input:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent, #b4552d) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.rcp-input {
+  padding: 7px 9px;
+  min-width: 78px;
+}
+
+.rcp-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding-bottom: 10px;
+  white-space: nowrap;
+}
+
+.rcp-cost-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px 28px;
+  align-items: center;
+  background: linear-gradient(135deg, #fffdf9, #f7f2ea);
+}
+
+.rcp-cost-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rcp-cost-label {
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rcp-cost-main strong {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rcp-cost-main small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.rcp-cost-side {
+  display: flex;
+  gap: 26px;
+}
+
+.rcp-food-big,
+.rcp-cost-margin {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rcp-food-big span,
+.rcp-cost-margin span {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rcp-food-big strong,
+.rcp-cost-margin strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rcp-gauge {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 999px;
+  background: #ece6dd;
+  overflow: hidden;
+}
+
+.rcp-gauge-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.25s ease;
+}
+
+.rcp-gauge-fill.is-good {
+  background: linear-gradient(90deg, #2f7d52, #58a878);
+}
+
+.rcp-gauge-fill.is-warn {
+  background: linear-gradient(90deg, #b8860b, #d9aa3a);
+}
+
+.rcp-gauge-fill.is-bad {
+  background: linear-gradient(90deg, #a3332b, #cc5a50);
+}
+
+.rcp-gauge-fill.is-none {
+  background: #c9c2b8;
+}
+
+.rcp-add-card h2,
+.rcp-table-head h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.rcp-add-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 2.2fr) 0.9fr 0.9fr 0.9fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.rcp-add-btn {
+  height: 40px;
+  white-space: nowrap;
+}
+
+.rcp-table-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.rcp-table-head h2 {
+  margin: 0;
+}
+
+.rcp-table-head span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rcp-table-wrap {
+  overflow-x: auto;
+}
+
+.rcp-table th {
+  white-space: nowrap;
+}
+
+.rcp-empty-text {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .rcp-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .rcp-header-card,
+  .rcp-add-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rcp-cost-card {
+    grid-template-columns: 1fr;
+  }
+
+  .rcp-cost-side {
+    gap: 20px;
+  }
+}
+
+/* Pemilih resep dasar vs varian */
+.recipe-variant-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 14px; background: #fff; border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.recipe-variant-pick { display: flex; align-items: center; gap: 8px; }
+.recipe-variant-pick label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.recipe-variant-pick select {
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfd;
+  font: inherit; font-size: 12.5px;
+}
+.recipe-variant-pick .btn-ghost { padding: 8px 12px; font-size: 12px; }

@@ -1,0 +1,347 @@
+/* RBAC admin — role, permission, matriks. Scope semua kelas dengan `.rbac-`. */
+
+.rbac-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 4px 0 18px;
+  padding: 4px;
+  background: #f1f3f6;
+  border-radius: 999px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.rbac-tabs a {
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rbac-tabs a:hover {
+  color: var(--ink);
+}
+
+.rbac-tabs a.is-active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(20, 30, 40, 0.12);
+}
+
+.rbac-role-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rbac-role-name small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.rbac-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: var(--muted);
+}
+
+.rbac-badge.is-custom {
+  background: #eaf5ec;
+  color: #2c7a45;
+}
+
+.rbac-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.rbac-count small {
+  color: var(--muted);
+  font-weight: 500;
+  margin-left: 3px;
+}
+
+.rbac-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Editor permission */
+
+.rbac-group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.rbac-group:last-child {
+  margin-bottom: 0;
+}
+
+.rbac-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #f8f9fb;
+  border-bottom: 1px solid var(--line);
+}
+
+.rbac-group-head strong {
+  font-size: 12px;
+  text-transform: capitalize;
+  letter-spacing: 0.02em;
+}
+
+.rbac-group-head span {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rbac-group-head button {
+  border: 0;
+  background: transparent;
+  color: var(--accent, #2f6fde);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.rbac-perm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px 14px;
+  padding: 8px 12px 10px;
+}
+
+.rbac-perm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  font-size: 12.5px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.rbac-perm:hover {
+  background: #f5f7fa;
+}
+
+.rbac-perm input {
+  accent-color: #2f6fde;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.rbac-perm code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11.5px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rbac-perm-summary {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.rbac-perm-summary strong {
+  color: var(--ink);
+}
+
+/* Modal footer helper */
+
+.rbac-modal-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.rbac-modal-foot .rbac-actions {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* Role picker (users) */
+
+.rbac-role-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.rbac-role-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.rbac-role-option.is-checked {
+  border-color: #2f6fde;
+  background: #f2f6fd;
+}
+
+.rbac-role-option input {
+  accent-color: #2f6fde;
+  width: 15px;
+  height: 15px;
+}
+
+.rbac-role-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rbac-role-option small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Matriks */
+
+.rbac-matrix-wrap {
+  overflow: auto;
+  max-height: calc(100vh - 240px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+table.rbac-matrix {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: max-content;
+  font-size: 12px;
+}
+
+table.rbac-matrix th,
+table.rbac-matrix td {
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  padding: 7px 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+table.rbac-matrix thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f7f8fa;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+table.rbac-matrix thead th.rbac-sticky-col,
+table.rbac-matrix td.rbac-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: #fff;
+  text-align: left;
+  min-width: 190px;
+  max-width: 260px;
+  box-shadow: 1px 0 0 var(--line);
+}
+
+table.rbac-matrix thead th.rbac-sticky-col {
+  z-index: 4;
+  background: #f7f8fa;
+}
+
+table.rbac-matrix tr.rbac-group-row td {
+  background: #f3f5f8;
+  text-align: left;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+table.rbac-matrix tbody tr:hover td {
+  background: #fafbfd;
+}
+
+table.rbac-matrix tbody tr:hover td.rbac-sticky-col {
+  background: #f5f8fc;
+}
+
+.rbac-check {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: 0 auto;
+  border-radius: 5px;
+  background: #e9f3ec;
+  color: #2c7a45;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.rbac-dash {
+  color: #c7cdd6;
+}
+
+.rbac-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.rbac-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 720px) {
+  .rbac-modal-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rbac-modal-foot .rbac-actions {
+    justify-content: flex-end;
+  }
+}

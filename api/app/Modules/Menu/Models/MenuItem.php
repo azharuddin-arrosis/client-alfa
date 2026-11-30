@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class MenuItem extends Model
 {
@@ -15,7 +16,7 @@ class MenuItem extends Model
     protected $fillable = [
         'category_id', 'name', 'description', 'price', 'image',
         'promo_type', 'promo_value', 'promo_label', 'promo_start', 'promo_end',
-        'is_available', 'is_bestseller',
+        'is_available', 'is_bestseller', 'has_recipe',
     ];
 
     protected function casts(): array
@@ -27,7 +28,13 @@ class MenuItem extends Model
             'promo_end' => 'date',
             'is_available' => 'boolean',
             'is_bestseller' => 'boolean',
+            'has_recipe' => 'boolean',
         ];
+    }
+
+    public function recipe(): HasOne
+    {
+        return $this->hasOne(\App\Modules\Inventory\Models\Recipe::class, 'menu_item_id');
     }
 
     public function category(): BelongsTo
