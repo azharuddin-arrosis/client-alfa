@@ -24,6 +24,25 @@ import { ServicePage } from './pages/pos/ServicePage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { PosOpenPage } from './pages/pos/PosOpenPage'
 import { PosDevicesPage } from './pages/admin/PosDevicesPage'
+import { ChannelsPage } from './pages/admin/channels/ChannelsPage'
+import { AttendancePage } from './pages/admin/crm/AttendancePage'
+import { CustomersPage } from './pages/admin/crm/CustomersPage'
+import { ReservationsPage } from './pages/admin/crm/ReservationsPage'
+import { WaitingListPage } from './pages/admin/crm/WaitingListPage'
+import { MenuTrashPage } from './pages/admin/catalog/MenuTrashPage'
+import { PromosPage } from './pages/admin/catalog/PromosPage'
+import { TablesPage } from './pages/admin/catalog/TablesPage'
+import { VariantsPage } from './pages/admin/catalog/VariantsPage'
+import { SettingsPage } from './pages/admin/settings/SettingsPage'
+import { MonitoringPage } from './pages/admin/monitoring/MonitoringPage'
+import { OutletsReportPage } from './pages/admin/reports/OutletsReportPage'
+import { PeakHoursReportPage } from './pages/admin/reports/PeakHoursReportPage'
+import { ProductsReportPage } from './pages/admin/reports/ProductsReportPage'
+import { SalesReportPage } from './pages/admin/reports/SalesReportPage'
+import { ServiceLevelReportPage } from './pages/admin/reports/ServiceLevelReportPage'
+import { ShiftsReportPage } from './pages/admin/reports/ShiftsReportPage'
+import { OrderPage } from './pages/public/OrderPage'
+import { OrderStatusPage } from './pages/public/OrderStatusPage'
 import { PosPage } from './pages/pos/PosPage'
 import { WaiterOpenPage } from './pages/waiter/WaiterOpenPage'
 import { WaiterPage } from './pages/waiter/WaiterPage'
@@ -129,6 +148,23 @@ export default function App() {
             <Route path="inventory/:id" element={<InventoryItemFormPage />} />
             <Route path="sync" element={<SyncPage />} />
             <Route path="devices" element={<PosDevicesPage />} />
+            <Route path="channels" element={<ChannelsPage />} />
+            <Route path="reports" element={<SalesReportPage />} />
+            <Route path="reports/products" element={<ProductsReportPage />} />
+            <Route path="reports/peak-hours" element={<PeakHoursReportPage />} />
+            <Route path="reports/service" element={<ServiceLevelReportPage />} />
+            <Route path="reports/shifts" element={<ShiftsReportPage />} />
+            <Route path="reports/outlets" element={<OutletsReportPage />} />
+            <Route path="monitoring" element={<MonitoringPage />} />
+            <Route path="customers" element={<CustomersPage />} />
+            <Route path="reservations" element={<ReservationsPage />} />
+            <Route path="waiting-list" element={<WaitingListPage />} />
+            <Route path="attendance" element={<AttendancePage />} />
+            <Route path="menu/:id/variants" element={<VariantsPage />} />
+            <Route path="tables" element={<TablesPage />} />
+            <Route path="promos" element={<PromosPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="menu/trash" element={<MenuTrashPage />} />
           </Route>
         </Route>
 
@@ -202,6 +238,10 @@ export default function App() {
         >
           <Route path="/waiter" element={<WaiterPage />} />
         </Route>
+
+        {/* ---------- Pemesanan pelanggan (publik) ---------- */}
+        <Route path="/order" element={<OrderPage />} />
+        <Route path="/order/status" element={<OrderStatusPage />} />
 
         <Route
           path="*"

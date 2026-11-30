@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('api')
                 ->group(base_path('routes/pos-advanced.php'));
 
-            foreach (['crm', 'order-v2', 'reservation', 'attendance', 'public'] as $file) {
+            foreach (['crm', 'order-v2', 'reservation', 'attendance', 'public', 'reports', 'admin-extra', 'monitoring'] as $file) {
                 if (file_exists(base_path("routes/{$file}.php"))) {
                     Route::middleware('api')
                         ->prefix('api')
@@ -35,4 +35,25 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn ($request) => $request->is('api/*') || $request->expectsJson()
         );
+
+        // Monitoring: catat exception tak tertangani ke system_events.
+        // EventLogger menelan error DB sendiri agar tidak terjadi rekursi.
+        $exceptions->report(function (Throwable $e): void {
+            if ($e instanceof \Illuminate\Validation\ValidationException
+                || $e instanceof \Illuminate\Auth\AuthenticationException
+                || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                return;
+            }
+
+            try {
+                app(\App\Modules\Monitoring\Services\EventLogger::class)->log('error', $e->getMessage(), [
+                    'class' => get_class($e),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                    'url' => request()?->fullUrl(),
+                ]);
+            } catch (\Throwable) {
+                // jangan pernah melempar dari hook monitoring
+            }
+        });
     })->create();

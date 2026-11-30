@@ -1,0 +1,133 @@
+/* Halaman monitoring — tambahan kecil di atas gaya laporan. */
+
+.mon-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mon-actions .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mon-danger {
+  color: #8c2f29;
+  border-color: #f6c9c5;
+}
+
+.mon-danger:hover {
+  background: #fdecea;
+}
+
+.mon-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.mon-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  max-width: 380px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 11px;
+  background: #fbfcfd;
+  min-height: 38px;
+  color: var(--muted);
+}
+
+.mon-search input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  outline: none;
+  min-width: 0;
+}
+
+.mon-search:focus-within {
+  border-color: var(--gold);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(200, 162, 75, 0.16);
+}
+
+.mon-input {
+  width: 150px;
+}
+
+.mon-stat .kpi-value {
+  font-size: 22px;
+  text-transform: capitalize;
+}
+
+.mon-stat .kpi-label {
+  text-transform: capitalize;
+}
+
+.mon-stat.is-accent .kpi-value {
+  color: var(--gold);
+}
+
+.mon-stat-today {
+  border-color: #f2dfba;
+  background: #fdf9f0;
+}
+
+.mon-when {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.mon-source {
+  font-family: var(--font-display);
+  font-size: 12px;
+  background: #f1f3f6;
+  border: 1px solid #e4e8ee;
+  border-radius: 6px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.mon-message {
+  display: block;
+  max-width: 460px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.mon-muted {
+  color: var(--muted);
+}
+
+.mon-link {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gold-ink);
+  font-size: 12px;
+}
+
+.mon-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .mon-input,
+  .mon-search {
+    width: 100%;
+    max-width: none;
+  }
+}

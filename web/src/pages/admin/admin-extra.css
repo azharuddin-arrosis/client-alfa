@@ -1,0 +1,283 @@
+/* Tambahan gaya untuk halaman admin baru (CRM, katalog, pengaturan).
+   Dimuat hanya oleh halaman-halaman tersebut, tidak mengubah app.css. */
+
+/* Kontrol form seragam di luar input (select/textarea/checkbox). */
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfd;
+  font: inherit;
+  color: var(--ink);
+}
+
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--gold);
+  background: #fff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(200, 162, 75, 0.16);
+}
+
+.field textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.ax-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  padding: 9px 0;
+  cursor: pointer;
+}
+
+.ax-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: #b48f3c;
+}
+
+.ax-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.ax-filters .field {
+  margin-bottom: 0;
+  min-width: 160px;
+}
+
+.ax-filters .field label {
+  margin-bottom: 5px;
+}
+
+.ax-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.ax-tabs {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  background: #eef1f5;
+  border-radius: 11px;
+  margin-bottom: 18px;
+}
+
+.ax-tabs button {
+  border: 0;
+  background: transparent;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.ax-tabs button.is-active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.ax-kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ax-kv div {
+  background: #fbfcfd;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.ax-kv dt,
+.ax-kv small {
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ax-kv dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-ledger {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ax-ledger th {
+  text-align: left;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.ax-ledger td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f1f3f6;
+  font-size: 12.5px;
+}
+
+.ax-ledger .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ax-group {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  margin-bottom: 12px;
+}
+
+.ax-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ax-group-head h3 {
+  font-size: 14px;
+  font-family: var(--font-display);
+}
+
+.ax-group-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ax-option-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px dashed #eef1f5;
+  font-size: 13px;
+}
+
+.ax-option-row:first-of-type {
+  border-top: 0;
+}
+
+.ax-option-row .ax-option-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.ax-option-row .ax-price {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ax-token {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  background: #1b2430;
+  color: #f4e7c6;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.ax-token code {
+  font-size: 22px;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--gold);
+  word-break: break-all;
+}
+
+.ax-token small {
+  color: #97a3b0;
+  font-size: 11.5px;
+}
+
+.ax-empty {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ax-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.ax-actions .btn-ghost,
+.ax-actions .btn-primary,
+.ax-actions .btn-danger {
+  padding: 6px 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.ax-setting-group {
+  margin-bottom: 18px;
+}
+
+.ax-setting-group h2 {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.ax-setting-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.ax-help {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+  word-break: break-all;
+}
+
+@media (max-width: 720px) {
+  .ax-filters .field {
+    min-width: 0;
+    flex: 1 1 140px;
+  }
+}

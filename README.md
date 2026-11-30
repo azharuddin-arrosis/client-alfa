@@ -103,6 +103,12 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/inventory/mutations` | Riwayat mutasi stok (append-only) |
 | `/admin/sync` | Diagnostik antrean offline (outbox) |
 | `/admin/devices` | Perangkat POS/Waiter/KDS: kode aktivasi, regenerate, cabut token, nonaktifkan |
+| `/admin/channels` | Link QR per meja + link online order |
+| `/admin/reports` dkk | Laporan penjualan, produk terlaris, jam sibuk, service level, shift & kas, multi-outlet |
+| `/admin/monitoring` | Monitoring event API & error klien (level, source, pencarian, purge) |
+| `/admin/customers`, `/admin/reservations`, `/admin/waiting-list`, `/admin/attendance` | CRM, reservasi, waiting list, absensi |
+| `/admin/promos`, `/admin/tables`, `/admin/settings`, `/admin/menu/trash` | Voucher/promo, meja, pengaturan, recycle bin |
+| `/order`, `/order/status` | Pemesanan pelanggan tanpa login (QR self-order / online), status pesanan |
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
 | `/pos/open` | Gate POS: aktivasi perangkat → pilih kasir (NIP) → PIN → modal awal shift |
 | `/pos` | POS kasir: shift, katalog API, modal item + add-on, voucher & potongan langsung, pembayaran, struk, daftar transaksi shift, blind close, serah terima |

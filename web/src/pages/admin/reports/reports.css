@@ -1,0 +1,254 @@
+/* Modul laporan & monitoring — hanya tambahan, warna mengikuti variabel global. */
+
+/* ---------- Sub-navigasi laporan ---------- */
+.rp-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0;
+}
+
+.rp-tabs a {
+  flex: 0 0 auto;
+  padding: 9px 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+
+.rp-tabs a:hover {
+  color: var(--ink);
+}
+
+.rp-tabs a.is-active {
+  color: var(--gold-ink);
+  border-bottom-color: var(--gold);
+}
+
+/* ---------- Filter bar ---------- */
+.rp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.rp-seg {
+  display: inline-flex;
+  background: #f1f3f6;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.rp-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+
+.rp-seg button:hover {
+  color: var(--ink);
+}
+
+.rp-seg button.is-active {
+  background: #fff;
+  color: var(--gold-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.rp-date input,
+.rp-select select,
+.mon-input {
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fbfcfd;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  min-height: 38px;
+}
+
+.rp-date input:focus,
+.rp-select select:focus,
+.mon-input:focus {
+  border-color: var(--gold);
+  background: #fff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(200, 162, 75, 0.16);
+}
+
+.rp-select select {
+  min-width: 170px;
+}
+
+.rp-date-sep {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* ---------- Grafik batang ---------- */
+.rp-chart-body {
+  padding: 18px 16px 12px;
+}
+
+.rp-chart {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+}
+
+.rp-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rp-col-track {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: linear-gradient(to top, #f6f7f9, transparent);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.rp-col-track > span {
+  display: block;
+  width: 100%;
+  background: linear-gradient(180deg, #d8bd7c, var(--gold));
+  border-radius: 5px 5px 0 0;
+  transition: height 0.25s ease;
+}
+
+.rp-col-track > span.is-peak {
+  background: linear-gradient(180deg, #e8a33d, #c07f1c);
+}
+
+.rp-col small {
+  font-size: 9.5px;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rp-col:hover .rp-col-track > span {
+  filter: brightness(1.06);
+}
+
+/* ---------- Tabel & angka ---------- */
+.rp-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rp-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rp-cell small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.rp-empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 22px 0;
+}
+
+.rp-diff.is-pos {
+  color: #2f6b45;
+  font-weight: 600;
+}
+
+.rp-diff.is-neg {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Bar horizontal (produk terlaris) */
+.rp-qty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+}
+
+.rp-hbar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: #eef1f5;
+  overflow: hidden;
+}
+
+.rp-hbar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d8bd7c, var(--gold));
+}
+
+/* ---------- Layout ---------- */
+.rp-grid {
+  margin-top: 16px;
+}
+
+.rp-kpi-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.card + .card {
+  margin-top: 16px;
+}
+
+@media (max-width: 1080px) {
+  .rp-kpi-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .rp-chart {
+    gap: 2px;
+  }
+
+  .rp-col small {
+    font-size: 8px;
+  }
+
+  .rp-kpi-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rp-select select {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-col-track > span {
+    transition: none;
+  }
+}
