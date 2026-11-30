@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { ListToolbar } from '../../components/ListToolbar'
-import { Modal } from '../../components/Modal'
+import { Drawer } from '../../components/Drawer'
 import { Toast } from '../../components/Toast'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
@@ -300,7 +300,7 @@ export function UsersPage() {
       </section>
 
       {open && (
-        <Modal
+        <Drawer
           title="Tambah pengguna"
           subtitle="Peran menentukan menu yang tampil dan data cabang yang bisa diakses."
           onClose={() => setOpen(false)}
@@ -403,11 +403,11 @@ export function UsersPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {branchTarget && (
-        <Modal
+        <Drawer
           title={`Penugasan cabang — ${branchTarget.name}`}
           subtitle="Satu staf bisa ditugaskan ke beberapa cabang (rotasi jaga)."
           onClose={() => setBranchTarget(null)}
@@ -482,7 +482,7 @@ export function UsersPage() {
               {branchSaving ? 'Menyimpan…' : 'Simpan penugasan'}
             </button>
           </div>
-        </Modal>
+        </Drawer>
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />

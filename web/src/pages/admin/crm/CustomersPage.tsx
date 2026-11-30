@@ -4,7 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../../components/DataTable'
 import { Icon } from '../../../components/Icon'
 import { ListToolbar } from '../../../components/ListToolbar'
-import { Modal } from '../../../components/Modal'
+import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { useDebounced } from '../../../components/filters'
 import { crmApi } from '../../../lib/crm'
@@ -256,7 +256,7 @@ export function CustomersPage() {
       </section>
 
       {form && (
-        <Modal
+        <Drawer
           title={editing ? 'Ubah pelanggan' : 'Tambah pelanggan'}
           subtitle="Nomor telepon dipakai untuk mengenali pelanggan di kasir."
           onClose={() => setForm(null)}
@@ -302,11 +302,11 @@ export function CustomersPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {detail && (
-        <Modal
+        <Drawer
           size="lg"
           title={detail.name}
           subtitle={detail.phone}
@@ -365,7 +365,7 @@ export function CustomersPage() {
               </tbody>
             </table>
           )}
-        </Modal>
+        </Drawer>
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />

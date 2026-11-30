@@ -5,7 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../../../components/DataTable'
 import { ListToolbar } from '../../../../components/ListToolbar'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
-import { Modal } from '../../../../components/Modal'
+import { Drawer } from '../../../../components/Drawer'
 import { SearchSelect } from '../../../../components/SearchSelect'
 import { Toast } from '../../../../components/Toast'
 import { useDebounced } from '../../../../components/filters'
@@ -253,7 +253,7 @@ export function OpnameListPage() {
       </section>
 
       {creating && (
-        <Modal
+        <Drawer
           title="Buat stock opname"
           subtitle="Pilih gudang yang akan dihitung fisik."
           onClose={() => setCreating(false)}
@@ -292,7 +292,7 @@ export function OpnameListPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       <LoadingOverlay show={busy} label="Membuat opname…" />

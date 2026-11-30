@@ -3,7 +3,7 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
 import { ListToolbar } from '../../components/ListToolbar'
-import { Modal } from '../../components/Modal'
+import { Drawer } from '../../components/Drawer'
 import { useDebounced } from '../../components/filters'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
@@ -377,7 +377,7 @@ export function OrdersPage() {
       </section>
 
       {voidTarget && (
-        <Modal
+        <Drawer
           title={`Void ${voidTarget.code}?`}
           subtitle="Transaksi tetap tersimpan untuk audit. Butuh PIN manager (branch manager / owner)."
           onClose={() => setVoidTarget(null)}
@@ -423,11 +423,11 @@ export function OrdersPage() {
               {voidBusy ? 'Memproses…' : 'Void transaksi'}
             </button>
           </div>
-        </Modal>
+        </Drawer>
       )}
 
       {detail && (
-        <Modal
+        <Drawer
           title={`Transaksi ${detail.code}`}
           subtitle={`${TYPE_LABEL[detail.type] ?? detail.type}${
             detail.table ? ` · Meja ${detail.table}` : ''
@@ -435,7 +435,7 @@ export function OrdersPage() {
           onClose={() => setDetail(null)}
           size="lg"
         >
-          <div className="order-detail">
+          <div className="order-detail receipt-sheet">
             <div className="order-lines">
               {detail.items.map((item) => (
                 <div className="order-line" key={item.id}>
@@ -511,13 +511,16 @@ export function OrdersPage() {
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+            <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
               <button type="button" className="btn-ghost" onClick={() => setDetail(null)}>
                 Tutup
               </button>
+              <button type="button" className="btn-primary" onClick={() => window.print()}>
+                Cetak nota
+              </button>
             </div>
           </div>
-        </Modal>
+        </Drawer>
       )}
     </>
   )

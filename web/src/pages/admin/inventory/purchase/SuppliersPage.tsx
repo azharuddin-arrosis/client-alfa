@@ -3,7 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { DataTable } from '../../../../components/DataTable'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
-import { Modal } from '../../../../components/Modal'
+import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
 import { purchaseApi } from '../../../../lib/purchase'
 import type { BranchOption, Supplier, SupplierPayload } from '../../../../lib/purchase'
@@ -209,7 +209,7 @@ export function SuppliersPage() {
       </section>
 
       {creating && (
-        <Modal
+        <Drawer
           title={editing ? 'Ubah supplier' : 'Tambah supplier'}
           subtitle="Supplier global (tanpa cabang) dipakai semua cabang."
           onClose={() => setCreating(false)}
@@ -327,7 +327,7 @@ export function SuppliersPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       <LoadingOverlay show={busy} label="Menyimpan supplier…" />

@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { DataTable } from '../../../../components/DataTable'
 import { ListToolbar } from '../../../../components/ListToolbar'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
-import { Modal } from '../../../../components/Modal'
+import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
 import { useDebounced } from '../../../../components/filters'
 import { rupiah } from '../../../../lib/format'
@@ -260,7 +260,7 @@ export function PurchaseListPage() {
       </section>
 
       {creating && (
-        <Modal
+        <Drawer
           title="Buat purchase order"
           subtitle="PO draft bisa diajukan lalu disetujui manager."
           onClose={() => setCreating(false)}
@@ -361,7 +361,7 @@ export function PurchaseListPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       <LoadingOverlay show={busy} label="Menyimpan PO…" />

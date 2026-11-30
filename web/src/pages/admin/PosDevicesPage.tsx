@@ -5,7 +5,7 @@ import { ConfirmModal } from '../../components/ConfirmModal'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
 import { ListToolbar } from '../../components/ListToolbar'
-import { Modal } from '../../components/Modal'
+import { Drawer } from '../../components/Drawer'
 import { Toast } from '../../components/Toast'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
@@ -395,7 +395,7 @@ export function PosDevicesPage() {
       </section>
 
       {form && (
-        <Modal
+        <Drawer
           title={editing ? 'Ubah perangkat' : 'Tambah perangkat'}
           subtitle="Mode menentukan siapa yang boleh memakai perangkat ini."
           onClose={() => {
@@ -462,7 +462,7 @@ export function PosDevicesPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {revokeTarget && (

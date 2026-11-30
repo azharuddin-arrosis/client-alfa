@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { DataTable } from '../../../../components/DataTable'
 import { ListToolbar } from '../../../../components/ListToolbar'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
-import { Modal } from '../../../../components/Modal'
+import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
 import { useDebounced } from '../../../../components/filters'
 import { rupiah } from '../../../../lib/format'
@@ -240,7 +240,7 @@ export function ReceiptsPage() {
       </section>
 
       {creating && (
-        <Modal
+        <Drawer
           title="Catat penerimaan DSD"
           subtitle="Barang datang langsung dari supplier tanpa PO."
           onClose={() => setCreating(false)}
@@ -329,7 +329,7 @@ export function ReceiptsPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       <LoadingOverlay show={busy} label="Menyimpan penerimaan…" />

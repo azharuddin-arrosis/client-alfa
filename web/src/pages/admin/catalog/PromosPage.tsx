@@ -4,7 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
 import { Icon } from '../../../components/Icon'
-import { Modal } from '../../../components/Modal'
+import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { CatalogError, catalogApi } from '../../../lib/catalog'
 import type { Voucher } from '../../../lib/catalog'
@@ -391,7 +391,7 @@ export function PromosPage() {
       )}
 
       {form && (
-        <Modal
+        <Drawer
           size="lg"
           title={editing ? `Ubah voucher ${editing.code}` : 'Tambah voucher'}
           subtitle="Kode voucher dipakai kasir saat checkout."
@@ -513,7 +513,7 @@ export function PromosPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {deleting && (

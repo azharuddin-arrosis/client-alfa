@@ -3,7 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { DataTable } from '../../../../components/DataTable'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
-import { Modal } from '../../../../components/Modal'
+import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
 import { inventoryApi } from '../../../../lib/inventory'
 import type { InventoryItem, Warehouse } from '../../../../lib/inventory'
@@ -271,7 +271,7 @@ export function TransferPage() {
       </section>
 
       {creating && (
-        <Modal title="Buat transfer" subtitle="Stok baru berkurang setelah tombol Kirim." onClose={() => setCreating(false)} size="lg">
+        <Drawer title="Buat transfer" subtitle="Stok baru berkurang setelah tombol Kirim." onClose={() => setCreating(false)} size="lg">
           <form onSubmit={create}>
             {error && (
               <p className="form-error" role="alert">
@@ -324,11 +324,11 @@ export function TransferPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {action && (
-        <Modal
+        <Drawer
           title={action.kind === 'send' ? 'Kirim transfer' : 'Terima transfer'}
           subtitle={`${action.transfer.code} · ${action.transfer.from_branch} → ${action.transfer.to_branch}`}
           onClose={() => setAction(null)}
@@ -406,7 +406,7 @@ export function TransferPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       <LoadingOverlay show={busy} label="Memproses transfer…" />

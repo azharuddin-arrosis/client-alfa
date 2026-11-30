@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
+import { QrCode } from '../../components/QrCode'
 import { SyncBadge } from '../../components/SyncBadge'
 import { Spinner } from '../../components/LoadingOverlay'
 import { Toast } from '../../components/Toast'
@@ -1635,6 +1636,7 @@ export function PosPage() {
               <h2>Pembayaran berhasil</h2>
               <p>{receipt.code}</p>
               <p className="receipt-total">{rupiah(receipt.grand_total)}</p>
+              <QrCode value={receipt.code} size={92} alt="QR struk" />
               {(receipt.voucher_discount > 0 || receipt.manual_discount > 0) && (
                 <p style={{ fontSize: 12 }}>
                   Diskon{' '}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
-import { Modal } from '../../../../components/Modal'
+import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
 import { rupiah } from '../../../../lib/format'
 import { inventoryApi } from '../../../../lib/inventory'
@@ -266,7 +266,7 @@ export function PurchaseDetailPage() {
       </section>
 
       {receiving && (
-        <Modal title="Terima barang" subtitle={order.code} onClose={() => setReceiving(false)} size="lg">
+        <Drawer title="Terima barang" subtitle={order.code} onClose={() => setReceiving(false)} size="lg">
           <form onSubmit={receive}>
             {error && (
               <p className="form-error" role="alert">
@@ -381,7 +381,7 @@ export function PurchaseDetailPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       <LoadingOverlay show={busy} label="Memproses…" />

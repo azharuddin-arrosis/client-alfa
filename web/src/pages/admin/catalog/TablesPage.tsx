@@ -4,7 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
 import { Icon } from '../../../components/Icon'
-import { Modal } from '../../../components/Modal'
+import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { catalogApi } from '../../../lib/catalog'
 import type { DiningTable } from '../../../lib/catalog'
@@ -215,7 +215,7 @@ export function TablesPage() {
       </section>
 
       {form && (
-        <Modal
+        <Drawer
           title={editing ? `Ubah meja ${editing.code}` : 'Tambah meja'}
           subtitle="Kode meja harus unik dalam satu cabang."
           onClose={() => setForm(null)}
@@ -273,7 +273,7 @@ export function TablesPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {deleting && (

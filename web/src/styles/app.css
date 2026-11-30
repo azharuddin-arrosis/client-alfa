@@ -1393,3 +1393,56 @@ th.dt-row-number { padding: 11px 10px; text-align: center; }
 .branch-option strong { display: block; font-size: 12.5px; }
 .branch-option small { color: var(--muted); font-size: 11px; }
 .branch-option .pill { border: 0; cursor: pointer; }
+
+/* ============================================================
+   Drawer kanan (form)
+   ============================================================ */
+.drawer-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end;
+  background: rgba(20, 24, 29, 0.42); backdrop-filter: blur(2px);
+}
+.drawer {
+  height: 100%; width: min(560px, 100%); background: #fff; display: flex; flex-direction: column;
+  box-shadow: -18px 0 48px rgba(20, 24, 29, 0.18); animation: drawer-in 0.18s ease-out;
+  border-left: 1px solid var(--line);
+}
+.drawer-md { width: min(440px, 100%); }
+.drawer-lg { width: min(560px, 100%); }
+.drawer-xl { width: min(760px, 100%); }
+@keyframes drawer-in { from { transform: translateX(24px); opacity: 0.6; } to { transform: translateX(0); opacity: 1; } }
+.drawer-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 16px 18px; border-bottom: 1px solid var(--line);
+}
+.drawer-head h2 { font-size: 16px; }
+.drawer-head p { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+.drawer-body { flex: 1; overflow-y: auto; padding: 18px; }
+.drawer-foot {
+  display: flex; justify-content: flex-end; gap: 10px; padding: 14px 18px;
+  border-top: 1px solid var(--line); background: #fbfcfd;
+}
+@media (max-width: 560px) {
+  .drawer { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer { animation: none; }
+}
+
+/* Cetak lembar QR meja */
+@media print {
+  body * { visibility: hidden; }
+  .qr-sheet, .qr-sheet * { visibility: visible; }
+  .qr-sheet { position: absolute; left: 0; top: 0; width: 100%; padding: 0; }
+  .qr-sheet .qr-actions { display: none !important; }
+}
+
+/* Nota yang bisa dicetak dari halaman transaksi */
+@media print {
+  body * { visibility: hidden; }
+  .receipt-sheet, .receipt-sheet * { visibility: visible; }
+  .receipt-sheet {
+    position: absolute; inset: 0 auto auto 0; width: 100%; padding: 16px;
+    background: #fff; color: #000;
+  }
+  .receipt-sheet .no-print { display: none !important; }
+}

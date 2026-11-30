@@ -6,7 +6,7 @@ import { ConfirmModal } from '../../components/ConfirmModal'
 import { DataTable } from '../../components/DataTable'
 import { ListToolbar } from '../../components/ListToolbar'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
-import { Modal } from '../../components/Modal'
+import { Drawer } from '../../components/Drawer'
 import { SearchSelect } from '../../components/SearchSelect'
 import { Toast } from '../../components/Toast'
 import { useDebounced } from '../../components/filters'
@@ -287,7 +287,7 @@ export function StockPage() {
       </section>
 
       {action && (
-        <Modal
+        <Drawer
           title={action.kind === 'adjust' ? 'Sesuaikan stok' : 'Catat waste'}
           subtitle={`${action.row.code} · ${action.row.name}`}
           onClose={closeAction}
@@ -376,7 +376,7 @@ export function StockPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {action && confirming && (

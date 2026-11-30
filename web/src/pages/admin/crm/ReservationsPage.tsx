@@ -4,7 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
 import { Icon } from '../../../components/Icon'
-import { Modal } from '../../../components/Modal'
+import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { crmApi } from '../../../lib/crm'
 import type { Reservation } from '../../../lib/crm'
@@ -309,7 +309,7 @@ export function ReservationsPage() {
       </section>
 
       {form && (
-        <Modal
+        <Drawer
           title="Buat reservasi"
           subtitle="Deposit mengikuti pengaturan cabang dan bisa disesuaikan saat konfirmasi."
           onClose={() => setForm(null)}
@@ -394,11 +394,11 @@ export function ReservationsPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {confirming && (
-        <Modal
+        <Drawer
           title="Konfirmasi reservasi"
           subtitle={`${confirming.customer_name} · ${confirming.pax} orang`}
           onClose={() => setConfirming(null)}
@@ -428,7 +428,7 @@ export function ReservationsPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {pendingAction && (

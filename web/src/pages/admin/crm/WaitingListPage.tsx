@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
-import { Modal } from '../../../components/Modal'
+import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { crmApi } from '../../../lib/crm'
 import type { WaitingEntry } from '../../../lib/crm'
@@ -269,7 +269,7 @@ export function WaitingListPage() {
       </section>
 
       {form && (
-        <Modal title="Tambah antrean" subtitle="Tamu akan masuk daftar tunggu cabang terpilih." onClose={() => setForm(null)}>
+        <Drawer title="Tambah antrean" subtitle="Tamu akan masuk daftar tunggu cabang terpilih." onClose={() => setForm(null)}>
           <form onSubmit={submit}>
             <div className="field">
               <label htmlFor="wl-name">Nama tamu</label>
@@ -324,7 +324,7 @@ export function WaitingListPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {pending && (

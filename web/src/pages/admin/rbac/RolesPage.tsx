@@ -3,7 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
 import { ListToolbar } from '../../../components/ListToolbar'
-import { Modal } from '../../../components/Modal'
+import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { rbac } from '../../../lib/rbac'
 import type { RbacPermissionGroup, RbacRole } from '../../../lib/rbac'
@@ -260,7 +260,7 @@ export function RolesPage() {
       </section>
 
       {editor && (
-        <Modal
+        <Drawer
           size="lg"
           title={
             editor.mode === 'create'
@@ -360,7 +360,7 @@ export function RolesPage() {
               </button>
             </div>
           </div>
-        </Modal>
+        </Drawer>
       )}
 
       {confirm?.kind === 'save' && editor && (

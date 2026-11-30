@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { Icon } from '../../../components/Icon'
-import { Modal } from '../../../components/Modal'
+import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { catalogApi } from '../../../lib/catalog'
 import type { VariantGroup, VariantOption } from '../../../lib/catalog'
@@ -248,7 +248,7 @@ export function VariantsPage() {
       )}
 
       {groupModal && (
-        <Modal title="Tambah grup varian" subtitle="Contoh: Level pedas, Pilihan minuman, Add-on." onClose={() => setGroupModal(null)}>
+        <Drawer title="Tambah grup varian" subtitle="Contoh: Level pedas, Pilihan minuman, Add-on." onClose={() => setGroupModal(null)}>
           <form onSubmit={submitGroup}>
             <div className="field">
               <label htmlFor="vg-name">Nama grup</label>
@@ -302,11 +302,11 @@ export function VariantsPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {optionModal && (
-        <Modal
+        <Drawer
           title={`Tambah opsi — ${optionModal.group.name}`}
           subtitle="Harga bisa ditambah atau dikurangi dari harga dasar menu."
           onClose={() => setOptionModal(null)}
@@ -362,7 +362,7 @@ export function VariantsPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       {deletingGroup && (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../../lib/api'
+import { QrCode } from '../../../components/QrCode'
 import type { ApiBranch } from '../../../lib/menu'
 
 interface DiningTable {
@@ -38,7 +39,8 @@ export function ChannelsPage() {
       const response = await api.branches.list()
       const list = response.data as ApiBranch[]
       setBranches(list)
-      setBranchId((current) => current ?? list[0]?.id ?? null)
+      const preferred = [...list].sort((a, b) => a.id - b.id)[0]
+      setBranchId((current) => current ?? preferred?.id ?? null)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal memuat cabang.')
     } finally {
@@ -188,6 +190,7 @@ export function ChannelsPage() {
             >
               {branchId ? onlineLink(branchId) : '—'}
             </code>
+            {branchId && <QrCode value={onlineLink(branchId)} size={96} />}
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 type="button"
@@ -222,12 +225,17 @@ export function ChannelsPage() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card qr-sheet">
         <div className="card-head">
           <h2>QR per meja</h2>
-          <span className="hint">
-            {activeBranch ? activeBranch.name : '—'} · {tables.length} meja
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="hint">
+              {activeBranch ? activeBranch.name : '—'} · {tables.length} meja
+            </span>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => window.print()}>
+              Cetak QR
+            </button>
+          </div>
         </div>
         <div className="card-body" style={{ padding: '6px 18px 16px' }}>
           {tablesLoading && <p style={{ color: 'var(--muted)', fontSize: 13 }}>Memuat meja…</p>}
@@ -279,6 +287,7 @@ export function ChannelsPage() {
                       >
                         {table.code}
                       </span>
+                      <QrCode value={link} size={64} />
                       <span style={{ fontSize: 12, color: 'var(--muted)', minWidth: 96 }}>
                         {table.capacity ? `${table.capacity} kursi` : 'Kapasitas —'}
                         {!table.is_active && ' · nonaktif'}
@@ -337,7 +346,7 @@ export function ChannelsPage() {
       </section>
 
       <p style={{ marginTop: 14, fontSize: 12, color: 'var(--muted)' }}>
-        Tip: cetak tautan QR memakai generator QR favorit Anda, arahkan ke tautan meja di atas.
+        QR dibuat otomatis dari tautan di atas — tinggal cetak dan tempel di meja.
         Pastikan cabang pada tautan sesuai dengan lokasi meja.
       </p>
     </div>

@@ -4,7 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
 import { ListToolbar } from '../../components/ListToolbar'
-import { Modal } from '../../components/Modal'
+import { Drawer } from '../../components/Drawer'
 import { Toast } from '../../components/Toast'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
@@ -268,7 +268,7 @@ export function BranchesPage() {
       </section>
 
       {draft && (
-        <Modal
+        <Drawer
           title={draft.id ? 'Ubah cabang' : 'Tambah cabang'}
           subtitle="Kode cabang dipakai di nomor transaksi dan laporan."
           onClose={() => setDraft(null)}
@@ -339,7 +339,7 @@ export function BranchesPage() {
               </button>
             </div>
           </form>
-        </Modal>
+        </Drawer>
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../../components/DataTable'
 import { ListToolbar } from '../../../components/ListToolbar'
-import { Modal } from '../../../components/Modal'
+import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import type { FilterField, FilterValues } from '../../../components/filters'
 import { roleLabels } from '../../../lib/mock'
@@ -260,7 +260,7 @@ export function UsersRolesPage() {
       </section>
 
       {target && (
-        <Modal
+        <Drawer
           title={`Atur role — ${target.name}`}
           subtitle="Minimal satu role. Perubahan berlaku saat pengguna berikutnya memuat sesi."
           onClose={() => setTarget(null)}
@@ -327,7 +327,7 @@ export function UsersRolesPage() {
               </div>
             </>
           )}
-        </Modal>
+        </Drawer>
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />
