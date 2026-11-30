@@ -5,6 +5,7 @@ import { AuthContext } from './authContext'
 import type { AuthValue } from './authContext'
 import { mockLogin } from './mock'
 import { clearSession, getSession, saveSession } from './tokenStore'
+import type { AuthSurface } from './tokenStore'
 import type { AuthSession, User } from './types'
 
 const FORCE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
@@ -18,13 +19,19 @@ interface State {
 
 const EMPTY: State = { user: null, token: null, ready: false, demo: false }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children,
+  surface = 'admin',
+}: {
+  children: ReactNode
+  surface?: AuthSurface
+}) {
   const [state, setState] = useState<State>(EMPTY)
 
   useEffect(() => {
     let cancelled = false
 
-    getSession().then(async (session) => {
+    getSession(surface).then(async (session) => {
       if (cancelled) return
       if (!session) {
         setState({ ...EMPTY, ready: true })
@@ -40,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setState({ user, token: session.token, ready: true, demo: false })
         }
       } catch {
-        await clearSession()
+        await clearSession(surface)
         if (!cancelled) setState({ ...EMPTY, ready: true })
       }
     })
@@ -48,11 +55,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [surface])
 
   const login = useCallback(async (email: string, password: string): Promise<User> => {
     const apply = async (session: AuthSession, demo: boolean) => {
-      await saveSession(session)
+      await saveSession(session, surface)
       setState({ user: session.user, token: session.token, ready: true, demo })
       return session.user
     }
@@ -69,16 +76,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Backend belum tersedia: jatuh ke mode demo agar UI tetap bisa dievaluasi.
       return apply(mockLogin(email, password), true)
     }
-  }, [])
+  }, [surface])
 
   const logout = useCallback(async () => {
     const token = state.token
     if (token && !token.startsWith('mock-')) {
       await api.logout(token).catch(() => undefined)
     }
-    await clearSession()
+    await clearSession(surface)
     setState({ ...EMPTY, ready: true })
-  }, [state.token])
+  }, [state.token, surface])
 
   const value = useMemo<AuthValue>(
     () => ({

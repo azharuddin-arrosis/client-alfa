@@ -32,6 +32,7 @@ class PosShiftController extends Controller
 
         /** @var PosDevice $device */
         $device = $request->attributes->get('pos_device');
+        abort_if($device->mode !== 'pos', 422, 'Perangkat ini bukan mode kasir.');
         $user = $this->resolveCashier($data['employee_code'], $data['pin'], $device);
 
         $openShift = Shift::query()
@@ -145,6 +146,82 @@ class PosShiftController extends Controller
                     'counted_cash' => $data['counted_cash'],
                     'difference' => $data['counted_cash'] - $expected,
                 ],
+            ],
+        ], 201);
+    }
+
+    /**
+     * Sesi waiter (handheld): tanpa float/base kas, token ability `waiter`.
+     */
+    public function waiterOpen(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'employee_code' => ['required', 'string', 'max:40'],
+            'pin' => ['required', 'string', 'max:10'],
+        ]);
+
+        /** @var PosDevice $device */
+        $device = $request->attributes->get('pos_device');
+        abort_if($device->mode !== 'waiter', 422, 'Perangkat ini bukan mode waiter.');
+
+        $user = $this->resolveCashier($data['employee_code'], $data['pin'], $device);
+
+        if (! $user->hasAnyRole(['waiter', 'branch_manager', 'area_manager', 'owner'])) {
+            throw ValidationException::withMessages([
+                'employee_code' => ['Akun ini bukan pramusaji.'],
+            ]);
+        }
+
+        $token = $user->createToken('waiter-session', ['waiter'])->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'employee_code' => $user->employee_code,
+                'branch_id' => $device->branch_id,
+                'branch' => $device->branch?->name,
+                'roles' => $user->getRoleNames()->values(),
+                'permissions' => $user->getAllPermissions()->pluck('name')->values(),
+            ],
+        ], 201);
+    }
+
+    /**
+     * Sesi KDS (layar dapur): token ability `kds`.
+     */
+    public function kdsOpen(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'employee_code' => ['required', 'string', 'max:40'],
+            'pin' => ['required', 'string', 'max:10'],
+        ]);
+
+        /** @var PosDevice $device */
+        $device = $request->attributes->get('pos_device');
+        abort_if($device->mode !== 'kds', 422, 'Perangkat ini bukan mode KDS.');
+
+        $user = $this->resolveCashier($data['employee_code'], $data['pin'], $device);
+
+        if (! $user->hasAnyRole(['kitchen', 'branch_manager', 'area_manager', 'owner'])) {
+            throw ValidationException::withMessages([
+                'employee_code' => ['Akun ini bukan tim dapur.'],
+            ]);
+        }
+
+        $token = $user->createToken('kds-session', ['kds'])->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'employee_code' => $user->employee_code,
+                'branch_id' => $device->branch_id,
+                'branch' => $device->branch?->name,
+                'roles' => $user->getRoleNames()->values(),
+                'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             ],
         ], 201);
     }

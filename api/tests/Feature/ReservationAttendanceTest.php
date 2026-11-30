@@ -40,7 +40,7 @@ class ReservationAttendanceTest extends TestCase
         $this->manager->setPin('2468');
         $this->manager->save();
 
-        Sanctum::actingAs($this->manager->fresh());
+        Sanctum::actingAs($this->manager->fresh(), ['*']);
     }
 
     public function test_reservation_deposit_is_twenty_percent_of_estimate(): void

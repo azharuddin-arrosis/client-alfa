@@ -51,7 +51,7 @@ class ServiceBoardTest extends TestCase
             'ready_at' => now(),
         ]);
 
-        Sanctum::actingAs($waiter);
+        Sanctum::actingAs($waiter, ['*']);
 
         $this->getJson('/api/service/ready')
             ->assertOk()

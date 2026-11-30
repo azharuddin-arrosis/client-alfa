@@ -88,7 +88,7 @@ class AuthRbacTest extends TestCase
         $branch = Branch::factory()->create();
         $user = $this->makeUser('kasir', $branch);
 
-        Sanctum::actingAs($user);
+        Sanctum::actingAs($user, ['*']);
 
         $this->getJson('/api/auth/me')
             ->assertOk()
@@ -117,7 +117,7 @@ class AuthRbacTest extends TestCase
         $user = $this->makeUser('branch_manager', null);
         $user->forceFill(['pin_hash' => Hash::make('1234')])->save();
 
-        Sanctum::actingAs($user->fresh());
+        Sanctum::actingAs($user->fresh(), ['*']);
 
         $this->postJson('/api/auth/pin/verify', ['pin' => '1234'])
             ->assertOk()
@@ -129,7 +129,7 @@ class AuthRbacTest extends TestCase
         $user = $this->makeUser('branch_manager', null);
         $user->forceFill(['pin_hash' => Hash::make('1234')])->save();
 
-        Sanctum::actingAs($user->fresh());
+        Sanctum::actingAs($user->fresh(), ['*']);
 
         $this->postJson('/api/auth/pin/verify', ['pin' => '9999'])
             ->assertStatus(422)
@@ -140,7 +140,7 @@ class AuthRbacTest extends TestCase
     {
         $kasir = $this->makeUser('kasir', Branch::factory()->create());
 
-        Sanctum::actingAs($kasir);
+        Sanctum::actingAs($kasir, ['*']);
 
         $this->getJson('/api/branches')->assertForbidden();
     }
@@ -150,7 +150,7 @@ class AuthRbacTest extends TestCase
         Branch::factory()->count(3)->create();
         $owner = $this->makeUser('owner');
 
-        Sanctum::actingAs($owner);
+        Sanctum::actingAs($owner, ['*']);
 
         $this->getJson('/api/branches')->assertOk()->assertJsonCount(3, 'data');
     }
@@ -164,7 +164,7 @@ class AuthRbacTest extends TestCase
         $this->makeUser('kasir', $own, ['email' => 'kasir.own@test.local']);
         $this->makeUser('kasir', $other, ['email' => 'kasir.other@test.local']);
 
-        Sanctum::actingAs($manager);
+        Sanctum::actingAs($manager, ['*']);
 
         $response = $this->getJson('/api/users')->assertOk();
 

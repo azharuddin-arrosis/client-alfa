@@ -1,6 +1,6 @@
 # Plan — Pisah Auth: Admin · POS · Waiter
 
-**Status:** scope terkunci (belum dikerjakan). Test ditunda; fokus flow dulu.
+**Status:** Fase 1 selesai (auth surface terpisah). Test ditunda; fokus flow dulu.
 
 ## Keputusan
 

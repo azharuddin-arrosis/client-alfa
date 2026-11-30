@@ -111,7 +111,7 @@ class KitchenFloorPlanTest extends TestCase
         $void = $this->order(['status' => 'void']);
         $this->item($void, ['kitchen_status' => 'queued']);
 
-        Sanctum::actingAs($this->kitchen);
+        Sanctum::actingAs($this->kitchen, ['*']);
 
         $response = $this->getJson('/api/kitchen/queue?branch_id='.$this->branch->id)->assertOk();
 
@@ -134,7 +134,7 @@ class KitchenFloorPlanTest extends TestCase
             'kitchen_status' => 'queued',
         ]);
 
-        Sanctum::actingAs($this->kitchen);
+        Sanctum::actingAs($this->kitchen, ['*']);
 
         $this->patchJson("/api/kitchen/items/{$drink->id}", ['status' => 'cooking'])
             ->assertOk()
@@ -163,7 +163,7 @@ class KitchenFloorPlanTest extends TestCase
         $order = $this->order();
         $food = $this->item($order, ['kitchen_status' => 'queued']);
 
-        Sanctum::actingAs($this->kitchen);
+        Sanctum::actingAs($this->kitchen, ['*']);
 
         $this->patchJson("/api/kitchen/items/{$food->id}", ['status' => 'cooking'])
             ->assertOk()
@@ -177,7 +177,7 @@ class KitchenFloorPlanTest extends TestCase
         $this->table('B1', 'dirty');
         $this->table('B2', 'bill_printed');
 
-        Sanctum::actingAs($this->kasir);
+        Sanctum::actingAs($this->kasir, ['*']);
 
         $this->getJson('/api/floor-plan?branch_id='.$this->branch->id)
             ->assertOk()
@@ -194,7 +194,7 @@ class KitchenFloorPlanTest extends TestCase
         $table = $this->table('C1', 'available');
         $order = $this->order(['table_id' => $table->id]);
 
-        Sanctum::actingAs($this->kasir);
+        Sanctum::actingAs($this->kasir, ['*']);
 
         $this->postJson("/api/floor-plan/tables/{$table->id}/occupy", [
             'pax' => 3,
@@ -222,7 +222,7 @@ class KitchenFloorPlanTest extends TestCase
     {
         $table = $this->table('D1', 'available');
 
-        Sanctum::actingAs($this->kasir);
+        Sanctum::actingAs($this->kasir, ['*']);
 
         // available -> bill_printed tidak masuk akal.
         $this->patchJson("/api/floor-plan/tables/{$table->id}", ['status' => 'bill_printed'])

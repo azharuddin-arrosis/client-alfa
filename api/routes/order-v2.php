@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 | Lihat api/docs/order-v2.md.
 */
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'ability:pos,admin,waiter'])->group(function () {
     // Varian menu
     Route::get('menu/items/{item}/variant-groups', [MenuVariantController::class, 'index']);
     Route::post('menu/items/{item}/variant-groups', [MenuVariantController::class, 'storeGroup']);

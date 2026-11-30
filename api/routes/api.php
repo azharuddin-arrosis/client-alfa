@@ -50,7 +50,9 @@ Route::prefix('auth')->group(function () {
     });
 });
 
-// POS perangkat: aktivasi & buka shift memakai token perangkat (tanpa login email).
+// =====================================================================
+// POS/WAITER/KDS — aktivasi perangkat & sesi staf (tanpa login email)
+// =====================================================================
 Route::prefix('pos')->group(function () {
     Route::post('devices/activate', [PosDeviceController::class, 'activate']);
 
@@ -58,10 +60,15 @@ Route::prefix('pos')->group(function () {
         Route::get('shift-users', [PosDeviceController::class, 'shiftUsers']);
         Route::post('shifts/open', [PosShiftController::class, 'open']);
         Route::post('shifts/{shift}/handover', [PosShiftController::class, 'handover']);
+        Route::post('waiter/session/open', [PosShiftController::class, 'waiterOpen']);
+        Route::post('kds/session/open', [PosShiftController::class, 'kdsOpen']);
     });
 });
 
-Route::middleware('auth:sanctum')->group(function () {
+// =====================================================================
+// ADMIN (back-office) — token ability: admin
+// =====================================================================
+Route::middleware(['auth:sanctum', 'abilities:admin'])->group(function () {
     Route::get('branches', [BranchController::class, 'index']);
     Route::post('branches', [BranchController::class, 'store']);
     Route::patch('branches/{branch}', [BranchController::class, 'update']);
@@ -89,27 +96,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('users', UserController::class)->only(['index', 'store', 'update']);
 
-    // POS: katalog & shift
-    Route::get('pos/catalog', [CatalogController::class, 'index']);
-    Route::get('shifts/current', [ShiftController::class, 'current']);
-    Route::post('shifts', [ShiftController::class, 'store']);
-    Route::get('shifts/{shift}', [ShiftController::class, 'show']);
-    Route::post('shifts/{shift}/cash-movements', [ShiftController::class, 'cashMovement']);
-    Route::post('shifts/{shift}/close', [ShiftController::class, 'close']);
-
-    // POS: pesanan & pembayaran
-    Route::get('orders', [OrderController::class, 'index']);
-    Route::get('service/ready', [ServiceController::class, 'ready']);
-    Route::get('service/history', [ServiceController::class, 'history']);
-    Route::patch('service/items/{orderItem}/served', [ServiceController::class, 'served']);
-
-    Route::post('vouchers/check', [VoucherController::class, 'check']);
-    Route::post('orders', [OrderController::class, 'store']);
-    Route::get('orders/{order}', [OrderController::class, 'show']);
-    Route::post('orders/{order}/payments', [OrderController::class, 'pay']);
-    Route::post('orders/{order}/void', [OrderController::class, 'void']);
-
-    // Inventory
     Route::get('inventory/items', [InventoryItemController::class, 'index']);
     Route::get('inventory/items/{item}', [InventoryItemController::class, 'show']);
     Route::post('inventory/items', [InventoryItemController::class, 'store']);
@@ -127,4 +113,29 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('inventory/stock/waste', [StockController::class, 'waste']);
 
     Route::get('inventory/mutations', [StockMutationController::class, 'index']);
+});
+
+// =====================================================================
+// OPERASIONAL (POS & waiter) — token ability: pos / waiter / admin
+// =====================================================================
+Route::middleware(['auth:sanctum', 'ability:pos,admin,waiter'])->group(function () {
+    Route::get('pos/catalog', [CatalogController::class, 'index']);
+
+    Route::get('shifts/current', [ShiftController::class, 'current']);
+    Route::post('shifts', [ShiftController::class, 'store']);
+    Route::get('shifts/{shift}', [ShiftController::class, 'show']);
+    Route::post('shifts/{shift}/cash-movements', [ShiftController::class, 'cashMovement']);
+    Route::post('shifts/{shift}/close', [ShiftController::class, 'close']);
+
+    Route::get('orders', [OrderController::class, 'index']);
+    Route::post('orders', [OrderController::class, 'store']);
+    Route::get('orders/{order}', [OrderController::class, 'show']);
+    Route::post('orders/{order}/payments', [OrderController::class, 'pay']);
+    Route::post('orders/{order}/void', [OrderController::class, 'void']);
+
+    Route::get('service/ready', [ServiceController::class, 'ready']);
+    Route::get('service/history', [ServiceController::class, 'history']);
+    Route::patch('service/items/{orderItem}/served', [ServiceController::class, 'served']);
+
+    Route::post('vouchers/check', [VoucherController::class, 'check']);
 });

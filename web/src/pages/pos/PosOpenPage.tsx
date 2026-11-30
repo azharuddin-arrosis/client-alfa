@@ -96,7 +96,7 @@ export function PosOpenPage() {
         permissions: response.user.permissions,
       }
 
-      await saveSession({ token: response.token, user })
+      await saveSession({ token: response.token, user }, 'pos')
       // Reload penuh supaya AuthProvider memuat sesi baru dari IndexedDB.
       window.location.assign(homeFor(user))
     } catch (cause) {

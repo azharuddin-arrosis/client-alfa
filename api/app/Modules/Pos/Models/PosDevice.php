@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PosDevice extends Model
 {
     protected $fillable = [
-        'branch_id', 'name', 'code', 'token_hash', 'activated_at', 'last_seen_at', 'is_active',
+        'branch_id', 'name', 'mode', 'code', 'token_hash', 'activated_at', 'last_seen_at', 'is_active',
     ];
 
     protected function casts(): array

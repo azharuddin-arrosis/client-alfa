@@ -67,7 +67,7 @@ class CrmTest extends TestCase
 
     public function test_can_create_and_find_customer_by_phone(): void
     {
-        Sanctum::actingAs($this->makeUser('owner'));
+        Sanctum::actingAs($this->makeUser('owner'), ['*']);
 
         $this->postJson('/api/customers', [
             'name' => 'Budi Santoso',
@@ -84,7 +84,7 @@ class CrmTest extends TestCase
 
     public function test_customer_phone_must_be_unique(): void
     {
-        Sanctum::actingAs($this->makeUser('owner'));
+        Sanctum::actingAs($this->makeUser('owner'), ['*']);
 
         Customer::create(['name' => 'Lama', 'phone' => '081277770000']);
 
@@ -96,7 +96,7 @@ class CrmTest extends TestCase
 
     public function test_can_update_and_show_customer(): void
     {
-        Sanctum::actingAs($this->makeUser('owner'));
+        Sanctum::actingAs($this->makeUser('owner'), ['*']);
 
         $customer = $this->makeCustomer();
 
@@ -112,7 +112,7 @@ class CrmTest extends TestCase
 
     public function test_earn_one_point_per_rupiah(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $customer = $this->makeCustomer();
         $order = $this->makeOrder(42_500);
@@ -132,7 +132,7 @@ class CrmTest extends TestCase
 
     public function test_earn_is_idempotent_per_order(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $customer = $this->makeCustomer();
         $order = $this->makeOrder(10_000);
@@ -153,7 +153,7 @@ class CrmTest extends TestCase
 
     public function test_redeem_reduces_balance(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $customer = $this->makeCustomer(points: 5_000);
         $order = $this->makeOrder(20_000);
@@ -177,7 +177,7 @@ class CrmTest extends TestCase
 
     public function test_redeem_fails_when_balance_insufficient(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $customer = $this->makeCustomer(points: 500);
         $order = $this->makeOrder(20_000);
@@ -191,7 +191,7 @@ class CrmTest extends TestCase
 
     public function test_redeem_below_minimum_fails(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $customer = $this->makeCustomer(points: 5_000);
         $order = $this->makeOrder(20_000);
@@ -205,7 +205,7 @@ class CrmTest extends TestCase
 
     public function test_settings_get_and_set(): void
     {
-        Sanctum::actingAs($this->makeUser('owner'));
+        Sanctum::actingAs($this->makeUser('owner'), ['*']);
 
         $this->putJson('/api/settings', [
             'loyalty.earn_per_rupiah' => 3,
@@ -219,7 +219,7 @@ class CrmTest extends TestCase
 
     public function test_settings_branch_override(): void
     {
-        Sanctum::actingAs($this->makeUser('owner'));
+        Sanctum::actingAs($this->makeUser('owner'), ['*']);
 
         $this->putJson('/api/settings', ['loyalty.earn_per_rupiah' => 2])->assertOk();
 
@@ -238,7 +238,7 @@ class CrmTest extends TestCase
 
     public function test_otp_request_and_verify(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $request = $this->postJson('/api/otp/request', [
             'purpose' => 'discount',
@@ -263,7 +263,7 @@ class CrmTest extends TestCase
 
     public function test_otp_expires_after_five_minutes(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $code = $this->postJson('/api/otp/request', [
             'purpose' => 'refund',
@@ -280,7 +280,7 @@ class CrmTest extends TestCase
 
     public function test_otp_locks_after_five_failed_attempts(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $code = $this->postJson('/api/otp/request', [
             'purpose' => 'refund',
@@ -305,7 +305,7 @@ class CrmTest extends TestCase
 
     public function test_kasir_can_manage_customers_but_not_settings(): void
     {
-        Sanctum::actingAs($this->makeUser('kasir', $this->branch));
+        Sanctum::actingAs($this->makeUser('kasir', $this->branch), ['*']);
 
         $this->postJson('/api/customers', [
             'name' => 'Pelanggan Kasir',

@@ -1,8 +1,10 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { AuthProvider } from './lib/auth'
 import { useAuth } from './lib/authContext'
 import { ADMIN_ROLES, FLOOR_ROLES, KDS_ROLES, POS_ROLES, homeFor } from './lib/roles'
 import type { Role } from './lib/types'
+import type { AuthSurface } from './lib/tokenStore'
 import { LoginPage } from './pages/LoginPage'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { BranchesPage } from './pages/admin/BranchesPage'
@@ -39,11 +41,16 @@ function Booting() {
   )
 }
 
-function RequireAuth({ roles }: { roles?: Role[] }) {
+/** Sesi per surface — admin, POS kasir, waiter, KDS punya token masing-masing. */
+function Surface({ surface, children }: { surface: AuthSurface; children: ReactNode }) {
+  return <AuthProvider surface={surface}>{children}</AuthProvider>
+}
+
+function RequireAuth({ roles, loginPath = '/login' }: { roles?: Role[]; loginPath?: string }) {
   const { user, ready } = useAuth()
 
   if (!ready) return <Booting />
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <Navigate to={loginPath} replace />
   if (roles && !user.roles.some((role) => roles.includes(role))) {
     return <Navigate to={homeFor(user)} replace />
   }
@@ -77,49 +84,99 @@ function NotFound() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/pos/open" element={<PosOpenPage />} />
+      <Routes>
+        {/* ---------- Admin (email + password) ---------- */}
+        <Route
+          path="/"
+          element={
+            <Surface surface="admin">
+              <Landing />
+            </Surface>
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <Surface surface="admin">
+              <LoginPage />
+            </Surface>
+          }
+        />
 
-          <Route element={<RequireAuth roles={ADMIN_ROLES} />}>
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<DashboardPage />} />
-              <Route path="users" element={<UsersPage />} />
-              <Route path="menu" element={<MenuPage />} />
-              <Route path="menu/new" element={<MenuFormPage />} />
-              <Route path="menu/:id" element={<MenuFormPage />} />
-              <Route path="branches" element={<BranchesPage />} />
-              <Route path="orders" element={<OrdersPage />} />
-              <Route path="inventory" element={<InventoryPage />} />
-              <Route path="inventory/new" element={<InventoryItemFormPage />} />
-              <Route path="inventory/stock" element={<StockPage />} />
-              <Route path="inventory/mutations" element={<StockMutationsPage />} />
-              <Route path="inventory/:id" element={<InventoryItemFormPage />} />
-              <Route path="sync" element={<SyncPage />} />
-            </Route>
+        <Route
+          element={
+            <Surface surface="admin">
+              <RequireAuth roles={ADMIN_ROLES} />
+            </Surface>
+          }
+        >
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="users" element={<UsersPage />} />
+            <Route path="menu" element={<MenuPage />} />
+            <Route path="menu/new" element={<MenuFormPage />} />
+            <Route path="menu/:id" element={<MenuFormPage />} />
+            <Route path="branches" element={<BranchesPage />} />
+            <Route path="orders" element={<OrdersPage />} />
+            <Route path="inventory" element={<InventoryPage />} />
+            <Route path="inventory/new" element={<InventoryItemFormPage />} />
+            <Route path="inventory/stock" element={<StockPage />} />
+            <Route path="inventory/mutations" element={<StockMutationsPage />} />
+            <Route path="inventory/:id" element={<InventoryItemFormPage />} />
+            <Route path="sync" element={<SyncPage />} />
           </Route>
+        </Route>
 
-          <Route element={<RequireAuth roles={POS_ROLES} />}>
-            <Route path="/pos" element={<PosPage />} />
-          </Route>
+        <Route
+          element={
+            <Surface surface="admin">
+              <RequireAuth roles={KDS_ROLES} />
+            </Surface>
+          }
+        >
+          <Route path="/kds" element={<KdsPage />} />
+        </Route>
 
-          <Route element={<RequireAuth roles={KDS_ROLES} />}>
-            <Route path="/kds" element={<KdsPage />} />
-          </Route>
+        <Route
+          element={
+            <Surface surface="admin">
+              <RequireAuth roles={FLOOR_ROLES} />
+            </Surface>
+          }
+        >
+          <Route path="/service" element={<ServicePage />} />
+          <Route path="/admin/floor-plan" element={<FloorPlanPage />} />
+        </Route>
 
-          <Route element={<RequireAuth roles={FLOOR_ROLES} />}>
-            <Route path="/service" element={<ServicePage />} />
-          </Route>
+        {/* ---------- POS kasir (perangkat + PIN) ---------- */}
+        <Route
+          path="/pos/open"
+          element={
+            <Surface surface="pos">
+              <PosOpenPage />
+            </Surface>
+          }
+        />
 
-          <Route element={<RequireAuth roles={FLOOR_ROLES} />}>
-            <Route path="/admin/floor-plan" element={<FloorPlanPage />} />
-          </Route>
+        <Route
+          element={
+            <Surface surface="pos">
+              <RequireAuth roles={POS_ROLES} loginPath="/pos/open" />
+            </Surface>
+          }
+        >
+          <Route path="/pos" element={<PosPage />} />
+        </Route>
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </AuthProvider>
+        <Route
+          path="*"
+          element={
+            <Surface surface="admin">
+              <NotFound />
+            </Surface>
+          }
+        />
+      </Routes>
     </BrowserRouter>
   )
 }

@@ -37,7 +37,7 @@ class PosTransactionTest extends TestCase
         ]);
         $this->kasir->assignRole('kasir');
 
-        Sanctum::actingAs($this->kasir->fresh());
+        Sanctum::actingAs($this->kasir->fresh(), ['*']);
     }
 
     private function menuItem(int $price = 50_000, array $attributes = []): MenuItem

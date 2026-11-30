@@ -46,6 +46,7 @@ class PosDeviceController extends Controller
                 'device' => [
                     'id' => $device->id,
                     'name' => $device->name,
+                    'mode' => $device->mode,
                     'branch_id' => $device->branch_id,
                     'branch' => $device->branch?->name,
                     'branch_code' => $device->branch?->code,
@@ -65,7 +66,14 @@ class PosDeviceController extends Controller
         $users = \App\Models\User::query()
             ->where('is_active', true)
             ->whereNotNull('pin_hash')
-            ->whereHas('roles', fn ($query) => $query->whereIn('name', ['kasir', 'waiter', 'branch_manager', 'area_manager', 'owner']))
+            ->whereHas('roles', fn ($query) => $query->whereIn(
+                'name',
+                $device->mode === 'waiter'
+                    ? ['waiter', 'branch_manager', 'area_manager', 'owner']
+                    : ($device->mode === 'kds'
+                        ? ['kitchen', 'branch_manager', 'area_manager', 'owner']
+                        : ['kasir', 'branch_manager', 'area_manager', 'owner']),
+            ))
             ->where(function ($query) use ($device) {
                 $query->whereHas('branches', fn ($inner) => $inner->where('branches.id', $device->branch_id))
                     ->orWhereIn('users.branch_id', [$device->branch_id])

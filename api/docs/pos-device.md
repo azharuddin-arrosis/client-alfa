@@ -2,6 +2,18 @@
 
 Model 3 lapis: **perangkat → kasir (PIN) → shift**.
 
+## 0. Mode perangkat & surface auth
+
+| Surface | Entry | Auth | Ability token |
+|---|---|---|---|
+| Admin | `/login` | email + password | `admin` |
+| POS kasir | `/pos/open` | perangkat mode `pos` + NIP + PIN + float | `pos` |
+| Waiter | `/pos/open` (device `waiter`) → `/waiter` | NIP + PIN, tanpa float | `waiter` |
+| KDS | perangkat mode `kds` | NIP + PIN | `kds` |
+
+Kode aktivasi demo: `AKTIF-CBG01` (pos), `AKTIF-WTR01` (waiter), `AKTIF-KDS01` (kds).
+Token memakai ability; middleware menolak lintas surface.
+
 ## 1. Aktivasi perangkat (sekali)
 
 ```bash

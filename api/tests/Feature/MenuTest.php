@@ -41,7 +41,7 @@ class MenuTest extends TestCase
             'price' => 42_000,
         ]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->getJson('/api/menu/categories')
             ->assertOk()
@@ -52,7 +52,7 @@ class MenuTest extends TestCase
     public function test_owner_can_create_menu_item(): void
     {
         $category = MenuCategory::create(['name' => 'Kopi', 'sort_order' => 1]);
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->postJson('/api/menu/items', [
             'category_id' => $category->id,
@@ -71,7 +71,7 @@ class MenuTest extends TestCase
     public function test_item_price_must_be_integer_rupiah(): void
     {
         $category = MenuCategory::create(['name' => 'Kopi']);
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->postJson('/api/menu/items', [
             'category_id' => $category->id,
@@ -89,7 +89,7 @@ class MenuTest extends TestCase
             'price' => 35_000,
         ]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->patchJson("/api/menu/items/{$item->id}/availability", ['is_available' => false])
             ->assertOk()
@@ -99,7 +99,7 @@ class MenuTest extends TestCase
     public function test_kasir_can_read_but_cannot_change_menu(): void
     {
         $category = MenuCategory::create(['name' => 'Minuman']);
-        Sanctum::actingAs($this->userWithRole('kasir'));
+        Sanctum::actingAs($this->userWithRole('kasir'), ['*']);
 
         $this->getJson('/api/menu/items')->assertOk();
 
@@ -115,7 +115,7 @@ class MenuTest extends TestCase
         $category = MenuCategory::create(['name' => 'Sate']);
         MenuItem::create(['category_id' => $category->id, 'name' => 'Sate Ayam', 'price' => 42_000]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->deleteJson("/api/menu/categories/{$category->id}")->assertStatus(422);
         $this->assertDatabaseHas('menu_categories', ['id' => $category->id]);
@@ -127,7 +127,7 @@ class MenuTest extends TestCase
         $other = Branch::factory()->create();
         $manager = $this->userWithRole('branch_manager', $own);
 
-        Sanctum::actingAs($manager);
+        Sanctum::actingAs($manager, ['*']);
 
         $this->postJson("/api/branches/{$own->id}/tables", ['code' => 'A-01', 'capacity' => 4])
             ->assertCreated();
@@ -143,7 +143,7 @@ class MenuTest extends TestCase
         DiningTable::create(['branch_id' => $branch->id, 'code' => 'A-01', 'capacity' => 4]);
         DiningTable::create(['branch_id' => $branch->id, 'code' => 'A-02', 'capacity' => 6, 'area' => 'outdoor']);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->getJson("/api/branches/{$branch->id}/tables")
             ->assertOk()
@@ -164,7 +164,7 @@ class MenuTest extends TestCase
             'promo_end' => now()->addWeek()->toDateString(),
         ]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->getJson('/api/menu/items')
             ->assertOk()
@@ -186,7 +186,7 @@ class MenuTest extends TestCase
             'promo_end' => now()->subDay()->toDateString(),
         ]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->getJson('/api/menu/items')
             ->assertOk()
@@ -197,7 +197,7 @@ class MenuTest extends TestCase
     public function test_nominal_promo_cannot_exceed_price(): void
     {
         $category = MenuCategory::create(['name' => 'Nasi']);
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->postJson('/api/menu/items', [
             'category_id' => $category->id,
@@ -220,7 +220,7 @@ class MenuTest extends TestCase
             ]);
         }
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->getJson('/api/menu/items?per_page=3&page=2')
             ->assertOk()
@@ -241,7 +241,7 @@ class MenuTest extends TestCase
             'price' => 30_000,
         ]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->postJson("/api/menu/items/{$item->id}/images", [
             'images' => [
@@ -270,7 +270,7 @@ class MenuTest extends TestCase
         $first = $item->images()->create(['path' => 'menu-images/a.jpg', 'is_primary' => true]);
         $second = $item->images()->create(['path' => 'menu-images/b.jpg', 'is_primary' => false]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->patchJson("/api/menu/images/{$second->id}/primary")
             ->assertOk()
@@ -293,7 +293,7 @@ class MenuTest extends TestCase
         $primary = $item->images()->create(['path' => 'menu-images/c.jpg', 'is_primary' => true]);
         $next = $item->images()->create(['path' => 'menu-images/d.jpg', 'is_primary' => false]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->deleteJson("/api/menu/images/{$primary->id}")->assertOk();
 
@@ -313,7 +313,7 @@ class MenuTest extends TestCase
         $both->branches()->sync([$jakarta->id, $bandung->id]);
         $onlyJakarta->branches()->sync([$jakarta->id]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->getJson("/api/menu/items?branch_id={$bandung->id}")
             ->assertOk()
@@ -334,7 +334,7 @@ class MenuTest extends TestCase
             'promo_value' => 10,
         ]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->getJson('/api/menu/items?promo=yes')
             ->assertOk()
@@ -351,7 +351,7 @@ class MenuTest extends TestCase
             'price' => 25_000,
         ]);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->deleteJson("/api/menu/items/{$item->id}")->assertNoContent();
         $this->assertSoftDeleted('menu_items', ['id' => $item->id]);

@@ -59,7 +59,7 @@ class InventoryTest extends TestCase
     {
         $warehouse = $this->warehouse();
         $item = $this->item();
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->postJson('/api/inventory/stock/adjust', [
             'warehouse_id' => $warehouse->id,
@@ -83,7 +83,7 @@ class InventoryTest extends TestCase
         $item = $this->item();
         app(StockService::class)->mutate($warehouse, $item, 'grn_in', 5, unitCost: 100);
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->postJson('/api/inventory/stock/waste', [
             'warehouse_id' => $warehouse->id,
@@ -126,7 +126,7 @@ class InventoryTest extends TestCase
         }
         $this->item('MIN-001');
 
-        Sanctum::actingAs($this->userWithRole('owner'));
+        Sanctum::actingAs($this->userWithRole('owner'), ['*']);
 
         $this->getJson('/api/inventory/items?q=BRG&per_page=2&page=2')
             ->assertOk()
@@ -142,7 +142,7 @@ class InventoryTest extends TestCase
         $warehouse = $this->warehouse($branch);
         $item = $this->item();
 
-        Sanctum::actingAs($this->userWithRole('kasir', $branch));
+        Sanctum::actingAs($this->userWithRole('kasir', $branch), ['*']);
 
         $this->postJson('/api/inventory/stock/adjust', [
             'warehouse_id' => $warehouse->id,

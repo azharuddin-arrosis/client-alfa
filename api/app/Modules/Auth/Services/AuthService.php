@@ -29,7 +29,7 @@ class AuthService
             throw new AuthorizationException('Akun dinonaktifkan, hubungi admin.');
         }
 
-        $token = $user->createToken($credentials['device_name'] ?? 'api')->plainTextToken;
+        $token = $user->createToken($credentials['device_name'] ?? 'admin', ['admin'])->plainTextToken;
 
         $user->forceFill(['last_login_at' => now()])->save();
         $user->loadMissing('roles', 'permissions');

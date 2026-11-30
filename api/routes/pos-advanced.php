@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 | Lihat docs/kds-floorplan.md.
 */
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'ability:kds,admin'])->group(function () {
     // KDS
     Route::get('kitchen/queue', [KitchenController::class, 'queue']);
     Route::patch('kitchen/items/{orderItem}', [KitchenController::class, 'advance']);

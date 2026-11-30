@@ -743,7 +743,7 @@ export function PosPage() {
 
   const handleLogout = async () => {
     await logout()
-    navigate('/login', { replace: true })
+    navigate('/pos/open', { replace: true })
   }
 
   return (

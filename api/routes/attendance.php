@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'ability:admin,pos,waiter,kds'])->group(function () {
     Route::post('attendance/clock', [AttendanceController::class, 'clock']);
     Route::get('attendance', [AttendanceController::class, 'index']);
     Route::post('attendance/qr-token', [AttendanceController::class, 'qrToken']);

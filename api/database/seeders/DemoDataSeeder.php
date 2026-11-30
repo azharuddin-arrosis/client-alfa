@@ -46,7 +46,17 @@ class DemoDataSeeder extends Seeder
         // Perangkat POS demo untuk cabang Jakarta.
         \App\Modules\Pos\Models\PosDevice::updateOrCreate(
             ['code' => 'AKTIF-CBG01'],
-            ['branch_id' => $jakarta->id, 'name' => 'Tablet Kasir 1', 'is_active' => true],
+            ['branch_id' => $jakarta->id, 'name' => 'Tablet Kasir 1', 'mode' => 'pos', 'is_active' => true],
+        );
+
+        \App\Modules\Pos\Models\PosDevice::updateOrCreate(
+            ['code' => 'AKTIF-WTR01'],
+            ['branch_id' => $jakarta->id, 'name' => 'Handheld Waiter 1', 'mode' => 'waiter', 'is_active' => true],
+        );
+
+        \App\Modules\Pos\Models\PosDevice::updateOrCreate(
+            ['code' => 'AKTIF-KDS01'],
+            ['branch_id' => $jakarta->id, 'name' => 'Layar Dapur 1', 'mode' => 'kds', 'is_active' => true],
         );
 
         // Multi-cabang: kasir Jakarta juga boleh jaga Bandung (contoh rotasi).

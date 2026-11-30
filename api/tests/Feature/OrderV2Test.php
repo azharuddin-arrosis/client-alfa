@@ -49,7 +49,7 @@ class OrderV2Test extends TestCase
         ]);
         $this->manager->assignRole('branch_manager');
 
-        Sanctum::actingAs($this->manager->fresh());
+        Sanctum::actingAs($this->manager->fresh(), ['*']);
     }
 
     private function menuItem(int $price = 50_000, array $attributes = []): MenuItem
