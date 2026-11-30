@@ -7,7 +7,7 @@ import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { SearchSelect } from '../../components/SearchSelect'
 import { SuccessModal } from '../../components/SuccessModal'
 import { Toast } from '../../components/Toast'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import { IMAGE_OPTIONS } from '../../lib/menu'
 import type { ApiCategory, ApiMenuItem } from '../../lib/menu'
@@ -66,6 +66,7 @@ export function MenuFormPage() {
   const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [success, setSuccess] = useState<null | {
@@ -183,8 +184,67 @@ export function MenuFormPage() {
         ? Math.max(0, price - promoValue)
         : null
 
+  const clearFieldError = (field: string) =>
+    setFieldErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+
+  /** Validasi per-field sebelum kirim ke server (inline, tanpa bubble native). */
+  const validateForm = (): Record<string, string> => {
+    const errors: Record<string, string> = {}
+    const name = form.name.trim()
+
+    if (!name) errors.name = 'Nama menu wajib diisi.'
+    else if (name.length < 2) errors.name = 'Nama menu minimal 2 karakter.'
+    else if (name.length > 120) errors.name = 'Nama menu maksimal 120 karakter.'
+
+    if (!form.categoryId) errors.category = 'Pilih kategori menu.'
+
+    if (!price || price < 1) errors.price = 'Harga jual minimal Rp 1.'
+
+    if (form.promoType) {
+      if (!promoValue) {
+        errors.promoValue = 'Isi nilai promo.'
+      } else if (form.promoType === 'percent' && (promoValue < 1 || promoValue > 100)) {
+        errors.promoValue = 'Diskon persen harus 1–100.'
+      } else if (form.promoType === 'nominal' && promoValue >= price) {
+        errors.promoValue = 'Potongan harus lebih kecil dari harga jual.'
+      }
+
+      if (form.promoStart && form.promoEnd && form.promoEnd < form.promoStart) {
+        errors.promoEnd = 'Tanggal selesai tidak boleh sebelum tanggal mulai.'
+      }
+    }
+
+    return errors
+  }
+
+  const FOCUS_ID: Record<string, string> = {
+    name: 'name',
+    category: 'category_id',
+    price: 'price',
+    promoValue: 'promo-value',
+    promoEnd: 'promo-end',
+  }
+
+  const applyFieldErrors = (errors: Record<string, string>) => {
+    setFieldErrors(errors)
+    const first = Object.keys(errors)[0]
+    const target = first ? document.getElementById(FOCUS_ID[first] ?? first) : null
+    target?.focus()
+    target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    const errors = validateForm()
+    if (Object.keys(errors).length > 0) {
+      applyFieldErrors(errors)
+      return
+    }
     await persist()
   }
 
@@ -192,6 +252,7 @@ export function MenuFormPage() {
     const current = { ...form, ...overrides }
     setSaving(true)
     setError(null)
+    setFieldErrors({})
 
     const payload = {
       category_id: Number(current.categoryId),
@@ -235,6 +296,14 @@ export function MenuFormPage() {
         })
       }
     } catch (cause) {
+      if (cause instanceof ApiError && cause.errors) {
+        const mapped: Record<string, string> = {}
+        for (const [key, messages] of Object.entries(cause.errors)) {
+          const field = key === 'category_id' ? 'category' : key
+          mapped[field] = messages[0]
+        }
+        applyFieldErrors(mapped)
+      }
       setError(cause instanceof Error ? cause.message : 'Gagal menyimpan menu.')
     } finally {
       setSaving(false)
@@ -334,10 +403,21 @@ export function MenuFormPage() {
                   <input
                     id="name"
                     required
+                    maxLength={120}
+                    data-label="Nama menu"
+                    className={fieldErrors.name ? 'is-invalid' : undefined}
                     value={form.name}
-                    onChange={(event) => setForm({ ...form, name: event.target.value })}
+                    onChange={(event) => {
+                      clearFieldError('name')
+                      setForm({ ...form, name: event.target.value })
+                    }}
                     placeholder="Contoh: Nasi Goreng Kampung"
                   />
+                  {fieldErrors.name && (
+                    <p className="field-error inline" role="alert">
+                      {fieldErrors.name}
+                    </p>
+                  )}
                 </div>
 
                 <div className="field">
@@ -346,19 +426,32 @@ export function MenuFormPage() {
                     id="price"
                     required
                     inputMode="numeric"
+                    maxLength={9}
+                    data-label="Harga jual"
+                    className={fieldErrors.price ? 'is-invalid' : undefined}
                     value={form.price}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      clearFieldError('price')
                       setForm({ ...form, price: event.target.value.replace(/\D/g, '') })
-                    }
+                    }}
                     placeholder="42000"
                   />
+                  {fieldErrors.price && (
+                    <p className="field-error inline" role="alert">
+                      {fieldErrors.price}
+                    </p>
+                  )}
                 </div>
 
-                <div className="field">
+                <div className={`field ${fieldErrors.category ? 'has-error' : ''}`}>
                   <SearchSelect
+                    id="category_id"
                     label="Kategori"
                     value={form.categoryId}
-                    onChange={(value) => setForm({ ...form, categoryId: value })}
+                    onChange={(value) => {
+                      clearFieldError('category')
+                      setForm({ ...form, categoryId: value })
+                    }}
                     options={categories.map((category) => ({
                       value: String(category.id),
                       label: category.name,
@@ -366,6 +459,11 @@ export function MenuFormPage() {
                     }))}
                     placeholder="Pilih kategori…"
                   />
+                  {fieldErrors.category && (
+                    <p className="field-error inline" role="alert">
+                      {fieldErrors.category}
+                    </p>
+                  )}
                 </div>
 
                 <div className="field span-2">
@@ -447,6 +545,7 @@ export function MenuFormPage() {
                   <label htmlFor="description">Deskripsi (opsional)</label>
                   <input
                     id="description"
+                    maxLength={500}
                     value={form.description}
                     onChange={(event) => setForm({ ...form, description: event.target.value })}
                     placeholder="Bahan utama, porsi, catatan dapur"
@@ -507,19 +606,28 @@ export function MenuFormPage() {
                   <input
                     id="promo-value"
                     inputMode="numeric"
+                    maxLength={9}
                     disabled={!form.promoType}
+                    className={fieldErrors.promoValue ? 'is-invalid' : undefined}
                     value={form.promoValue}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      clearFieldError('promoValue')
                       setForm({ ...form, promoValue: event.target.value.replace(/\D/g, '') })
-                    }
+                    }}
                     placeholder={form.promoType === 'nominal' ? '5000' : '20'}
                   />
+                  {fieldErrors.promoValue && (
+                    <p className="field-error inline" role="alert">
+                      {fieldErrors.promoValue}
+                    </p>
+                  )}
                 </div>
 
                 <div className="field span-2">
                   <label htmlFor="promo-label">Label promo</label>
                   <input
                     id="promo-label"
+                    maxLength={60}
                     disabled={!form.promoType}
                     value={form.promoLabel}
                     onChange={(event) => setForm({ ...form, promoLabel: event.target.value })}
@@ -543,10 +651,20 @@ export function MenuFormPage() {
                   <input
                     id="promo-end"
                     type="date"
+                    min={form.promoStart || undefined}
                     disabled={!form.promoType}
+                    className={fieldErrors.promoEnd ? 'is-invalid' : undefined}
                     value={form.promoEnd}
-                    onChange={(event) => setForm({ ...form, promoEnd: event.target.value })}
+                    onChange={(event) => {
+                      clearFieldError('promoEnd')
+                      setForm({ ...form, promoEnd: event.target.value })
+                    }}
                   />
+                  {fieldErrors.promoEnd && (
+                    <p className="field-error inline" role="alert">
+                      {fieldErrors.promoEnd}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

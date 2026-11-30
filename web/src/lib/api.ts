@@ -7,11 +7,14 @@ const TIMEOUT_MS = 5000
 
 export class ApiError extends Error {
   status: number
+  /** Error validasi per-field dari server (422). */
+  errors?: Record<string, string[]>
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, errors?: Record<string, string[]>) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.errors = errors
   }
 }
 
@@ -39,7 +42,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
         data && typeof data.message === 'string' && data.message
           ? data.message
           : 'Permintaan gagal diproses.'
-      throw new ApiError(message, response.status)
+      throw new ApiError(message, response.status, data?.errors)
     }
     return data as T
   } catch (error) {

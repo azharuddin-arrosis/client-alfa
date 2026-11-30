@@ -101,7 +101,22 @@ function fieldsOf(form: HTMLFormElement): Element[] {
   )
 }
 
+/** Semua form pakai validasi custom: matikan validasi native agar submit selalu tertangkap. */
+function disableNativeValidation(root: ParentNode = document): void {
+  root.querySelectorAll('form').forEach((form) => {
+    if (!form.noValidate) form.noValidate = true
+  })
+}
+
 export function installFormValidation(): void {
+  disableNativeValidation()
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    new MutationObserver(() => disableNativeValidation()).observe(document.body, {
+      childList: true,
+      subtree: true,
+    })
+  }
+
   // Matikan bubble bawaan browser; kita tampilkan pesan sendiri di bawah field.
   document.addEventListener(
     'invalid',
