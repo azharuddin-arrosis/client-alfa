@@ -267,6 +267,8 @@ export interface FloorTable {
   pax: number | null
   occupied_at: string | null
   current_order_code: string | null
+  bill_total?: number
+  bill_items?: number
 }
 
 

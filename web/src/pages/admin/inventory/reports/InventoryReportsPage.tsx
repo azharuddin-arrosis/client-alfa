@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../../../components/DataTable'
+import { ExportButton } from '../../../../components/ExportButton'
 import { useAuth } from '../../../../lib/authContext'
 import { number, rupiah } from '../../../../lib/format'
 import { MUTATION_TYPES } from '../../../../lib/inventory'
@@ -314,9 +315,49 @@ export function InventoryReportsPage() {
           <h1>Laporan inventory</h1>
           <p>Valuasi stok, stok kritis, rekap mutasi, dan variance opname.</p>
         </div>
-        <Link to="/admin/inventory/opname" className="btn-ghost">
-          Stock opname
-        </Link>
+        <div className="dt-head-actions">
+          {tab === 'valuation' && (
+            <ExportButton
+              filename="valuasi-stok"
+              rows={valuation}
+              columns={[
+                { header: 'Gudang', value: (row) => row.warehouse ?? '' },
+                { header: 'Kode', value: (row) => row.code },
+                { header: 'Item', value: (row) => row.name },
+                { header: 'Qty', value: (row) => row.qty },
+                { header: 'Nilai', value: (row) => row.value },
+              ]}
+            />
+          )}
+          {tab === 'low' && (
+            <ExportButton
+              filename="stok-kritis"
+              rows={lowStock}
+              columns={[
+                { header: 'Kode', value: (row) => row.code },
+                { header: 'Item', value: (row) => row.name },
+                { header: 'Stok', value: (row) => row.qty },
+                { header: 'Minimum', value: (row) => row.min_stock },
+              ]}
+            />
+          )}
+          {tab === 'variance' && (
+            <ExportButton
+              filename="variance-opname"
+              rows={varianceRows}
+              columns={[
+                { header: 'Kode', value: (row) => row.code },
+                { header: 'Gudang', value: (row) => row.warehouse ?? '' },
+                { header: 'Item', value: (row) => row.items_count },
+                { header: 'Selisih qty', value: (row) => row.variance_qty },
+                { header: 'Nilai selisih', value: (row) => row.variance_value },
+              ]}
+            />
+          )}
+          <Link to="/admin/inventory/opname" className="btn-ghost">
+            Stock opname
+          </Link>
+        </div>
       </div>
 
       <InventoryTabs />

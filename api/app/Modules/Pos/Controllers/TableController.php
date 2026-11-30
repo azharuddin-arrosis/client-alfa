@@ -33,7 +33,7 @@ class TableController extends Controller
         abort_unless(BranchScope::canAccessBranch($request->user(), $branchId), 403);
 
         $tables = DiningTable::query()
-            ->with('currentOrder:id,code')
+            ->with(['currentOrder:id,code,status,subtotal,discount_total,service_total,tax_total,grand_total', 'currentOrder.items:id,order_id,qty,line_total'])
             ->when($branchId, fn ($query, $id) => $query->where('branch_id', $id))
             ->where('is_active', true)
             ->orderBy('area')
@@ -191,6 +191,12 @@ class TableController extends Controller
             'occupied_at' => $table->occupied_at?->toIso8601String(),
             'current_order_id' => $table->current_order_id,
             'current_order_code' => $table->currentOrder?->code,
+            'bill_total' => $table->currentOrder && $table->currentOrder->status !== 'void'
+                ? (int) $table->currentOrder->grand_total
+                : 0,
+            'bill_items' => $table->currentOrder && $table->currentOrder->status !== 'void'
+                ? (int) $table->currentOrder->items->sum('qty')
+                : 0,
         ];
     }
 }

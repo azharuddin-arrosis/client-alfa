@@ -86,6 +86,36 @@ class ReservationController extends Controller
         return response()->json(['data' => $this->payload($reservation)]);
     }
 
+    public function deposit(Request $request, Reservation $reservation): JsonResponse
+    {
+        abort_unless($request->user()->can('reservation.manage'), 403);
+        abort_unless(BranchScope::canAccessBranch($request->user(), (int) $reservation->branch_id), 403);
+
+        $data = $request->validate([
+            'amount' => ['required', 'integer', 'min:1'],
+            'method' => ['required', 'in:tunai,qris,card,transfer'],
+            'reference' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $reservation = $this->reservations->payDeposit($reservation, $data);
+
+        return response()->json(['data' => $this->payload($reservation)]);
+    }
+
+    public function refund(Request $request, Reservation $reservation): JsonResponse
+    {
+        abort_unless($request->user()->can('reservation.manage'), 403);
+        abort_unless(BranchScope::canAccessBranch($request->user(), (int) $reservation->branch_id), 403);
+
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $reservation = $this->reservations->refundDeposit($reservation, $data);
+
+        return response()->json(['data' => $this->payload($reservation)]);
+    }
+
     public function cancel(Request $request, Reservation $reservation): JsonResponse
     {
         abort_unless($request->user()->can('reservation.manage'), 403);
@@ -109,6 +139,9 @@ class ReservationController extends Controller
             'status' => $reservation->status,
             'deposit_required' => $reservation->deposit_required,
             'deposit_paid' => $reservation->deposit_paid,
+            'deposit_method' => $reservation->deposit_method,
+            'deposit_paid_at' => $reservation->deposit_paid_at?->toIso8601String(),
+            'deposit_refunded_at' => $reservation->deposit_refunded_at?->toIso8601String(),
             'order_id' => $reservation->order_id,
             'notes' => $reservation->notes,
             'created_at' => $reservation->created_at?->toIso8601String(),

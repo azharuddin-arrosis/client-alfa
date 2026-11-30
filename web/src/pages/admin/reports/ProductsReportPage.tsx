@@ -6,6 +6,7 @@ import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { ReportQuery, TopProduct } from '../../../lib/reports'
 import { ReportFilters, ReportTabs, useReportData } from './shared'
 import './reports.css'
+import { ExportButton } from '../../../components/ExportButton'
 
 export function ProductsReportPage() {
   const [query, setQuery] = useState<ReportQuery>(() => ({
@@ -70,6 +71,15 @@ export function ProductsReportPage() {
         >
           Muat ulang
         </button>
+        <ExportButton
+          filename="produk-terlaris"
+          rows={rows}
+          columns={[
+            { header: 'Produk', value: (row) => row.name },
+            { header: 'Qty terjual', value: (row) => row.qty },
+            { header: 'Pendapatan', value: (row) => row.revenue },
+          ]}
+        />
       </div>
 
       <ReportTabs />

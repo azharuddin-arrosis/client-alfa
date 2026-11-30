@@ -144,6 +144,9 @@ export interface Reservation {
   status: 'pending' | 'confirmed' | 'seated' | 'no_show' | 'cancelled'
   deposit_required: number
   deposit_paid: number
+  deposit_method?: 'tunai' | 'qris' | 'card' | 'transfer' | null
+  deposit_paid_at?: string | null
+  deposit_refunded_at?: string | null
   notes?: string | null
   created_at?: string | null
 }
@@ -210,6 +213,10 @@ export const crmApi = {
       authorized<{ data: Reservation }>(`/reservations/${id}/confirm`, json({ deposit_paid: depositPaid })),
     seat: (id: number) => authorized<{ data: Reservation }>(`/reservations/${id}/seat`, post()),
     cancel: (id: number) => authorized<{ data: Reservation }>(`/reservations/${id}/cancel`, post()),
+    deposit: (id: number, body: { amount: number; method: string; reference?: string }) =>
+      authorized<{ data: Reservation }>(`/reservations/${id}/deposit`, json(body)),
+    refund: (id: number, reason?: string) =>
+      authorized<{ data: Reservation }>(`/reservations/${id}/refund`, json({ reason })),
   },
 
   waitingList: {

@@ -77,6 +77,58 @@ class ReservationService
         return $reservation;
     }
 
+    /**
+     * Catat pembayaran deposit (tunai/QRIS/transfer) — belum lewat payment gateway.
+     *
+     * @param  array{amount:int,method:string,reference?:string|null}  $data
+     */
+    public function payDeposit(Reservation $reservation, array $data): Reservation
+    {
+        $amount = (int) $data['amount'];
+        $paid = (int) $reservation->deposit_paid + $amount;
+
+        if ($paid > (int) $reservation->deposit_required) {
+            throw ValidationException::withMessages([
+                'amount' => ['Deposit melebihi kewajiban Rp '.number_format($reservation->deposit_required, 0, ',', '.').'.'],
+            ]);
+        }
+
+        $reservation->update([
+            'deposit_paid' => $paid,
+            'deposit_method' => $data['method'],
+            'deposit_reference' => $data['reference'] ?? null,
+            'deposit_paid_at' => now(),
+            'status' => $paid >= (int) $reservation->deposit_required && $reservation->status === 'pending'
+                ? 'confirmed'
+                : $reservation->status,
+        ]);
+
+        return $reservation->fresh();
+    }
+
+    /**
+     * Refund deposit lalu batalkan reservasi.
+     *
+     * @param  array{reason?:string|null}  $data
+     */
+    public function refundDeposit(Reservation $reservation, array $data = []): Reservation
+    {
+        if ((int) $reservation->deposit_paid === 0) {
+            throw ValidationException::withMessages([
+                'deposit_paid' => ['Belum ada deposit yang dibayar.'],
+            ]);
+        }
+
+        $reservation->update([
+            'deposit_paid' => 0,
+            'deposit_refunded_at' => now(),
+            'status' => 'cancelled',
+            'notes' => trim(($reservation->notes ? $reservation->notes.' · ' : '').'Refund deposit'.(($data['reason'] ?? null) ? ': '.$data['reason'] : '')),
+        ]);
+
+        return $reservation->fresh();
+    }
+
     public function seat(Reservation $reservation): Reservation
     {
         $reservation->update(['status' => 'seated']);

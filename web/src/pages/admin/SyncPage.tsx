@@ -5,9 +5,9 @@ import { DataTable } from '../../components/DataTable'
 import { SyncBadge } from '../../components/SyncBadge'
 import { Toast } from '../../components/Toast'
 import { useConnectionStatus } from '../../hooks/useConnectionStatus'
-import { api } from '../../lib/api'
 import { listOutbox } from '../../lib/offline/db'
 import { clearFailed, flushOutbox, pendingCount } from '../../lib/offline/outbox'
+import { sendOutboxEntry } from '../../lib/offline/sender'
 import type { OutboxEntry } from '../../lib/offline/outbox'
 
 const TYPE_LABEL: Record<OutboxEntry['type'], string> = {
@@ -20,19 +20,6 @@ const formatTime = (iso: string) => {
   return Number.isNaN(date.getTime()) ? iso : date.toLocaleString('id-ID')
 }
 
-// Pengirim default: order tanpa id server, pembayaran butuh order_id hasil sync order.
-async function sendEntry(entry: OutboxEntry): Promise<void> {
-  if (entry.type === 'order') {
-    await api.pos.createOrder({ ...(entry.payload as Record<string, unknown>), client_uuid: entry.client_uuid })
-    return
-  }
-
-  const payload = entry.payload as { order_id?: number } & Record<string, unknown>
-  if (typeof payload.order_id !== 'number') {
-    throw new Error('Pembayaran menunggu order_id dari server.')
-  }
-  await api.pos.payOrder(payload.order_id, { ...payload, client_uuid: entry.client_uuid })
-}
 
 export function SyncPage() {
   const { online, pending, refresh } = useConnectionStatus()
@@ -61,7 +48,7 @@ export function SyncPage() {
   const syncNow = async () => {
     setSyncing(true)
     try {
-      const result = await flushOutbox(sendEntry)
+      const result = await flushOutbox(sendOutboxEntry)
       setToast(
         result.failed > 0
           ? `${result.sent} terkirim, ${result.failed} masih tertahan.`

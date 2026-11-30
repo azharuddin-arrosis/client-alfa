@@ -13,7 +13,8 @@ class Reservation extends Model
 
     protected $fillable = [
         'branch_id', 'customer_name', 'phone', 'pax', 'slot_start', 'slot_end',
-        'status', 'deposit_required', 'deposit_paid', 'order_id', 'notes', 'created_by',
+        'status', 'deposit_required', 'deposit_paid', 'deposit_method', 'deposit_paid_at',
+        'deposit_refunded_at', 'deposit_reference', 'order_id', 'notes', 'created_by',
     ];
 
     protected function casts(): array
@@ -24,6 +25,8 @@ class Reservation extends Model
             'slot_end' => 'datetime',
             'deposit_required' => 'integer',
             'deposit_paid' => 'integer',
+            'deposit_paid_at' => 'datetime',
+            'deposit_refunded_at' => 'datetime',
         ];
     }
 

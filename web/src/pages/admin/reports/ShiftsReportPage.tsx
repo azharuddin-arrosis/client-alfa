@@ -6,6 +6,7 @@ import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { ReportQuery, ShiftRow } from '../../../lib/reports'
 import { ReportFilters, ReportTabs, useReportData } from './shared'
 import './reports.css'
+import { ExportButton } from '../../../components/ExportButton'
 
 const STATUS_LABEL: Record<string, string> = {
   open: 'Buka',
@@ -110,6 +111,20 @@ export function ShiftsReportPage() {
           Total selisih {totalDifference > 0 ? '+' : ''}
           {rupiah(totalDifference)}
         </span>
+        <ExportButton
+          filename="rekap-shift"
+          rows={rows}
+          columns={[
+            { header: 'Tanggal', value: (row) => row.date },
+            { header: 'Kasir', value: (row) => row.cashier },
+            { header: 'Cabang', value: (row) => row.branch },
+            { header: 'Kas awal', value: (row) => row.opening_float },
+            { header: 'Kas seharusnya', value: (row) => row.expected_cash },
+            { header: 'Kas dihitung', value: (row) => row.counted_cash },
+            { header: 'Selisih', value: (row) => row.difference },
+            { header: 'Status', value: (row) => row.status },
+          ]}
+        />
       </div>
 
       <ReportTabs />

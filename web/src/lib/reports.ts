@@ -218,6 +218,80 @@ export interface MonitorEventParams {
   page?: number
 }
 
+
+
+export interface SecuritySession {
+  id: number
+  device: string
+  abilities: string[]
+  created_at: string | null
+  last_used_at: string | null
+  expires_at: string | null
+  is_current: boolean
+  user: { id: number | null; name: string | null; email: string | null }
+}
+
+export interface SecurityEvent {
+  id: number
+  level: string
+  source: string
+  message: string
+  context: unknown
+  ip: string | null
+  user: string | null
+  created_at: string
+}
+
+export interface SecurityOverview {
+  stats: {
+    active_sessions: number
+    users_logged_in: number
+    failed_logins_7d: number
+    security_events_7d: number
+  }
+  sessions: SecuritySession[]
+  events: SecurityEvent[]
+}
+
+export interface DashboardBranchRow {
+  id: number
+  code: string
+  name: string
+  area: string | null
+  manager: string | null
+  orders_today: number
+  revenue_today: number
+  revenue_mtd: number
+  orders_mtd: number
+}
+
+export interface DashboardAlert {
+  key: string
+  label: string
+  detail: string
+  count: number
+  amount: number
+  tone: 'warn' | 'danger' | 'info'
+}
+
+export interface DashboardData {
+  kpis: {
+    revenue_today: number
+    orders_today: number
+    revenue_mtd: number
+    orders_mtd: number
+    aov_today: number
+    growth_pct: number | null
+    void_today: number
+    open_tables: number
+    active_branches: number
+    discount_mtd: number
+  }
+  branches: DashboardBranchRow[]
+  alerts: DashboardAlert[]
+  updated_at: string
+}
+
 /* ------------------------------------------------------------------ */
 /* Helper periode                                                      */
 /* ------------------------------------------------------------------ */
@@ -265,6 +339,11 @@ const unwrap = <T>(response: { data?: T } | T): T =>
   (response as { data?: T }).data !== undefined ? ((response as { data: T }).data) : (response as T)
 
 export const reportsApi = {
+  dashboard: (params: { branch_id?: number }) =>
+    authorized<{ data: DashboardData }>(`/reports/dashboard${query({ branch_id: params.branch_id })}`).then(
+      unwrap<DashboardData>,
+    ),
+
   sales: (params: ReportParams) =>
     authorized<{ data: SalesReport }>(`/reports/sales${reportQuery(params)}`).then(unwrap<SalesReport>),
 
@@ -297,6 +376,23 @@ export const reportsApi = {
     authorized<{ data: OutletRow[] }>(
       `/reports/outlets${query({ date_from: params.date_from, date_to: params.date_to })}`,
     ).then(unwrap<OutletRow[]>),
+}
+
+export const securityApi = {
+  overview: () =>
+    authorized<{ data: SecurityOverview }>('/security/overview').then(unwrap<SecurityOverview>),
+  revokeSession: (id: number) =>
+    authorized<{ message: string }>(`/security/sessions/${id}`, { method: 'DELETE' }),
+  revokeOthers: () =>
+    authorized<{ message: string; deleted: number }>('/security/sessions/revoke', {
+      method: 'POST',
+      body: JSON.stringify({ scope: 'others' }),
+    }),
+  revokeAll: () =>
+    authorized<{ message: string; deleted: number }>('/security/sessions/revoke', {
+      method: 'POST',
+      body: JSON.stringify({ scope: 'all' }),
+    }),
 }
 
 export const monitoringApi = {

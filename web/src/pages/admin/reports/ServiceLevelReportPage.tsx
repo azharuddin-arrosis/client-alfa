@@ -5,6 +5,7 @@ import { number, rupiah } from '../../../lib/format'
 import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { ReportQuery, ServiceLevel, WaiterPerformance } from '../../../lib/reports'
 import { duration, ReportFilters, ReportTabs, useReportData } from './shared'
+import { ExportButton } from '../../../components/ExportButton'
 import './reports.css'
 
 export function ServiceLevelReportPage() {
@@ -66,6 +67,17 @@ export function ServiceLevelReportPage() {
           <h1>Service level</h1>
           <p>Waktu penyajian dapur &amp; bar, plus performa waiter pada periode terpilih.</p>
         </div>
+        <ExportButton
+          filename="performa-waiter"
+          rows={waiters.data ?? []}
+          columns={[
+            { header: 'Waiter', value: (row) => row.name },
+            { header: 'Order', value: (row) => row.orders },
+            { header: 'Item disajikan', value: (row) => row.served_items },
+            { header: 'Rata-rata saji (detik)', value: (row) => row.avg_serve_seconds },
+            { header: 'Pendapatan', value: (row) => row.revenue },
+          ]}
+        />
       </div>
 
       <ReportTabs />

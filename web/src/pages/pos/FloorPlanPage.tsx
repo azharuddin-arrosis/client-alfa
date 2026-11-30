@@ -5,6 +5,7 @@ import { Spinner } from '../../components/LoadingOverlay'
 import { Toast } from '../../components/Toast'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/authContext'
+import { rupiah } from '../../lib/format'
 import type { FloorTable } from '../../lib/menu'
 
 const REFRESH_MS = 15_000
@@ -206,6 +207,11 @@ export function FloorPlanPage() {
                       </span>
                       {minutes !== null && <span>{minutes} menit</span>}
                       {table.current_order_code && <span>{table.current_order_code}</span>}
+                      {(table.bill_total ?? 0) > 0 && (
+                        <span className="floor-bill">
+                          {rupiah(table.bill_total ?? 0)} · {table.bill_items ?? 0} item
+                        </span>
+                      )}
                     </div>
 
                     <p className="floor-hint">{meta.hint}</p>

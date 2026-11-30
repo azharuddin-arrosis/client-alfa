@@ -6,6 +6,7 @@ import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { OutletRow, ReportQuery } from '../../../lib/reports'
 import { ReportFilters, ReportTabs, useReportData } from './shared'
 import './reports.css'
+import { ExportButton } from '../../../components/ExportButton'
 
 export function OutletsReportPage() {
   const [query, setQuery] = useState<ReportQuery>(() => ({
@@ -63,6 +64,17 @@ export function OutletsReportPage() {
         <span className="pill neutral">
           {rows.length} cabang · {number(totalOrders)} order · {rupiah(totalGross)}
         </span>
+        <ExportButton
+          filename="multi-outlet"
+          rows={rows}
+          columns={[
+            { header: 'Kode', value: (row) => row.branch_code },
+            { header: 'Cabang', value: (row) => row.branch },
+            { header: 'Order', value: (row) => row.orders },
+            { header: 'Penjualan', value: (row) => row.gross },
+            { header: 'AOV', value: (row) => row.aov },
+          ]}
+        />
       </div>
 
       <ReportTabs />

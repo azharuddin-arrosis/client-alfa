@@ -21,6 +21,8 @@ Route::middleware(['auth:sanctum', 'ability:admin,pos'])->group(function () {
     Route::get('reservations', [ReservationController::class, 'index']);
     Route::post('reservations', [ReservationController::class, 'store']);
     Route::post('reservations/{reservation}/confirm', [ReservationController::class, 'confirm']);
+    Route::post('reservations/{reservation}/deposit', [ReservationController::class, 'deposit']);
+    Route::post('reservations/{reservation}/refund', [ReservationController::class, 'refund']);
     Route::post('reservations/{reservation}/seat', [ReservationController::class, 'seat']);
     Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancel']);
 

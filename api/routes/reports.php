@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Report\Controllers\DashboardController;
 use App\Modules\Report\Controllers\OutletReportController;
 use App\Modules\Report\Controllers\SalesReportController;
 use App\Modules\Report\Controllers\ServiceReportController;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('reports/dashboard', [DashboardController::class, 'summary']);
     Route::get('reports/sales', [SalesReportController::class, 'sales']);
     Route::get('reports/top-products', [SalesReportController::class, 'topProducts']);
     Route::get('reports/peak-hours', [SalesReportController::class, 'peakHours']);

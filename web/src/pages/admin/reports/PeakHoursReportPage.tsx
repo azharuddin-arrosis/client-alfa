@@ -4,6 +4,7 @@ import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { PeakHour, ReportQuery } from '../../../lib/reports'
 import { ColumnChart, ReportFilters, ReportTabs, useReportData } from './shared'
 import './reports.css'
+import { ExportButton } from '../../../components/ExportButton'
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 
@@ -35,6 +36,15 @@ export function PeakHoursReportPage() {
           <h1>Jam sibuk</h1>
           <p>Distribusi order per jam untuk perencanaan staf dan stok.</p>
         </div>
+        <ExportButton
+          filename="jam-sibuk"
+          rows={series}
+          columns={[
+            { header: 'Jam', value: (row) => `${String(row.hour).padStart(2, '0')}:00` },
+            { header: 'Order', value: (row) => row.orders },
+            { header: 'Penjualan', value: (row) => row.gross },
+          ]}
+        />
       </div>
 
       <ReportTabs />

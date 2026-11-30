@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
+import { OfflineBanner } from '../../components/OfflineBanner'
 import type { IconName } from '../../components/Icon'
 import { useAuth } from '../../lib/authContext'
 import { branches, roleLabels } from '../../lib/mock'
@@ -49,6 +50,7 @@ const pageTitles: Record<string, string> = {
   '/admin/tables': 'Meja & area',
   '/admin/promos': 'Promo & voucher',
   '/admin/settings': 'Pengaturan',
+  '/admin/security': 'Keamanan',
   '/admin/menu/trash': 'Recycle bin menu',
   '/admin/inventory/recipes': 'Resep & HPP',
   '/admin/inventory/opname': 'Stock opname',
@@ -162,7 +164,7 @@ export function AdminLayout() {
         items: [
           { label: 'Cabang & Pajak', icon: 'branch', to: '/admin/branches' },
           { label: 'Harga & Pajak', icon: 'settings', to: '/admin/settings' },
-          { label: 'Keamanan', icon: 'settings', soon: true },
+          { label: 'Keamanan', icon: 'settings', to: '/admin/security' },
           { label: 'Perangkat POS', icon: 'pos', to: '/admin/devices' },
           { label: 'Monitoring', icon: 'alert', to: '/admin/monitoring' },
           { label: 'Sinkronisasi', icon: 'settings', to: '/admin/sync' },
@@ -298,6 +300,8 @@ export function AdminLayout() {
       </aside>
 
       <div className="admin-main">
+        <OfflineBanner />
+
         <header className="topbar">
           <div className="topbar-title">
             <span className="topbar-eyebrow">Ruang kerja</span>

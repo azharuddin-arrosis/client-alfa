@@ -16,6 +16,7 @@ import { InventoryPage } from './pages/admin/InventoryPage'
 import { OrdersPage } from './pages/admin/OrdersPage'
 import { StockMutationsPage } from './pages/admin/StockMutationsPage'
 import { StockPage } from './pages/admin/StockPage'
+import { SecurityPage } from './pages/admin/SecurityPage'
 import { SyncPage } from './pages/admin/SyncPage'
 import { FloorPlanPage } from './pages/pos/FloorPlanPage'
 import { KdsOpenPage } from './pages/pos/KdsOpenPage'
@@ -170,6 +171,7 @@ export default function App() {
             <Route path="reports/shifts" element={<ShiftsReportPage />} />
             <Route path="reports/outlets" element={<OutletsReportPage />} />
             <Route path="monitoring" element={<MonitoringPage />} />
+            <Route path="security" element={<SecurityPage />} />
             <Route path="customers" element={<CustomersPage />} />
             <Route path="reservations" element={<ReservationsPage />} />
             <Route path="waiting-list" element={<WaitingListPage />} />

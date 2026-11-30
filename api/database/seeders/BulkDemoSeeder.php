@@ -69,6 +69,7 @@ class BulkDemoSeeder extends Seeder
         $this->customers();
         $this->vouchers();
         $this->orders();
+        $this->occupyTables();
         $this->suppliers();
         $this->purchaseOrders();
         $this->goodsReceipts();
@@ -360,10 +361,13 @@ class BulkDemoSeeder extends Seeder
             $tax = (int) round(($subtotal + $service) * 0.10);
             $grand = $subtotal + $service + $tax;
 
+            $branchForOrder = $i % 2 === 0 ? $this->branch2Id : $this->branchId;
             $orderId = DB::table('orders')->insertGetId([
                 'code' => 'BULK-ORD-'.str_pad((string) $i, 4, '0', STR_PAD_LEFT),
-                'branch_id' => $this->branchId,
-                'shift_id' => $this->shiftIds === [] ? null : $this->shiftIds[$i % count($this->shiftIds)],
+                'branch_id' => $branchForOrder,
+                'shift_id' => $branchForOrder !== $this->branchId || $this->shiftIds === []
+                    ? null
+                    : $this->shiftIds[$i % count($this->shiftIds)],
                 'user_id' => $this->userId[$i % count($this->userId)],
                 'table_id' => $type === 'dine_in' && $tables !== [] ? $tables[$i % count($tables)] : null,
                 'type' => $type,
@@ -416,6 +420,39 @@ class BulkDemoSeeder extends Seeder
                 'payload' => json_encode(['by' => 'BulkDemoSeeder']),
                 'user_id' => $this->userId[$i % count($this->userId)],
                 'created_at' => $created,
+            ]);
+        }
+    }
+
+    /** Isi beberapa meja dengan order terbuka agar bill realtime terlihat. */
+    private function occupyTables(): void
+    {
+        $tables = DB::table('dining_tables')
+            ->where('branch_id', $this->branchId)
+            ->orderBy('id')
+            ->limit(3)
+            ->pluck('id')
+            ->all();
+
+        $orders = DB::table('orders')
+            ->where('code', 'like', 'BULK-%')
+            ->where('status', 'open')
+            ->orderBy('id')
+            ->limit(count($tables))
+            ->get(['id', 'grand_total']);
+
+        foreach ($tables as $index => $tableId) {
+            $order = $orders[$index] ?? null;
+            if (! $order) {
+                break;
+            }
+
+            DB::table('dining_tables')->where('id', $tableId)->update([
+                'status' => $index === 0 ? 'occupied' : 'bill_printed',
+                'current_order_id' => $order->id,
+                'occupied_at' => now()->subMinutes(20 + ($index * 15)),
+                'pax' => 2 + $index,
+                'updated_at' => now(),
             ]);
         }
     }
@@ -754,7 +791,7 @@ class BulkDemoSeeder extends Seeder
                 'slot_end' => $start->copy()->addMinutes(90),
                 'status' => $statuses[$i % count($statuses)],
                 'deposit_required' => $i % 3 === 0 ? 100_000 : 0,
-                'deposit_paid' => $i % 3 === 0 ? 100_000 : 0,
+                'deposit_paid' => $i % 3 === 0 ? ($i % 6 === 3 ? 40_000 : 100_000) : 0,
                 'notes' => 'BULK reservasi #'.$i,
                 'created_by' => $this->userId[$i % count($this->userId)],
                 'created_at' => $now->copy()->subDays($i % 10),

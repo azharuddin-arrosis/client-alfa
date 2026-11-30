@@ -74,7 +74,11 @@ export function ReservationsPage() {
   const [confirming, setConfirming] = useState<Reservation | null>(null)
   const [deposit, setDeposit] = useState('0')
   const [busy, setBusy] = useState(false)
-  const [pendingAction, setPendingAction] = useState<{ kind: 'seat' | 'cancel'; row: Reservation } | null>(null)
+  const [pendingAction, setPendingAction] = useState<{ kind: 'seat' | 'cancel' | 'refund'; row: Reservation } | null>(null)
+  const [paying, setPaying] = useState<Reservation | null>(null)
+  const [payAmount, setPayAmount] = useState('0')
+  const [payMethod, setPayMethod] = useState<'tunai' | 'qris' | 'card' | 'transfer'>('tunai')
+  const [payReference, setPayReference] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -153,6 +157,39 @@ export function ReservationsPage() {
     }
   }
 
+  const openDeposit = (row: Reservation) => {
+    setPaying(row)
+    setPayAmount(String(Math.max(0, row.deposit_required - row.deposit_paid)))
+    setPayMethod('tunai')
+    setPayReference('')
+  }
+
+  const submitDeposit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!paying) return
+
+    setBusy(true)
+    setError(null)
+    try {
+      const updated = await crmApi.reservations.deposit(paying.id, {
+        amount: Number(payAmount) || 0,
+        method: payMethod,
+        reference: payReference.trim() || undefined,
+      })
+      setToast(
+        updated.data.status === 'confirmed'
+          ? `Deposit ${paying.customer_name} lunas — reservasi terkonfirmasi`
+          : `Deposit ${paying.customer_name} dicatat`,
+      )
+      setPaying(null)
+      await load()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal mencatat deposit.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const runPending = async () => {
     if (!pendingAction) return
     setBusy(true)
@@ -161,6 +198,9 @@ export function ReservationsPage() {
       if (pendingAction.kind === 'seat') {
         await crmApi.reservations.seat(pendingAction.row.id)
         setToast(`${pendingAction.row.customer_name} ditandai hadir`)
+      } else if (pendingAction.kind === 'refund') {
+        await crmApi.reservations.refund(pendingAction.row.id, 'Refund dari halaman reservasi')
+        setToast(`Deposit ${pendingAction.row.customer_name} dikembalikan`)
       } else {
         await crmApi.reservations.cancel(pendingAction.row.id)
         setToast(`Reservasi ${pendingAction.row.customer_name} dibatalkan`)
@@ -226,9 +266,24 @@ export function ReservationsPage() {
 
           return (
             <div className="ax-actions">
+              {(status === 'pending' || status === 'confirmed') &&
+                row.original.deposit_paid < row.original.deposit_required && (
+                  <button type="button" className="btn-primary" onClick={() => openDeposit(row.original)}>
+                    Catat deposit
+                  </button>
+                )}
               {status === 'pending' && (
-                <button type="button" className="btn-primary" onClick={() => openConfirm(row.original)}>
+                <button type="button" className="btn-ghost" onClick={() => openConfirm(row.original)}>
                   Konfirmasi
+                </button>
+              )}
+              {row.original.deposit_paid > 0 && status !== 'cancelled' && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setPendingAction({ kind: 'refund', row: row.original })}
+                >
+                  Refund
                 </button>
               )}
               {(status === 'pending' || status === 'confirmed') && (
@@ -395,6 +450,71 @@ export function ReservationsPage() {
         </Drawer>
       )}
 
+      {paying && (
+        <Drawer
+          title="Catat deposit"
+          subtitle={`${paying.customer_name} · wajib ${rupiah(paying.deposit_required)} · sudah ${rupiah(paying.deposit_paid)}`}
+          onClose={() => setPaying(null)}
+        >
+          <form onSubmit={submitDeposit}>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="field">
+              <label htmlFor="rv-pay-amount">Nominal diterima (Rp)</label>
+              <input
+                id="rv-pay-amount"
+                type="number"
+                min={1}
+                required
+                value={payAmount}
+                onChange={(event) => setPayAmount(event.target.value)}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="rv-pay-method">Metode</label>
+              <select
+                id="rv-pay-method"
+                value={payMethod}
+                onChange={(event) => setPayMethod(event.target.value as typeof payMethod)}
+              >
+                <option value="tunai">Tunai</option>
+                <option value="qris">QRIS</option>
+                <option value="card">Kartu</option>
+                <option value="transfer">Transfer</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="rv-pay-ref">Referensi (opsional)</label>
+              <input
+                id="rv-pay-ref"
+                value={payReference}
+                onChange={(event) => setPayReference(event.target.value)}
+                placeholder="No. referensi / ID QRIS"
+              />
+            </div>
+
+            <p className="ax-help">
+              Deposit dicatat manual. Bila total mencapai kewajiban, reservasi otomatis terkonfirmasi.
+            </p>
+
+            <div className="ax-form-actions">
+              <button type="button" className="btn-ghost" onClick={() => setPaying(null)} disabled={busy}>
+                Batal
+              </button>
+              <button type="submit" className="btn-primary" disabled={busy}>
+                {busy ? 'Memproses…' : 'Catat deposit'}
+              </button>
+            </div>
+          </form>
+        </Drawer>
+      )}
+
       {confirming && (
         <Drawer
           title="Konfirmasi reservasi"
@@ -431,8 +551,17 @@ export function ReservationsPage() {
 
       {pendingAction && (
         <ConfirmModal
-          title={pendingAction.kind === 'seat' ? 'Tandai tamu hadir?' : 'Batalkan reservasi?'}
+          title={
+            pendingAction.kind === 'seat'
+              ? 'Tandai tamu hadir?'
+              : pendingAction.kind === 'refund'
+                ? 'Kembalikan deposit & batalkan reservasi?'
+                : 'Batalkan reservasi?'
+          }
           description={
+            pendingAction.kind === 'refund'
+              ? `Deposit ${rupiah(pendingAction.row.deposit_paid)} ditandai dikembalikan dan reservasi dibatalkan.`
+              : 
             pendingAction.kind === 'seat'
               ? `${pendingAction.row.customer_name} akan ditandai sudah duduk.`
               : `Reservasi ${pendingAction.row.customer_name} akan dibatalkan dan tidak bisa dikembalikan.`

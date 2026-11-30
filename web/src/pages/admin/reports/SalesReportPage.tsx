@@ -4,6 +4,7 @@ import { rangeFromPreset, reportsApi } from '../../../lib/reports'
 import type { ReportQuery, SalesReport } from '../../../lib/reports'
 import { ColumnChart, ReportFilters, ReportTabs, shortDate, useReportData } from './shared'
 import './reports.css'
+import { ExportButton } from '../../../components/ExportButton'
 
 export function SalesReportPage() {
   const [query, setQuery] = useState<ReportQuery>(() => ({
@@ -30,6 +31,15 @@ export function SalesReportPage() {
           <h1>Laporan penjualan</h1>
           <p>Ringkasan omzet, transaksi, kanal, dan metode pembayaran per periode.</p>
         </div>
+        <ExportButton
+          filename="laporan-penjualan-harian"
+          rows={data?.by_day ?? []}
+          columns={[
+            { header: 'Tanggal', value: (row) => row.date },
+            { header: 'Order', value: (row) => row.orders },
+            { header: 'Penjualan', value: (row) => row.gross },
+          ]}
+        />
       </div>
 
       <ReportTabs />
