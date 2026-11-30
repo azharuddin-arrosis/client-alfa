@@ -18,3 +18,5 @@ export function homeFor(user: User): string {
   if (user.roles.some((role) => ADMIN_ROLES.includes(role))) return '/admin'
   return '/pos'
 }
+
+export const WAITER_ROLES: Role[] = ['waiter', 'branch_manager', 'area_manager', 'owner']

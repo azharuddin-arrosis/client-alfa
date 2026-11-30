@@ -1,0 +1,91 @@
+/* ============================================================
+   Waiter handheld — mobile-first
+   ============================================================ */
+.waiter {
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--bg); color: var(--ink); padding-bottom: 84px;
+}
+.waiter-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 10;
+}
+.waiter-head strong { display: block; font-family: var(--font-display); font-size: 15px; }
+.waiter-head small { color: var(--muted); font-size: 11.5px; }
+.waiter-tabs { display: flex; gap: 4px; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 61px; z-index: 9; }
+.waiter-tabs button {
+  flex: 1; padding: 9px 8px; border-radius: 9px; border: 1px solid transparent; background: transparent;
+  color: var(--muted); font-size: 12.5px; font-weight: 500;
+}
+.waiter-tabs button.is-active { background: var(--gold-soft); color: var(--gold-ink); border-color: #ecd9a8; font-weight: 600; }
+.waiter-body { flex: 1; padding: 14px 14px 20px; display: grid; gap: 12px; align-content: start; }
+.waiter-hint { color: var(--muted); font-size: 12.5px; }
+.waiter-loading { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+.waiter-error {
+  margin: 10px 14px 0; padding: 8px 10px; background: #fdecea; border: 1px solid #f6c9c5;
+  color: #8c2f29; border-radius: 9px; font-size: 12px;
+}
+.waiter-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.waiter-table {
+  background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--ok);
+  border-radius: 11px; padding: 12px 10px; text-align: left; display: grid; gap: 2px;
+}
+.waiter-table strong { font-family: var(--font-display); font-size: 16px; }
+.waiter-table small { color: var(--muted); font-size: 10.5px; text-transform: capitalize; }
+.waiter-table.is-occupied { border-left-color: var(--warn); }
+.waiter-table.is-bill_printed { border-left-color: #8a6a1d; }
+.waiter-table.is-dirty { border-left-color: var(--danger); opacity: 0.75; }
+.waiter-context { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.waiter-search { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--muted); }
+.waiter-search input { flex: 1; border: 0; outline: none; font: inherit; background: transparent; color: var(--ink); }
+.waiter-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.waiter-cats button {
+  white-space: nowrap; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: #fff; color: var(--muted); font-size: 12px;
+}
+.waiter-cats button.is-active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); font-weight: 600; }
+.waiter-menu { display: grid; gap: 8px; }
+.waiter-item {
+  display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 10px;
+  background: #fff; border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; text-align: left;
+}
+.waiter-item img { width: 56px; height: 44px; object-fit: cover; border-radius: 8px; }
+.waiter-item strong { display: block; font-size: 13px; }
+.waiter-item small { color: #8a6a1d; font-family: var(--font-display); font-size: 12px; }
+.waiter-orders, .waiter-ready { display: grid; gap: 10px; }
+.waiter-order { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 6px; }
+.waiter-order header { display: flex; align-items: center; justify-content: space-between; }
+.waiter-order header strong { font-family: var(--font-display); font-size: 13px; }
+.waiter-order-meta { color: var(--muted); font-size: 11.5px; }
+.waiter-order ul { margin: 0; padding-left: 18px; font-size: 12px; color: var(--ink); }
+.waiter-ready-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 11px; padding: 10px 12px; }
+.waiter-ready-item strong { display: block; font-size: 13px; }
+.waiter-ready-item small { color: var(--muted); font-size: 11px; }
+.waiter-cartbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px; padding: 12px 16px;
+  background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(27, 36, 48, 0.08);
+}
+.waiter-cartbar strong { display: block; font-size: 12.5px; }
+.waiter-cartbar small { font-family: var(--font-display); color: #8a6a1d; font-size: 13px; }
+.waiter-sheet-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(20, 24, 29, 0.45); display: flex; align-items: flex-end; }
+.waiter-sheet {
+  width: 100%; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 18px 18px 0 0;
+  padding: 16px 16px 22px; display: grid; gap: 12px;
+}
+.waiter-sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.waiter-sheet header strong { font-family: var(--font-display); font-size: 16px; display: block; }
+.waiter-sheet header small { color: #8a6a1d; font-family: var(--font-display); }
+.waiter-variant p { font-size: 12px; font-weight: 600; display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.waiter-variant-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.waiter-chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+.waiter-chip small { color: var(--muted); font-size: 10.5px; }
+.waiter-chip.is-active { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-ink); font-weight: 600; }
+.waiter-qty { display: flex; align-items: center; gap: 12px; justify-content: center; }
+.waiter-qty button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 18px; }
+.waiter-qty span { font-family: var(--font-display); font-size: 16px; min-width: 24px; text-align: center; }
+.waiter-note { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fbfcfd; }
+@media (min-width: 760px) {
+  .waiter { max-width: 720px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .waiter-cartbar { max-width: 720px; left: 50%; transform: translateX(-50%); }
+}

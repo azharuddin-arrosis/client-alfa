@@ -104,6 +104,8 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
 | `/pos/open` | Gate POS: aktivasi perangkat → pilih kasir (NIP) → PIN → modal awal shift |
 | `/pos` | POS kasir: shift, katalog API, modal item + add-on, voucher & potongan langsung, pembayaran, struk, daftar transaksi shift, blind close, serah terima |
+| `/waiter/open` | Gate handheld pramusaji: aktivasi perangkat mode waiter → pilih nama → PIN (tanpa float) |
+| `/waiter` | App pramusaji: pilih meja, pesan menu (+varian), kirim dapur, pesanan saya, minta bill, siap antar |
 
 ## Struktur menu admin
 

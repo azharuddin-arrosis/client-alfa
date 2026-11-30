@@ -7,6 +7,7 @@ const API = import.meta.env.VITE_API_BASE ?? '/api'
 export interface PosDeviceInfo {
   token: string
   name: string
+  mode?: string
   branch_id: number
   branch: string | null
   branch_code: string | null
@@ -71,7 +72,7 @@ export async function clearDevice(): Promise<void> {
   await withStore('readwrite', (store) => store.delete(KEY))
 }
 
-async function deviceRequest<T>(path: string, token: string, body?: unknown): Promise<T> {
+export async function deviceRequest<T>(path: string, token: string, body?: unknown): Promise<T> {
   const response = await fetch(API + path, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
@@ -112,12 +113,19 @@ export async function activateDevice(code: string, name?: string): Promise<PosDe
 
   const payload = data.data as {
     token: string
-    device: { name: string; branch_id: number; branch: string | null; branch_code: string | null }
+    device: {
+      name: string
+      mode?: string
+      branch_id: number
+      branch: string | null
+      branch_code: string | null
+    }
   }
 
   const device: PosDeviceInfo = {
     token: payload.token,
     name: payload.device.name,
+    mode: payload.device.mode,
     branch_id: payload.device.branch_id,
     branch: payload.device.branch,
     branch_code: payload.device.branch_code,

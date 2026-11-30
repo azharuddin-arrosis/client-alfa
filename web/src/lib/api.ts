@@ -191,6 +191,8 @@ export const api = {
       type?: string
       branchId?: number
       shiftId?: number
+      mine?: boolean
+      channel?: string
       dateFrom?: string
       sort?: string
       direction?: 'asc' | 'desc'
@@ -204,6 +206,8 @@ export const api = {
       if (params.type) search.set('type', params.type)
       if (params.branchId) search.set('branch_id', String(params.branchId))
       if (params.shiftId) search.set('shift_id', String(params.shiftId))
+      if (params.mine) search.set('mine', '1')
+      if (params.channel) search.set('channel', params.channel)
       if (params.dateFrom) search.set('date_from', params.dateFrom)
       if (params.sort) search.set('sort', params.sort)
       if (params.direction) search.set('direction', params.direction)

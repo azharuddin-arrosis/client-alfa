@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom
 import type { ReactNode } from 'react'
 import { AuthProvider } from './lib/auth'
 import { useAuth } from './lib/authContext'
-import { ADMIN_ROLES, FLOOR_ROLES, KDS_ROLES, POS_ROLES, homeFor } from './lib/roles'
+import { ADMIN_ROLES, FLOOR_ROLES, KDS_ROLES, POS_ROLES, WAITER_ROLES, homeFor } from './lib/roles'
 import type { Role } from './lib/types'
 import type { AuthSurface } from './lib/tokenStore'
 import { LoginPage } from './pages/LoginPage'
@@ -23,6 +23,8 @@ import { ServicePage } from './pages/pos/ServicePage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { PosOpenPage } from './pages/pos/PosOpenPage'
 import { PosPage } from './pages/pos/PosPage'
+import { WaiterOpenPage } from './pages/waiter/WaiterOpenPage'
+import { WaiterPage } from './pages/waiter/WaiterPage'
 import './styles/app.css'
 
 function Booting() {
@@ -166,6 +168,26 @@ export default function App() {
           }
         >
           <Route path="/pos" element={<PosPage />} />
+        </Route>
+
+        {/* ---------- Waiter (handheld pramusaji, tanpa shift) ---------- */}
+        <Route
+          path="/waiter/open"
+          element={
+            <Surface surface="waiter">
+              <WaiterOpenPage />
+            </Surface>
+          }
+        />
+
+        <Route
+          element={
+            <Surface surface="waiter">
+              <RequireAuth roles={WAITER_ROLES} loginPath="/waiter/open" />
+            </Surface>
+          }
+        >
+          <Route path="/waiter" element={<WaiterPage />} />
         </Route>
 
         <Route

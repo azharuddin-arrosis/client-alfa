@@ -37,6 +37,8 @@ class OrderController extends Controller
         $orders = Order::query()
             ->with(['items', 'payments', 'table', 'user'])
             ->when($request->integer('branch_id'), fn ($query, $id) => $query->where('branch_id', $id))
+            ->when($request->boolean('mine'), fn ($query) => $query->where('user_id', $request->user()->id))
+            ->when($request->string('channel')->toString(), fn ($query, $channel) => $query->where('channel', $channel))
             ->when($request->integer('shift_id'), fn ($query, $id) => $query->where('shift_id', $id))
             ->when($request->string('status')->toString(), fn ($query, $status) => $query->where('status', $status))
             ->when($request->string('type')->toString(), fn ($query, $type) => $query->where('type', $type))

@@ -74,6 +74,7 @@ export function AdminLayout() {
           { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
           { label: 'KDS Dapur & Bar', icon: 'pos', to: canOpenKds ? '/kds' : undefined, soon: !canOpenKds, external: true },
           { label: 'Siap Diantar', icon: 'receipt', to: canOpenPos ? '/service' : undefined, soon: !canOpenPos, external: true },
+          { label: 'Waiter (handheld)', icon: 'users', to: '/waiter/open', external: true },
           { label: 'Denah Meja', icon: 'branch', to: canOpenFloor ? '/admin/floor-plan' : undefined, soon: !canOpenFloor, external: true },
         ],
       },

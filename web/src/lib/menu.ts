@@ -201,6 +201,8 @@ export interface ApiTable {
   capacity: number
   area: string | null
   is_active: boolean
+  status?: 'available' | 'occupied' | 'bill_printed' | 'dirty'
+  pax?: number | null
 }
 
 
