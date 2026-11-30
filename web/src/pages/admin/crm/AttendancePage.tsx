@@ -8,6 +8,7 @@ import type { AttendanceRow, QrToken } from '../../../lib/crm'
 import type { ApiBranch } from '../../../lib/menu'
 import { opsApi } from '../../../lib/ops'
 import type { OpsUserRow } from '../../../lib/ops'
+import { Select } from '../../../components/Select'
 import '../admin-extra.css'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -161,14 +162,14 @@ export function AttendancePage() {
       <div className="ax-filters">
         <div className="field">
           <label htmlFor="att-branch">Cabang</label>
-          <select id="att-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+          <Select id="att-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
             <option value="">Pilih cabang</option>
             {branches.map((branch) => (
               <option key={branch.id} value={branch.id}>
                 {branch.code} · {branch.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="field">
           <label htmlFor="att-date">Tanggal</label>

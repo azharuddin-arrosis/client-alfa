@@ -9,12 +9,21 @@ export interface SelectOption {
 }
 
 interface SearchSelectProps {
-  label: string
+  label?: string
   options: SelectOption[]
   value: string
   onChange: (value: string) => void
   placeholder?: string
   emptyText?: string
+  /** id untuk input (agar <label htmlFor> eksternal tetap bekerja). */
+  id?: string
+  disabled?: boolean
+  ariaLabel?: string
+  /** Sembunyikan label internal (dipakai komponen Select). */
+  hideLabel?: boolean
+  /** Class/style untuk elemen input (pengganti class pada <select> lama). */
+  inputClassName?: string
+  inputStyle?: React.CSSProperties
 }
 
 /**
@@ -27,8 +36,15 @@ export function SearchSelect({
   onChange,
   placeholder = 'Cari…',
   emptyText = 'Tidak ada pilihan.',
+  id: providedId,
+  disabled = false,
+  ariaLabel,
+  hideLabel = false,
+  inputClassName,
+  inputStyle,
 }: SearchSelectProps) {
-  const id = useId()
+  const generatedId = useId()
+  const id = providedId ?? generatedId
   const [inputValue, setInputValue] = useState('')
   const selected = options.find((option) => option.value === value) ?? null
 
@@ -67,7 +83,11 @@ export function SearchSelect({
 
   return (
     <div className="combobox">
-      {label ? (
+      {hideLabel ? (
+        <span className="sr-only" {...getLabelProps()}>
+          {label || ariaLabel || 'Pilih opsi'}
+        </span>
+      ) : label ? (
         <label className="combobox-label" {...getLabelProps()}>
           {label}
         </label>
@@ -79,14 +99,19 @@ export function SearchSelect({
 
       <div className="combobox-control">
         <input
-          {...getInputProps({ id, placeholder: selected ? selected.label : placeholder })}
-          className="combobox-input"
-          aria-label={label}
+          {...getInputProps({
+            id,
+            disabled,
+            placeholder: selected ? selected.label : placeholder,
+          })}
+          className={`combobox-input ${inputClassName ?? ''}`}
+          style={inputStyle}
+          aria-label={ariaLabel ?? label ?? 'Pilih opsi'}
         />
         <button
           type="button"
           className="combobox-caret"
-          {...getToggleButtonProps({ 'aria-label': `Buka pilihan ${label}` })}
+          {...getToggleButtonProps({ 'aria-label': `Buka pilihan ${label ?? ariaLabel ?? ''}`, disabled })}
         >
           <Icon name="chevron" size={16} />
         </button>

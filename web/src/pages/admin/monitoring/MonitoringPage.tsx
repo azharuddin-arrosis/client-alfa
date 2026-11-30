@@ -8,6 +8,7 @@ import { useDebounced } from '../../../components/filters'
 import { number } from '../../../lib/format'
 import { monitoringApi, rangeFromPreset } from '../../../lib/reports'
 import type { MonitorEvent, MonitorStats, PageMeta } from '../../../lib/reports'
+import { Select } from '../../../components/Select'
 import '../reports/reports.css'
 import './monitoring.css'
 
@@ -231,7 +232,7 @@ export function MonitoringPage() {
 
         <label className="rp-select">
           <span className="sr-only">Level</span>
-          <select
+          <Select
             value={level}
             onChange={(event) => {
               setLevel(event.target.value)
@@ -244,7 +245,7 @@ export function MonitoringPage() {
                 {item}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
 
         <input

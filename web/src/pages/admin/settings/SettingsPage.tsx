@@ -3,6 +3,7 @@ import { Icon } from '../../../components/Icon'
 import { Toast } from '../../../components/Toast'
 import { castSetting, opsApi } from '../../../lib/ops'
 import type { SettingRow } from '../../../lib/ops'
+import { Select } from '../../../components/Select'
 import '../admin-extra.css'
 
 export function SettingsPage() {
@@ -112,14 +113,14 @@ export function SettingsPage() {
                         <label htmlFor={`set-${row.key}`}>{row.label}</label>
 
                         {row.valueType === 'boolean' ? (
-                          <select
+                          <Select
                             id={`set-${row.key}`}
                             value={text}
                             onChange={(event) => setValues({ ...values, [row.key]: event.target.value })}
                           >
                             <option value="true">Aktif / Ya</option>
                             <option value="false">Nonaktif / Tidak</option>
-                          </select>
+                          </Select>
                         ) : row.valueType === 'json' ? (
                           <textarea
                             id={`set-${row.key}`}

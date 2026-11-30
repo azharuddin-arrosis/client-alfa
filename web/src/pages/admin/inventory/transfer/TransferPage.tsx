@@ -13,6 +13,7 @@ import { ItemsEditor, TransferPill, dateLabel, emptyLine } from '../purchase/sha
 import type { LineDraft } from '../purchase/shared'
 import '../purchase.css'
 import { PurchaseTabs } from '../../../../components/PurchaseTabs'
+import { Select } from '../../../../components/Select'
 
 type WarehouseWithBranch = Warehouse & { branch_id?: number }
 
@@ -283,17 +284,17 @@ export function TransferPage() {
             <div className="pur-grid-2">
               <div className="inv-field">
                 <label htmlFor="trf-from">Dari cabang</label>
-                <select id="trf-from" value={fromBranchId} onChange={(event) => setFromBranchId(event.target.value)}>
+                <Select id="trf-from" value={fromBranchId} onChange={(event) => setFromBranchId(event.target.value)}>
                   {branches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
                       {branch.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="inv-field">
                 <label htmlFor="trf-to">Ke cabang</label>
-                <select id="trf-to" value={toBranchId} onChange={(event) => setToBranchId(event.target.value)}>
+                <Select id="trf-to" value={toBranchId} onChange={(event) => setToBranchId(event.target.value)}>
                   <option value="">Pilih cabang…</option>
                   {branches
                     .filter((branch) => String(branch.id) !== fromBranchId)
@@ -302,7 +303,7 @@ export function TransferPage() {
                         {branch.name}
                       </option>
                     ))}
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -345,7 +346,7 @@ export function TransferPage() {
               <label htmlFor="trf-warehouse">
                 {action.kind === 'send' ? 'Gudang asal' : 'Gudang tujuan'}
               </label>
-              <select
+              <Select
                 id="trf-warehouse"
                 required
                 value={warehouseId}
@@ -359,7 +360,7 @@ export function TransferPage() {
                     {warehouse.code} · {warehouse.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             {action.kind === 'receive' && (

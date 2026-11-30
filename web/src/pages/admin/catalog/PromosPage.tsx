@@ -11,6 +11,7 @@ import { CatalogError, catalogApi } from '../../../lib/catalog'
 import type { Voucher } from '../../../lib/catalog'
 import type { ApiMenuItem } from '../../../lib/menu'
 import { number, rupiah } from '../../../lib/format'
+import { Select } from '../../../components/Select'
 import '../admin-extra.css'
 
 type Tab = 'voucher' | 'promo'
@@ -508,7 +509,7 @@ export function PromosPage() {
               </div>
               <div className="field">
                 <label htmlFor="vc-type">Tipe potongan</label>
-                <select
+                <Select
                   id="vc-type"
                   value={form.type}
                   onChange={(event) =>
@@ -517,7 +518,7 @@ export function PromosPage() {
                 >
                   <option value="percent">Persen (%)</option>
                   <option value="nominal">Nominal (Rp)</option>
-                </select>
+                </Select>
               </div>
               <div className="field">
                 <label htmlFor="vc-value">{form.type === 'percent' ? 'Nilai (%)' : 'Nilai (Rp)'}</label>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../../lib/api'
 import { QrCode } from '../../../components/QrCode'
 import type { ApiBranch } from '../../../lib/menu'
+import { Select } from '../../../components/Select'
 
 interface DiningTable {
   id: number
@@ -119,7 +120,7 @@ export function ChannelsPage() {
         </div>
         <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 600 }}>
           <span className="eyebrow">Cabang</span>
-          <select
+          <Select
             value={branchId ?? ''}
             onChange={(event) => setBranchId(Number(event.target.value) || null)}
             disabled={loading || branches.length === 0}
@@ -141,7 +142,7 @@ export function ChannelsPage() {
                 {branch.code ? ` · ${branch.code}` : ''}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
 

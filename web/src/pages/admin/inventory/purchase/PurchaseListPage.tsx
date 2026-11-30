@@ -21,6 +21,7 @@ import { ItemsEditor, PurchasePill, dateLabel, emptyLine, today } from './shared
 import type { LineDraft } from './shared'
 import '../purchase.css'
 import { PurchaseTabs } from '../../../../components/PurchaseTabs'
+import { Select } from '../../../../components/Select'
 
 const PER_PAGE = 10
 
@@ -224,7 +225,7 @@ export function PurchaseListPage() {
         placeholder="Cari kode PO atau supplier…"
           toolbarExtra={
             <>
-          <select
+          <Select
             className="pur-filter"
             value={status}
             onChange={(event) => {
@@ -238,7 +239,7 @@ export function PurchaseListPage() {
             <option value="approved">Disetujui</option>
             <option value="received">Diterima</option>
             <option value="cancelled">Dibatalkan</option>
-          </select>
+          </Select>
             </>
           }
           rowNumber
@@ -276,7 +277,7 @@ export function PurchaseListPage() {
             <div className="pur-grid-2">
               <div className="inv-field">
                 <label htmlFor="po-supplier">Supplier</label>
-                <select
+                <Select
                   id="po-supplier"
                   required
                   value={supplierId}
@@ -288,11 +289,11 @@ export function PurchaseListPage() {
                       {supplier.code} · {supplier.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="inv-field">
                 <label htmlFor="po-branch">Cabang</label>
-                <select
+                <Select
                   id="po-branch"
                   value={branchId}
                   onChange={(event) => setBranchId(event.target.value)}
@@ -302,7 +303,7 @@ export function PurchaseListPage() {
                       {branch.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 

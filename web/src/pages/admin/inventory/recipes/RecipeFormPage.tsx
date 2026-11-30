@@ -8,6 +8,7 @@ import { Toast } from '../../../../components/Toast'
 import { rupiah } from '../../../../lib/format'
 import { recipesApi } from '../../../../lib/recipes'
 import type { InventoryItemLite, MenuItemLite, Recipe, RecipeLine } from '../../../../lib/recipes'
+import { Select } from '../../../../components/Select'
 import '../recipes.css'
 
 interface LineDraft {
@@ -397,7 +398,7 @@ export function RecipeFormPage() {
         <div className="recipe-variant-bar">
           <div className="recipe-variant-pick">
             <label htmlFor="recipe-variant">Resep untuk</label>
-            <select
+            <Select
               id="recipe-variant"
               value={recipe?.id ?? ''}
               onChange={(event) => switchRecipe(event.target.value)}
@@ -407,19 +408,19 @@ export function RecipeFormPage() {
                   {row.variant_option_id ? `Varian: ${row.variant_option ?? '-'}` : 'Resep dasar'}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {availableVariants.length > 0 && (
             <div className="recipe-variant-pick">
-              <select value={newVariantId} onChange={(event) => setNewVariantId(event.target.value)}>
+              <Select value={newVariantId} onChange={(event) => setNewVariantId(event.target.value)}>
                 <option value="">Pilih varian…</option>
                 {availableVariants.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 type="button"
                 className="btn-ghost"
@@ -544,7 +545,7 @@ export function RecipeFormPage() {
               </div>
               <div className="rcp-field">
                 <label htmlFor="add-uom">Satuan</label>
-                <select
+                <Select
                   id="add-uom"
                   value={add.uom}
                   onChange={(event) => setAdd((current) => ({ ...current, uom: event.target.value }))}
@@ -555,7 +556,7 @@ export function RecipeFormPage() {
                       {uom}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="rcp-field">
                 <label htmlFor="add-wastage">Wastage %</label>
@@ -626,7 +627,7 @@ export function RecipeFormPage() {
                             />
                           </td>
                           <td>
-                            <select
+                            <Select
                               className="rcp-input"
                               value={draft.uom}
                               onChange={(event) => setDraft(line.id, { uom: event.target.value })}
@@ -636,7 +637,7 @@ export function RecipeFormPage() {
                                   {uom}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                           </td>
                           <td>
                             <input

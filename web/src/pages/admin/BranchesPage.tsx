@@ -8,6 +8,7 @@ import { Toast } from '../../components/Toast'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import type { ApiBranch } from '../../lib/menu'
+import { Select } from '../../components/Select'
 
 interface Draft {
   id?: number
@@ -282,7 +283,7 @@ export function BranchesPage() {
 
               <div className="field">
                 <label htmlFor="branch-timezone">Zona waktu</label>
-                <select
+                <Select
                   id="branch-timezone"
                   value={draft.timezone}
                   onChange={(event) => setDraft({ ...draft, timezone: event.target.value })}
@@ -290,7 +291,7 @@ export function BranchesPage() {
                   <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
                   <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
                   <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
-                </select>
+                </Select>
               </div>
 
               <div className="field span-2">

@@ -1554,3 +1554,17 @@ textarea.is-invalid {
 .success-modal-body h2 { font-size: 16px; }
 .success-modal-body p { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.5; }
 .success-modal .modal-foot { justify-content: flex-end; gap: 10px; }
+
+/* Searchable select (drop-in pengganti native <select>) */
+.select-combobox { min-width: 0; }
+.combobox-input:disabled { opacity: 0.65; background: #f4f6f8; cursor: not-allowed; }
+.combobox-item.is-disabled { opacity: 0.5; cursor: not-allowed; }
+.ax-filters .select-combobox { width: 100%; }
+.select-control .select-combobox { width: 100%; }
+.select-control .combobox-input {
+  height: 38px; min-height: 38px; padding: 0 34px 0 12px; border-radius: 10px;
+  background: #fff; font-size: 13px;
+}
+.select-control .combobox-caret { height: 28px; width: 28px; }
+.pur-line .select-combobox { min-width: 150px; }
+.rcp-grid .select-combobox, .inv-field .select-combobox { min-width: 140px; }

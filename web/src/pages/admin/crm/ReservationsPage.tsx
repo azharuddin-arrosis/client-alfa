@@ -11,6 +11,7 @@ import type { Reservation } from '../../../lib/crm'
 import type { ApiBranch } from '../../../lib/menu'
 import { opsApi } from '../../../lib/ops'
 import { number, rupiah } from '../../../lib/format'
+import { Select } from '../../../components/Select'
 import '../admin-extra.css'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -338,14 +339,14 @@ export function ReservationsPage() {
       <div className="ax-filters">
         <div className="field">
           <label htmlFor="res-branch">Cabang</label>
-          <select id="res-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+          <Select id="res-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
             <option value="">Semua cabang</option>
             {branches.map((branch) => (
               <option key={branch.id} value={branch.id}>
                 {branch.code} · {branch.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="field">
           <label htmlFor="res-date">Tanggal</label>
@@ -386,7 +387,7 @@ export function ReservationsPage() {
           <form onSubmit={submit}>
             <div className="field">
               <label htmlFor="rv-branch">Cabang</label>
-              <select
+              <Select
                 id="rv-branch"
                 required
                 value={form.branch_id}
@@ -398,7 +399,7 @@ export function ReservationsPage() {
                     {branch.code} · {branch.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="form-grid">
               <div className="field">
@@ -493,7 +494,7 @@ export function ReservationsPage() {
 
             <div className="field">
               <label htmlFor="rv-pay-method">Metode</label>
-              <select
+              <Select
                 id="rv-pay-method"
                 value={payMethod}
                 onChange={(event) => setPayMethod(event.target.value as typeof payMethod)}
@@ -502,7 +503,7 @@ export function ReservationsPage() {
                 <option value="qris">QRIS</option>
                 <option value="card">Kartu</option>
                 <option value="transfer">Transfer</option>
-              </select>
+              </Select>
             </div>
 
             <div className="field">

@@ -11,6 +11,7 @@ import type { DiningTable } from '../../../lib/catalog'
 import type { ApiBranch } from '../../../lib/menu'
 import { opsApi } from '../../../lib/ops'
 import { number } from '../../../lib/format'
+import { Select } from '../../../components/Select'
 import '../admin-extra.css'
 
 const emptyForm = { code: '', capacity: '4', area: '', is_active: true }
@@ -187,14 +188,14 @@ export function TablesPage() {
       <div className="ax-filters">
         <div className="field">
           <label htmlFor="tb-branch">Cabang</label>
-          <select id="tb-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+          <Select id="tb-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
             <option value="">Pilih cabang</option>
             {branches.map((branch) => (
               <option key={branch.id} value={branch.id}>
                 {branch.code} · {branch.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

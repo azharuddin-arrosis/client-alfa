@@ -1,6 +1,7 @@
 import type { InventoryItem } from '../../../../lib/inventory'
 import { rupiah } from '../../../../lib/format'
 import type { PurchaseStatus, TransferStatus } from '../../../../lib/purchase'
+import { Select } from '../../../../components/Select'
 
 export interface LineDraft {
   key: string
@@ -57,7 +58,7 @@ export function ItemsEditor({
 
         return (
           <div key={line.key} className={`pur-line ${withPrice ? '' : 'is-no-price'}`}>
-            <select
+            <Select
               value={line.inventory_item_id}
               onChange={(event) => {
                 const next = items.find((entry) => String(entry.id) === event.target.value)
@@ -74,7 +75,7 @@ export function ItemsEditor({
                   {entry.code} · {entry.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <div className="pur-qty">
               <input
                 inputMode="decimal"

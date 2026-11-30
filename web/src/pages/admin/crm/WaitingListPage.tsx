@@ -10,6 +10,7 @@ import type { WaitingEntry } from '../../../lib/crm'
 import type { ApiBranch } from '../../../lib/menu'
 import { opsApi } from '../../../lib/ops'
 import { number } from '../../../lib/format'
+import { Select } from '../../../components/Select'
 import '../admin-extra.css'
 
 const STATUS_LABEL: Record<WaitingEntry['status'], string> = {
@@ -241,14 +242,14 @@ export function WaitingListPage() {
       <div className="ax-filters">
         <div className="field">
           <label htmlFor="wl-branch">Cabang</label>
-          <select id="wl-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
+          <Select id="wl-branch" value={branchId} onChange={(event) => setBranchId(event.target.value)}>
             <option value="">Pilih cabang</option>
             {branches.map((branch) => (
               <option key={branch.id} value={branch.id}>
                 {branch.code} · {branch.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

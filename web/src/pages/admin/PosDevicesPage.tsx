@@ -9,6 +9,7 @@ import { Toast } from '../../components/Toast'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import type { ApiBranch } from '../../lib/menu'
+import { Select } from '../../components/Select'
 
 const PER_PAGE = 10
 
@@ -411,7 +412,7 @@ export function PosDevicesPage() {
 
             <div className="field">
               <label htmlFor="device-mode">Mode</label>
-              <select
+              <Select
                 id="device-mode"
                 value={form.mode}
                 onChange={(event) =>
@@ -421,12 +422,12 @@ export function PosDevicesPage() {
                 <option value="pos">Kasir (POS)</option>
                 <option value="waiter">Waiter (handheld)</option>
                 <option value="kds">KDS (layar dapur)</option>
-              </select>
+              </Select>
             </div>
 
             <div className="field">
               <label htmlFor="device-branch">Cabang</label>
-              <select
+              <Select
                 id="device-branch"
                 required
                 value={form.branch_id}
@@ -437,7 +438,7 @@ export function PosDevicesPage() {
                     {branch.code} · {branch.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>

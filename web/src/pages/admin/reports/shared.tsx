@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom'
 import { branches } from '../../../lib/mock'
 import { rangeFromPreset } from '../../../lib/reports'
 import type { RangePreset, ReportQuery } from '../../../lib/reports'
+import { Select } from '../../../components/Select'
 
 const PRESETS: { value: RangePreset; label: string }[] = [
   { value: 'today', label: 'Hari ini' },
@@ -66,7 +67,7 @@ export function ReportFilters({ value, onChange, showBranch = true, children }: 
       {showBranch && (
         <label className="rp-select">
           <span className="sr-only">Cabang</span>
-          <select
+          <Select
             value={value.branch_id ? String(value.branch_id) : ''}
             onChange={(event) =>
               onChange({
@@ -81,7 +82,7 @@ export function ReportFilters({ value, onChange, showBranch = true, children }: 
                 {branch.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
 

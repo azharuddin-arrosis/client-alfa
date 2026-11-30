@@ -15,6 +15,7 @@ import { OPNAME_STATUS_LABEL, opnameApi } from '../../../../lib/opname'
 import type { OpnameRow, OpnameStatus, PageMeta } from '../../../../lib/opname'
 import './opname.css'
 import { InventoryTabs } from '../../../../components/InventoryTabs'
+import { Select } from '../../../../components/Select'
 
 const PER_PAGE = 20
 
@@ -214,7 +215,7 @@ export function OpnameListPage() {
           toolbarExtra={
             <>
           <div className="inv-warehouse">
-            <select
+            <Select
               className="opn-filter"
               aria-label="Filter status"
               value={status}
@@ -230,7 +231,7 @@ export function OpnameListPage() {
                   {OPNAME_STATUS_LABEL[key]}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
             </>
           }

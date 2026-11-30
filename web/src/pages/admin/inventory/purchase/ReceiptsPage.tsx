@@ -16,6 +16,7 @@ import { ItemsEditor, dateLabel, emptyLine, today } from './shared'
 import type { LineDraft } from './shared'
 import '../purchase.css'
 import { PurchaseTabs } from '../../../../components/PurchaseTabs'
+import { Select } from '../../../../components/Select'
 
 const PER_PAGE = 10
 
@@ -207,7 +208,7 @@ export function ReceiptsPage() {
         placeholder="Cari kode GRN atau supplier…"
           toolbarExtra={
             <>
-          <select
+          <Select
             className="pur-filter"
             value={type}
             onChange={(event) => {
@@ -218,7 +219,7 @@ export function ReceiptsPage() {
             <option value="">Semua tipe</option>
             <option value="po">PO</option>
             <option value="dsd">DSD</option>
-          </select>
+          </Select>
             </>
           }
           rowNumber
@@ -256,7 +257,7 @@ export function ReceiptsPage() {
             <div className="pur-grid-2">
               <div className="inv-field">
                 <label htmlFor="dsd-supplier">Supplier</label>
-                <select
+                <Select
                   id="dsd-supplier"
                   required
                   value={supplierId}
@@ -268,11 +269,11 @@ export function ReceiptsPage() {
                       {supplier.code} · {supplier.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="inv-field">
                 <label htmlFor="dsd-warehouse">Gudang</label>
-                <select
+                <Select
                   id="dsd-warehouse"
                   required
                   value={warehouseId}
@@ -284,7 +285,7 @@ export function ReceiptsPage() {
                       {warehouse.code} · {warehouse.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 

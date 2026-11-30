@@ -10,6 +10,7 @@ import { api } from '../../lib/api'
 import { roleLabels } from '../../lib/mock'
 import type { ApiBranch, ApiUser } from '../../lib/menu'
 import type { Role } from '../../lib/types'
+import { Select } from '../../components/Select'
 
 const roleOptions = Object.keys(roleLabels) as Role[]
 const PER_PAGE = 10
@@ -342,7 +343,7 @@ export function UsersPage() {
 
               <div className="field">
                 <label htmlFor="new-role">Peran</label>
-                <select
+                <Select
                   id="new-role"
                   value={draft.role}
                   onChange={(event) => setDraft({ ...draft, role: event.target.value as Role })}
@@ -352,12 +353,12 @@ export function UsersPage() {
                       {roleLabels[role]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="field">
                 <label htmlFor="new-branch">Cabang</label>
-                <select
+                <Select
                   id="new-branch"
                   value={draft.branch_id}
                   onChange={(event) =>
@@ -373,7 +374,7 @@ export function UsersPage() {
                       {branch.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div className="field span-2">

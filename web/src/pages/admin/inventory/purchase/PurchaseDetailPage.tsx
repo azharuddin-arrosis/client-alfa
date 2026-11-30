@@ -10,6 +10,7 @@ import type { Warehouse } from '../../../../lib/inventory'
 import { purchaseApi } from '../../../../lib/purchase'
 import type { PurchaseOrder } from '../../../../lib/purchase'
 import { PurchasePill, dateLabel } from './shared'
+import { Select } from '../../../../components/Select'
 import '../purchase.css'
 
 interface ReceiveLine {
@@ -277,7 +278,7 @@ export function PurchaseDetailPage() {
             <div className="pur-grid-2">
               <div className="inv-field">
                 <label htmlFor="recv-warehouse">Gudang penerima</label>
-                <select
+                <Select
                   id="recv-warehouse"
                   required
                   value={warehouseId}
@@ -289,7 +290,7 @@ export function PurchaseDetailPage() {
                       {warehouse.code} · {warehouse.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="inv-field">
                 <label htmlFor="recv-date">Tanggal terima</label>

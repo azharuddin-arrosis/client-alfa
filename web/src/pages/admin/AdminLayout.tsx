@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
+import { Select } from '../../components/Select'
 import { OfflineBanner } from '../../components/OfflineBanner'
 import type { IconName } from '../../components/Icon'
 import { useAuth } from '../../lib/authContext'
@@ -363,24 +364,24 @@ export function AdminLayout() {
 
             <label className="select-control">
               <span className="sr-only">Cabang</span>
-              <select defaultValue={user.branch_id ?? 'all'}>
+              <Select defaultValue={user.branch_id ?? 'all'} aria-label="Cabang">
                 <option value="all">Semua cabang</option>
                 {branches.map((branch) => (
                   <option key={branch.id} value={branch.id}>
                     {branch.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="select-control">
               <span className="sr-only">Periode</span>
-              <select defaultValue="today">
+              <Select defaultValue="today" aria-label="Periode">
                 <option value="today">Hari ini</option>
                 <option value="7d">7 hari</option>
                 <option value="30d">30 hari</option>
                 <option value="mtd">Bulan berjalan</option>
-              </select>
+              </Select>
             </label>
 
             <details className="user-menu">

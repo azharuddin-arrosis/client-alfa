@@ -15,6 +15,7 @@ import type {
 } from '../../../../lib/opname'
 import '../opname/opname.css'
 import { InventoryTabs } from '../../../../components/InventoryTabs'
+import { Select } from '../../../../components/Select'
 
 type Tab = 'valuation' | 'low' | 'mutations' | 'variance'
 
@@ -389,14 +390,14 @@ export function InventoryReportsPage() {
             {tab === 'mutations' && (
               <label>
                 Tipe
-                <select value={type} onChange={(event) => setType(event.target.value)}>
+                <Select value={type} onChange={(event) => setType(event.target.value)}>
                   <option value="">Semua tipe</option>
                   {MUTATION_TYPES.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
           </div>

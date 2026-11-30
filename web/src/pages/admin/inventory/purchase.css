@@ -37,21 +37,22 @@
 .pur-lines {
   border: 1px solid var(--line);
   border-radius: 12px;
-  overflow: hidden;
+  /* visible agar dropdown item tidak terpotong */
+  overflow: visible;
   background: #fff;
 }
 
 .pur-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px 140px 120px 36px;
-  gap: 10px;
+  grid-template-columns: minmax(150px, 1fr) 86px 106px 96px 30px;
+  gap: 8px;
   align-items: center;
   padding: 9px 12px;
   border-bottom: 1px solid var(--line);
 }
 
 .pur-line.is-no-price {
-  grid-template-columns: minmax(0, 1fr) 130px 36px;
+  grid-template-columns: minmax(150px, 1fr) 86px 30px;
 }
 
 .pur-line-head {

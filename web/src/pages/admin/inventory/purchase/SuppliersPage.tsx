@@ -9,6 +9,7 @@ import { purchaseApi } from '../../../../lib/purchase'
 import type { BranchOption, Supplier, SupplierPayload } from '../../../../lib/purchase'
 import '../purchase.css'
 import { PurchaseTabs } from '../../../../components/PurchaseTabs'
+import { Select } from '../../../../components/Select'
 
 const emptyForm = (): SupplierPayload => ({
   code: '',
@@ -291,7 +292,7 @@ export function SuppliersPage() {
               </div>
               <div className="inv-field">
                 <label htmlFor="sup-branch">Cabang</label>
-                <select
+                <Select
                   id="sup-branch"
                   value={form.branch_id ?? ''}
                   onChange={(event) =>
@@ -304,18 +305,18 @@ export function SuppliersPage() {
                       {branch.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="inv-field">
                 <label htmlFor="sup-active">Status</label>
-                <select
+                <Select
                   id="sup-active"
                   value={form.is_active ? '1' : '0'}
                   onChange={(event) => setForm({ ...form, is_active: event.target.value === '1' })}
                 >
                   <option value="1">Aktif</option>
                   <option value="0">Nonaktif</option>
-                </select>
+                </Select>
               </div>
             </div>
 

@@ -27,6 +27,7 @@ import type {
   TableSession,
   VariantGroup,
 } from '../../lib/menu'
+import { Select } from '../../components/Select'
 
 const ORDER_TYPES = [
   { id: 'dine_in', label: 'Dine-in', hint: 'Makan di tempat' },
@@ -1344,7 +1345,7 @@ export function PosPage() {
                 <div className="pay-grid">
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label htmlFor="pos-table">Meja</label>
-                    <select
+                    <Select
                       id="pos-table"
                       value={tableCode}
                       onChange={(event) => setTableCode(event.target.value)}
@@ -1354,7 +1355,7 @@ export function PosPage() {
                           Meja {table.code}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label htmlFor="pos-pax">Jumlah tamu</label>
@@ -1516,7 +1517,7 @@ export function PosPage() {
               {splits.length > 0 && (
                 <div className="pay-section">
                   <span className="label">Bayar untuk</span>
-                  <select
+                  <Select
                     className="split-select"
                     value={String(selectedSplitId)}
                     onChange={(event) =>
@@ -1533,7 +1534,7 @@ export function PosPage() {
                           {split.label} · {rupiah(Math.max(0, split.amount - split.paid_total))}
                         </option>
                       ))}
-                  </select>
+                  </Select>
                   {selectedSplit && (
                     <input
                       className="line-note"
