@@ -217,7 +217,7 @@ export function InventoryPage() {
               : undefined
           }
           onPageChange={setPage}
-          emptyText="Belum ada bahan pada filter ini."
+          emptyText="Data belum bisa disajikan. Coba ubah pencarian atau filter."
         />
     </>
   )

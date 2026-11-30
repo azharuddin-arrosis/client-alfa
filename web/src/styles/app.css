@@ -1891,3 +1891,28 @@ textarea.is-invalid {
 .nav-subtoggle:hover { background: rgba(255, 255, 255, 0.07); color: #e7ecf2; }
 .nav-subtoggle svg { transition: transform 0.16s ease; }
 .nav-subtoggle.is-open svg { transform: rotate(180deg); }
+
+/* Empty state di combobox / filter */
+.combobox-empty {
+  display: flex; align-items: center; gap: 8px; text-align: left;
+  padding: 12px 10px; color: var(--muted); font-size: 12.5px; line-height: 1.45;
+}
+.combobox-empty svg { color: var(--gold); flex: 0 0 auto; opacity: .85; }
+
+/* Halaman 404 */
+.notfound-wrap {
+  min-height: 60vh; display: grid; place-items: center; padding: 32px;
+}
+.notfound-card {
+  max-width: 460px; text-align: center; display: grid; gap: 8px; justify-items: center;
+  background: #fff; border: 1px solid var(--line); border-radius: 18px;
+  padding: 30px 26px; box-shadow: var(--shadow-sm);
+}
+.notfound-icon {
+  width: 54px; height: 54px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--gold-soft); color: var(--gold-ink); border: 1px solid #ecdcb6;
+}
+.notfound-card h1 { font-family: var(--font-display); font-size: 20px; }
+.notfound-card p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.notfound-card .eyebrow { margin: 0; color: var(--gold-ink); letter-spacing: .18em; }
+.notfound-actions { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }

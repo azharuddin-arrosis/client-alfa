@@ -6,6 +6,7 @@ import { ADMIN_ROLES, FLOOR_ROLES, KDS_ROLES, POS_ROLES, WAITER_ROLES, homeFor }
 import type { Role } from './lib/types'
 import type { AuthSurface } from './lib/tokenStore'
 import { LoginPage } from './pages/LoginPage'
+import { Icon } from './components/Icon'
 import { AdminLayout } from './pages/admin/AdminLayout'
 import { BranchesPage } from './pages/admin/BranchesPage'
 import { DashboardPage } from './pages/admin/DashboardPage'
@@ -113,14 +114,28 @@ function NotFound() {
   const { user } = useAuth()
 
   return (
-    <div style={{ padding: 48, textAlign: 'center' }}>
-      <h1 style={{ fontFamily: 'var(--font-display)' }}>Halaman tidak ditemukan</h1>
-      <p style={{ color: 'var(--muted)', margin: '8px 0 20px' }}>
-        Tautan yang dibuka mungkin sudah dipindahkan.
-      </p>
-      <a className="btn-ghost" href={user ? homeFor(user) : '/login'}>
-        Kembali ke ruang kerja
-      </a>
+    <div className="notfound-wrap">
+      <div className="notfound-card">
+        <span className="notfound-icon">
+          <Icon name="kitchen" size={26} />
+        </span>
+        <p className="eyebrow">404</p>
+        <h1>Halaman tidak ditemukan</h1>
+        <p>
+          Tautan yang Anda buka mungkin sudah dipindahkan, atau menu ini belum tersedia untuk
+          role Anda. Data belum bisa disajikan pada alamat ini.
+        </p>
+        <div className="notfound-actions">
+          <a className="btn-primary" href={user ? homeFor(user) : '/login'}>
+            Kembali ke ruang kerja
+          </a>
+          {user && (
+            <a className="btn-ghost" href="/admin">
+              Buka dashboard
+            </a>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
@@ -177,6 +192,7 @@ export default function App() {
             <Route path="reports/shifts" element={<ShiftsReportPage />} />
             <Route path="reports/outlets" element={<OutletsReportPage />} />
             <Route path="monitoring" element={<MonitoringPage />} />
+            <Route path="*" element={<NotFound />} />
             <Route path="security" element={<SecurityPage />} />
             <Route path="customers" element={<CustomersPage />} />
             <Route path="reservations" element={<ReservationsPage />} />

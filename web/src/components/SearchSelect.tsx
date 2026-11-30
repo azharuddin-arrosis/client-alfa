@@ -35,7 +35,7 @@ export function SearchSelect({
   value,
   onChange,
   placeholder = 'Cari…',
-  emptyText = 'Tidak ada pilihan.',
+  emptyText = 'Data belum bisa disajikan. Coba ubah pencarian atau filter.',
   id: providedId,
   disabled = false,
   ariaLabel,
@@ -119,7 +119,10 @@ export function SearchSelect({
 
       <ul {...getMenuProps()} className={`combobox-menu ${isOpen ? 'is-open' : ''}`}>
         {isOpen && filtered.length === 0 && (
-          <li className="combobox-empty">{emptyText}</li>
+          <li className="combobox-empty">
+            <Icon name="kitchen" size={20} />
+            <span>{emptyText}</span>
+          </li>
         )}
         {isOpen &&
           filtered.map((option, index) => (

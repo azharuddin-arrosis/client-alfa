@@ -63,6 +63,36 @@ return Application::configure(basePath: dirname(__DIR__))
             ], 403);
         });
 
+        // Parameter ID tidak valid (mis. "NaN") jangan sampai jadi 500 SQLSTATE 22P02.
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, $request) {
+            $message = $e->getMessage();
+
+            if (str_contains($message, '22P02') || str_contains($message, 'invalid input syntax')) {
+                if (! $request->is('api/*') && ! $request->expectsJson()) {
+                    return null;
+                }
+
+                return response()->json([
+                    'message' => 'Data tidak ditemukan atau parameter tidak valid.',
+                    'code' => 'invalid_parameter',
+                ], 404);
+            }
+
+            return null;
+        });
+
+        // Cast "NaN"/nilai non-numerik ke int pada route binding.
+        $exceptions->render(function (\ValueError $e, $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => 'Parameter tidak valid.',
+                'code' => 'invalid_parameter',
+            ], 422);
+        });
+
         // Monitoring: catat exception tak tertangani ke system_events.
         // EventLogger menelan error DB sendiri agar tidak terjadi rekursi.
         $exceptions->report(function (Throwable $e): void {

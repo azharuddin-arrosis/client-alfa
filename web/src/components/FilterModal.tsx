@@ -62,6 +62,7 @@ export function FilterModal({ title = 'Filter', fields, values, onApply, onClose
                     onChange={(value) => set(field.key, value)}
                     options={[{ value: '', label: field.placeholder ?? 'Semua' }, ...field.options]}
                     placeholder={field.placeholder ?? 'Semua'}
+                    emptyText="Data filter belum bisa disajikan. Coba muat ulang halaman."
                   />
                 )
               }
