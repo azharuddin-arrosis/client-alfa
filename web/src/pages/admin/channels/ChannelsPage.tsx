@@ -31,6 +31,7 @@ export function ChannelsPage() {
   const [tablesLoading, setTablesLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
+  const [tab, setTab] = useState<'qr' | 'online'>('qr')
 
   const loadBranches = useCallback(async () => {
     setLoading(true)
@@ -144,6 +145,26 @@ export function ChannelsPage() {
         </label>
       </div>
 
+      <div className="dt-tabs" role="tablist" aria-label="Kanal pesanan">
+        {(
+          [
+            ['qr', 'QR per meja'],
+            ['online', 'Pesanan online'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={`dt-tab ${tab === key ? 'is-active' : ''}`}
+            onClick={() => setTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {error && (
         <p
           style={{
@@ -160,7 +181,7 @@ export function ChannelsPage() {
         </p>
       )}
 
-      <section className="card" style={{ marginBottom: 18 }}>
+      <section className="card" style={{ marginBottom: 18, display: tab === 'online' ? undefined : 'none' }}>
         <div className="card-head">
           <h2>Pesanan online</h2>
           <span className="hint">Takeaway, diantar, atau makan di tempat</span>
@@ -225,7 +246,7 @@ export function ChannelsPage() {
         </div>
       </section>
 
-      <section className="card qr-sheet">
+      <section className="card qr-sheet" style={{ display: tab === 'qr' ? undefined : 'none' }}>
         <div className="card-head">
           <h2>QR per meja</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

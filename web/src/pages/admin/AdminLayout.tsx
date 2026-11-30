@@ -42,7 +42,7 @@ const pageTitles: Record<string, string> = {
   '/admin/reports/shifts': 'Shift & kas',
   '/admin/reports/outlets': 'Multi-outlet',
   '/admin/monitoring': 'Monitoring',
-  '/admin/customers': 'Pelanggan',
+  '/admin/customers': 'Pelanggan & loyalty',
   '/admin/reservations': 'Reservasi',
   '/admin/waiting-list': 'Waiting list',
   '/admin/attendance': 'Absensi',
@@ -110,8 +110,7 @@ export function AdminLayout() {
         key: 'pelanggan-pesanan',
         label: 'Pesanan Pelanggan',
         items: [
-          { label: 'QR Self-Order', icon: 'menu', to: '/admin/channels' },
-          { label: 'Online Order', icon: 'pos', to: '/admin/channels' },
+          { label: 'QR & Online Order', icon: 'pos', to: '/admin/channels' },
           { label: 'Reservasi', icon: 'receipt', to: '/admin/reservations' },
           { label: 'Waiting List', icon: 'users', to: '/admin/waiting-list' },
         ],
@@ -147,7 +146,6 @@ export function AdminLayout() {
         label: 'Pelanggan & Loyalty',
         items: [
           { label: 'Pelanggan', icon: 'users', to: '/admin/customers' },
-          { label: 'Poin & Riwayat', icon: 'report', to: '/admin/customers' },
         ],
       },
       {
@@ -161,7 +159,6 @@ export function AdminLayout() {
           { label: 'Absensi', icon: 'check', to: '/admin/attendance' },
           { label: 'Performa Waiter', icon: 'report', to: '/admin/reports/service' },
           { label: 'Service Level', icon: 'report', to: '/admin/reports/service' },
-          { label: 'Jam Sibuk', icon: 'report', to: '/admin/reports/peak-hours' },
         ],
       },
       {

@@ -20,7 +20,7 @@ const formatDate = (value: string | null) =>
     ? new Date(value).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
     : '—'
 
-export function CustomersPage() {
+function CustomersPanel() {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [meta, setMeta] = useState<{ current: number; last: number; total: number } | null>(null)
   const [page, setPage] = useState(1)
@@ -213,16 +213,6 @@ export function CustomersPage() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Pelanggan</h1>
-          <p>Data pelanggan dan saldo poin loyalty. Poin dipakai saat redeem di kasir.</p>
-        </div>
-        <button type="button" className="btn-primary" onClick={openCreate}>
-          Tambah pelanggan
-        </button>
-      </div>
-
 
       {error && (
         <p className="form-error" role="alert">
@@ -230,7 +220,10 @@ export function CustomersPage() {
         </p>
       )}
 
-        <DataTable        query={query}
+        <DataTable
+        title="Pelanggan"
+        actions={<button type="button" className="btn-primary" onClick={openCreate}>Tambah pelanggan</button>}
+        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)
@@ -363,6 +356,175 @@ export function CustomersPage() {
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />
+    </>
+  )
+}
+
+
+function LoyaltyPanel() {
+  const [rows, setRows] = useState<Customer[]>([])
+  const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
+  const [detail, setDetail] = useState<Customer | null>(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+
+  useEffect(() => {
+    void (async () => {
+      setLoading(true)
+      try {
+        const response = await crmApi.customers.list({ perPage: 100 })
+        setRows(response.data)
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [])
+
+  const openDetail = async (customer: Customer) => {
+    setDetail(customer)
+    setDetailLoading(true)
+    try {
+      const response = await crmApi.customers.get(customer.id)
+      setDetail(response.data)
+    } finally {
+      setDetailLoading(false)
+    }
+  }
+
+  const filtered = rows.filter((row) => {
+    const term = query.toLowerCase()
+    return !term || row.name.toLowerCase().includes(term) || row.phone.includes(query)
+  })
+
+  const columns = useMemo<ColumnDef<Customer, unknown>[]>(
+    () => [
+      {
+        accessorKey: 'name',
+        header: 'Pelanggan',
+        cell: ({ row }) => (
+          <div className="branch-cell">
+            <span className="strong">{row.original.name}</span>
+            <small>{row.original.phone}</small>
+          </div>
+        ),
+      },
+      {
+        id: 'points',
+        header: 'Saldo poin',
+        enableSorting: false,
+        cell: ({ row }) => <span className="numeric strong">{number(row.original.loyalty_points ?? 0)}</span>,
+      },
+      {
+        id: 'joined',
+        header: 'Terdaftar',
+        enableSorting: false,
+        cell: ({ row }) => formatDate(row.original.created_at ?? null),
+      },
+      {
+        id: 'actions',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="dt-icon-actions">
+            <button type="button" className="btn-ghost btn-sm" onClick={() => void openDetail(row.original)}>
+              Riwayat poin
+            </button>
+          </div>
+        ),
+      },
+    ],
+    [],
+  )
+
+  return (
+    <>
+      <DataTable
+        title="Poin & riwayat"
+        subtitle="Saldo poin pelanggan (1 poin per Rp 1, dapat diubah di Pengaturan)."
+        rowNumber
+        columns={columns}
+        data={filtered}
+        loading={loading}
+        query={query}
+        onQueryChange={setQuery}
+        placeholder="Cari nama atau nomor HP…"
+        emptyText="Belum ada pelanggan."
+      />
+
+      {detail && (
+        <Drawer
+          title={`Riwayat poin — ${detail.name}`}
+          subtitle={detail.phone}
+          size="md"
+          onClose={() => setDetail(null)}
+        >
+          <div className="shift-row highlight" style={{ marginBottom: 10 }}>
+            <span>Saldo saat ini</span>
+            <strong>{number(detail.loyalty_points ?? 0)} poin</strong>
+          </div>
+
+          {detailLoading && <p style={{ color: 'var(--muted)' }}>Memuat riwayat…</p>}
+
+          {!detailLoading && (detail.loyalty_ledger?.length ?? 0) === 0 && (
+            <p style={{ color: 'var(--muted)' }}>Belum ada mutasi poin.</p>
+          )}
+
+          <div className="shift-grid">
+            {(detail.loyalty_ledger ?? []).map((entry) => (
+              <div className="shift-row" key={entry.id}>
+                <span>
+                  {entry.type === 'earn' ? 'Dapat poin' : entry.type === 'redeem' ? 'Tukar poin' : entry.type}
+                  {entry.note ? ` · ${entry.note}` : ''}
+                </span>
+                <strong style={{ color: entry.points >= 0 ? 'var(--ok)' : 'var(--danger)' }}>
+                  {entry.points >= 0 ? '+' : ''}
+                  {number(entry.points)}
+                </strong>
+              </div>
+            ))}
+          </div>
+        </Drawer>
+      )}
+    </>
+  )
+}
+
+type CustomerTab = 'pelanggan' | 'poin'
+
+export function CustomersPage() {
+  const [tab, setTab] = useState<CustomerTab>('pelanggan')
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Pelanggan &amp; loyalty</h1>
+          <p>Data pelanggan, saldo poin, dan riwayat mutasi poin.</p>
+        </div>
+      </div>
+
+      <div className="dt-tabs" role="tablist" aria-label="Bagian pelanggan">
+        {(
+          [
+            ['pelanggan', 'Pelanggan'],
+            ['poin', 'Poin & riwayat'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={`dt-tab ${tab === key ? 'is-active' : ''}`}
+            onClick={() => setTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'pelanggan' && <CustomersPanel />}
+      {tab === 'poin' && <LoyaltyPanel />}
     </>
   )
 }
