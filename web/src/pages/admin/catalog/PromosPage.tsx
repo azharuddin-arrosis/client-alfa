@@ -5,6 +5,8 @@ import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
 import { Icon } from '../../../components/Icon'
 import { Drawer } from '../../../components/Drawer'
+import { ListToolbar } from '../../../components/ListToolbar'
+import type { FilterField, FilterValues } from '../../../components/filters'
 import { Toast } from '../../../components/Toast'
 import { CatalogError, catalogApi } from '../../../lib/catalog'
 import type { Voucher } from '../../../lib/catalog'
@@ -48,6 +50,9 @@ const promoPrice = (item: ApiMenuItem) =>
 
 export function PromosPage() {
   const [tab, setTab] = useState<Tab>('voucher')
+  const [query, setQuery] = useState('')
+  const [filters, setFilters] = useState<FilterValues>({})
+  const [page, setPage] = useState(1)
 
   const [vouchers, setVouchers] = useState<Voucher[]>([])
   const [voucherLoading, setVoucherLoading] = useState(true)
@@ -64,6 +69,55 @@ export function PromosPage() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState<Voucher | null>(null)
   const [busy, setBusy] = useState(false)
+
+  const filterFields = useMemo<FilterField[]>(
+    () => [
+      {
+        kind: 'select',
+        key: 'status',
+        label: 'Status voucher',
+        placeholder: 'Semua status',
+        options: [
+          { value: 'active', label: 'Aktif' },
+          { value: 'inactive', label: 'Nonaktif' },
+        ],
+      },
+      {
+        kind: 'select',
+        key: 'type',
+        label: 'Tipe potongan',
+        placeholder: 'Semua tipe',
+        options: [
+          { value: 'percent', label: 'Persen (%)' },
+          { value: 'nominal', label: 'Nominal (Rp)' },
+        ],
+      },
+    ],
+    [],
+  )
+
+  const visibleVouchers = useMemo(() => {
+    const term = query.trim().toLowerCase()
+
+    return vouchers.filter((voucher) => {
+      const matchQuery =
+        !term ||
+        voucher.code.toLowerCase().includes(term) ||
+        String(voucher.label ?? '').toLowerCase().includes(term)
+      const matchStatus =
+        !filters.status ||
+        (filters.status === 'active' ? voucher.is_active : !voucher.is_active)
+      const matchType = !filters.type || voucher.type === filters.type
+
+      return matchQuery && matchStatus && matchType
+    })
+  }, [vouchers, query, filters])
+
+  const visiblePromos = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    if (!term) return promos
+    return promos.filter((item) => item.name.toLowerCase().includes(term))
+  }, [promos, query])
 
   const loadVouchers = useCallback(async () => {
     setVoucherLoading(true)
@@ -333,7 +387,11 @@ export function PromosPage() {
           role="tab"
           aria-selected={tab === 'voucher'}
           className={tab === 'voucher' ? 'is-active' : ''}
-          onClick={() => setTab('voucher')}
+          onClick={() => {
+            setTab('voucher')
+            setPage(1)
+            setQuery('')
+          }}
         >
           Voucher
         </button>
@@ -342,11 +400,30 @@ export function PromosPage() {
           role="tab"
           aria-selected={tab === 'promo'}
           className={tab === 'promo' ? 'is-active' : ''}
-          onClick={() => setTab('promo')}
+          onClick={() => {
+            setTab('promo')
+            setPage(1)
+            setQuery('')
+          }}
         >
           Promo menu
         </button>
       </div>
+
+      <ListToolbar
+        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder={tab === 'voucher' ? 'Cari kode atau label voucher…' : 'Cari nama menu…'}
+        fields={tab === 'voucher' ? filterFields : []}
+        filters={filters}
+        onApplyFilters={(values) => {
+          setFilters(values)
+          setPage(1)
+        }}
+      />
 
       {error && (
         <p className="form-error" role="alert">
@@ -365,8 +442,15 @@ export function PromosPage() {
             <DataTable
               rowNumber
               columns={voucherColumns}
-              data={vouchers}
+              data={visibleVouchers.slice((page - 1) * 10, page * 10)}
               loading={voucherLoading}
+              page={{
+                current: Math.min(page, Math.max(1, Math.ceil(visibleVouchers.length / 10))),
+                last: Math.max(1, Math.ceil(visibleVouchers.length / 10)),
+                total: visibleVouchers.length,
+                perPage: 10,
+              }}
+              onPageChange={setPage}
               emptyText="Belum ada voucher. Tambah voucher pertama untuk mulai."
             />
           )}
@@ -383,7 +467,14 @@ export function PromosPage() {
             <DataTable
               rowNumber
               columns={promoColumns}
-              data={promos}
+              data={visiblePromos.slice((page - 1) * 10, page * 10)}
+              page={{
+                current: Math.min(page, Math.max(1, Math.ceil(visiblePromos.length / 10))),
+                last: Math.max(1, Math.ceil(visiblePromos.length / 10)),
+                total: visiblePromos.length,
+                perPage: 10,
+              }}
+              onPageChange={setPage}
               emptyText="Belum ada promo menu."
             />
           )}

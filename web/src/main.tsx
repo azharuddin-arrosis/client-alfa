@@ -4,8 +4,10 @@ import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { installGlobalErrorHandlers } from './lib/errorTracking.ts'
+import { installFormValidation } from './lib/formValidation.ts'
 
 installGlobalErrorHandlers()
+installFormValidation()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

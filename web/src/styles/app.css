@@ -1446,3 +1446,14 @@ th.dt-row-number { padding: 11px 10px; text-align: center; }
   }
   .receipt-sheet .no-print { display: none !important; }
 }
+
+/* Validasi inline (gaya jQuery validate) */
+.field-error.inline { margin-top: 6px; display: block; }
+input.is-invalid,
+select.is-invalid,
+textarea.is-invalid {
+  border-color: var(--danger) !important;
+  background: #fffafa !important;
+  box-shadow: 0 0 0 3px rgba(229, 84, 75, 0.12) !important;
+}
+.field.has-error > label { color: #8c2f29; }
