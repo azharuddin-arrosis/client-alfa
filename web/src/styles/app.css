@@ -1627,3 +1627,78 @@ textarea.is-invalid {
 .cart-addons li { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); }
 .cart-addons em { font-style: normal; color: var(--ink); }
 .cart-addon-actions { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+
+/* ============================================================
+   POS — modal tambah item (gambar kiri) & checkout (daftar kiri)
+   ============================================================ */
+.item-modal { width: min(920px, 100%); }
+.item-modal-grid {
+  display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 18px; align-items: start;
+}
+.item-media { position: sticky; top: 0; display: grid; gap: 10px; }
+.item-media-zoom {
+  position: relative; display: block; width: 100%; padding: 0; border: 0;
+  border-radius: 14px; overflow: hidden; background: #eef1f5; cursor: zoom-in;
+}
+.item-media-zoom .item-modal-image {
+  width: 100%; height: 240px; object-fit: cover; display: block;
+}
+.item-media-hint {
+  position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px;
+  background: rgba(20, 24, 29, 0.62); color: #fff; font-size: 10.5px; letter-spacing: 0.02em;
+}
+.item-media-empty {
+  display: grid; place-items: center; height: 240px; border-radius: 14px;
+  background: #eef1f5; color: var(--muted); font-size: 12px;
+}
+.item-media-info { display: grid; gap: 6px; justify-items: start; }
+.item-media-info strong { font-size: 15px; }
+.item-media-price { font-family: var(--font-display); font-size: 16px; color: #8a6a1d; }
+.item-media-price s { font-size: 12px; color: var(--muted); }
+.item-options { min-width: 0; display: grid; gap: 14px; align-content: start; }
+
+.checkout-panel { width: min(980px, 100%); }
+.checkout-grid {
+  display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 18px; align-items: start;
+}
+.checkout-lines {
+  display: flex; flex-direction: column; gap: 8px; min-height: 0;
+  border: 1px solid var(--line); border-radius: 14px; background: #fbfcfd;
+  max-height: min(60vh, 520px); overflow: hidden;
+}
+.checkout-lines-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12.5px;
+}
+.checkout-lines-head span { color: var(--muted); font-size: 11.5px; }
+.checkout-lines-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 10px; display: grid; gap: 8px; }
+.checkout-line { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 6px; }
+.checkout-line-top { display: flex; align-items: flex-start; gap: 8px; }
+.checkout-line-name { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.checkout-line-name strong { font-size: 12.8px; font-weight: 600; }
+.checkout-line-name small { color: var(--muted); font-size: 11.5px; }
+.checkout-line-total { font-family: var(--font-display); font-size: 12.5px; color: #8a6a1d; white-space: nowrap; }
+.checkout-line-note { font-size: 11px; color: var(--muted); font-style: italic; }
+.checkout-lines-foot {
+  display: flex; justify-content: space-between; padding: 10px 12px;
+  border-top: 1px solid var(--line); font-size: 12.5px; background: #fff;
+}
+.checkout-pay { min-width: 0; display: grid; gap: 14px; align-content: start; }
+
+/* Lightbox gambar menu */
+.zoom-overlay { background: rgba(10, 13, 17, 0.86); display: grid; place-items: center; padding: 24px; }
+.zoom-image { max-width: min(920px, 94vw); max-height: 88vh; border-radius: 14px; box-shadow: var(--shadow-md); }
+.zoom-close {
+  position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.12); color: #fff;
+  display: grid; place-items: center;
+}
+
+@media (max-width: 860px) {
+  .item-modal-grid, .checkout-grid { grid-template-columns: 1fr; }
+  .item-media { position: static; }
+  .item-media-zoom .item-modal-image, .item-media-empty { height: 200px; }
+  .checkout-lines { max-height: 240px; }
+}

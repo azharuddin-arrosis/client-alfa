@@ -127,6 +127,7 @@ export function PosPage() {
   const [modalQty, setModalQty] = useState(1)
   const [addonQty, setAddonQty] = useState<Record<number, number>>({})
   const [adding, setAdding] = useState(false)
+  const [zoomImage, setZoomImage] = useState<string | null>(null)
   const [flying, setFlying] = useState<null | {
     id: number
     image: string
@@ -1216,6 +1217,15 @@ export function PosPage() {
         </aside>
       </div>
 
+      {zoomImage && (
+        <div className="pos-overlay zoom-overlay" onMouseDown={() => setZoomImage(null)}>
+          <img className="zoom-image" src={zoomImage} alt="" onMouseDown={(e) => e.stopPropagation()} />
+          <button type="button" className="zoom-close" onClick={() => setZoomImage(null)} aria-label="Tutup">
+            <Icon name="close" />
+          </button>
+        </div>
+      )}
+
       {activeItem && (
         <div
           className="pos-overlay"
@@ -1243,10 +1253,43 @@ export function PosPage() {
               </button>
             </div>
 
-            <div className="pay-body">
-              {activeItem.image && (
-                <img ref={itemImageRef} className="item-modal-image" src={activeItem.image} alt={activeItem.name} />
-              )}
+            <div className="pay-body item-modal-grid">
+              <aside className="item-media">
+                {activeItem.image ? (
+                  <button
+                    type="button"
+                    className="item-media-zoom"
+                    onClick={() => setZoomImage(activeItem.image)}
+                    aria-label="Perbesar gambar"
+                  >
+                    <img
+                      ref={itemImageRef}
+                      className="item-modal-image"
+                      src={activeItem.image}
+                      alt={activeItem.name}
+                    />
+                    <span className="item-media-hint">Klik untuk perbesar</span>
+                  </button>
+                ) : (
+                  <div className="item-media-empty">Tanpa foto</div>
+                )}
+
+                <div className="item-media-info">
+                  <strong>{activeItem.name}</strong>
+                  <span className="item-media-price">
+                    {activeItem.price_final !== activeItem.price && (
+                      <s>{rupiah(activeItem.price)}</s>
+                    )}{' '}
+                    {rupiah(activeItem.price_final)}
+                  </span>
+                  {activeItem.promo_label && (
+                    <span className="pill warn">{activeItem.promo_label}</span>
+                  )}
+                  {activeItem.is_bestseller && <span className="pill ok">Best seller</span>}
+                </div>
+              </aside>
+
+              <div className="item-options">
 
               {activeVariantGroups.length > 0 && (
                 <div className="pay-section">
@@ -1409,6 +1452,7 @@ export function PosPage() {
                   onChange={(event) => setModalNote(event.target.value)}
                 />
               </div>
+              </div>
             </div>
 
             <div className="pay-foot">
@@ -1441,7 +1485,7 @@ export function PosPage() {
             if (event.target === event.currentTarget) setCheckoutOpen(false)
           }}
         >
-          <div className="pay-panel" role="dialog" aria-modal="true" aria-label="Checkout">
+          <div className="pay-panel checkout-panel" role="dialog" aria-modal="true" aria-label="Checkout">
             <div className="pay-head">
               <div>
                 <h2>Checkout</h2>
@@ -1459,7 +1503,59 @@ export function PosPage() {
               </button>
             </div>
 
-            <div className="pay-body">
+            <div className="pay-body checkout-grid">
+              <aside className="checkout-lines" aria-label="Daftar pesanan">
+                <div className="checkout-lines-head">
+                  <strong>Pesanan</strong>
+                  <span>{itemCount} item</span>
+                </div>
+
+                <div className="checkout-lines-body">
+                  {renderCart.map(({ line, addons }) => (
+                    <div className="checkout-line" key={line.key}>
+                      <div className="checkout-line-top">
+                        {line.image ? (
+                          <img className="cart-thumb" src={line.image} alt="" />
+                        ) : (
+                          <span className="cart-thumb cart-thumb-empty" />
+                        )}
+                        <div className="checkout-line-name">
+                          <strong>{line.name}</strong>
+                          <small>
+                            {line.qty} × {rupiah(line.price)}
+                          </small>
+                          {line.variantSummary && <small>{line.variantSummary}</small>}
+                        </div>
+                        <span className="checkout-line-total">
+                          {rupiah(line.price * line.qty)}
+                        </span>
+                      </div>
+
+                      {addons.length > 0 && (
+                        <ul className="cart-addons">
+                          {addons.map((addon) => (
+                            <li key={addon.key}>
+                              <span>
+                                + {addon.name} <em>×{addon.qty}</em>
+                              </span>
+                              <span>{rupiah(addon.price * addon.qty)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {line.note && <p className="checkout-line-note">{line.note}</p>}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="checkout-lines-foot">
+                  <span>Subtotal</span>
+                  <strong>{rupiah(subtotal)}</strong>
+                </div>
+              </aside>
+
+              <div className="checkout-pay">
               <div className="pay-section">
                 <span className="label">Tipe pesanan</span>
                 <div className="type-grid">
@@ -1734,6 +1830,7 @@ export function PosPage() {
                 </p>
               )}
             </div>
+              </div>
 
             <div className="pay-foot">
               <button type="button" className="btn-ghost" onClick={() => setCheckoutOpen(false)}>
