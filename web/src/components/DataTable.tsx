@@ -365,7 +365,6 @@ export function DataTable<T>({
 
           {page && onPageSizeChange && (
             <label className="dt-size">
-              <span>Tampilkan</span>
               <select
                 value={size}
                 onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
