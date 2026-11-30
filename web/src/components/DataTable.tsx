@@ -361,23 +361,7 @@ export function DataTable<T>({
         <div className="dt-toolbar">
           {canSearch && (
             <div className="dt-search">
-              {fields.length > 0 && onApplyFilters ? (
-                <button
-                  type="button"
-                  className={`dt-search-filter ${activeFilters > 0 ? 'is-active' : ''}`}
-                  onClick={() => setFilterOpen(true)}
-                  aria-haspopup="dialog"
-                  title={
-                    activeFilters > 0 ? `Filter (${activeFilters} aktif)` : 'Filter'
-                  }
-                  aria-label="Buka filter"
-                >
-                  <Icon name="settings" size={15} />
-                  {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
-                </button>
-              ) : (
-                <Icon name="search" size={16} />
-              )}
+              <Icon name="search" size={16} />
               <input
                 value={activeQuery}
                 onChange={(event) =>
@@ -401,6 +385,21 @@ export function DataTable<T>({
                 </button>
               )}
             </div>
+          )}
+
+          {fields.length > 0 && onApplyFilters && (
+            <button
+              type="button"
+              className={`dt-filter ${activeFilters > 0 ? 'is-active' : ''}`}
+              onClick={() => setFilterOpen(true)}
+              aria-haspopup="dialog"
+              title={activeFilters > 0 ? `Filter (${activeFilters} aktif)` : 'Filter'}
+              aria-label="Buka filter"
+            >
+              <Icon name="settings" size={15} />
+              <span className="dt-filter-label">Filter</span>
+              {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
+            </button>
           )}
 
           {toolbarExtra}
