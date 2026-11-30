@@ -67,10 +67,29 @@ pnpm dev                  # http://localhost:5173
 | Queue/Cache | Redis 7 + Horizon (`predis` client) |
 | Test | Pest (API), Vitest + Playwright (web) |
 
+## Akun demo
+
+| Peran | Email | Password | Halaman |
+|---|---|---|---|
+| Owner | `owner@resto.test` | `password` | `/admin` |
+| Branch Manager | `manager.jakarta@resto.test` | `password` | `/admin` |
+| Kasir | `kasir@resto.test` | `password` (PIN `1234`) | `/pos` |
+
+Detail endpoint auth: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md).
+
+## Halaman web
+
+| Route | Isi |
+|---|---|
+| `/login` | Login 2 panel + akun demo |
+| `/admin` | Dashboard grup: KPI, penjualan per cabang, perlu perhatian |
+| `/admin/users` | Daftar pengguna + filter + modal tambah pengguna |
+| `/pos` | POS kasir: status bar, grid menu, cart, pajak, pembayaran, struk |
+
 ## Roadmap pengerjaan
 
 1. ✅ Fondasi — monorepo, docker-compose, health check
-2. ⏳ Auth + RBAC (users, branches, 9 role, PIN)
+2. ✅ Auth + RBAC (users, branches, 9 role, PIN) + UI login/admin/POS (mock data)
 3. ⏳ Inventory inti (items, multi-UoM, BOM, stock ledger)
 4. ⏳ POS inti (order, payment, tax, shift)
 5. ⏳ Offline sync (outbox, idempotensi)

@@ -1,0 +1,96 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { api, ApiError } from './api'
+import { AuthContext } from './authContext'
+import type { AuthValue } from './authContext'
+import { mockLogin } from './mock'
+import { clearSession, getSession, saveSession } from './tokenStore'
+import type { AuthSession, User } from './types'
+
+const FORCE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+
+interface State {
+  user: User | null
+  token: string | null
+  ready: boolean
+  demo: boolean
+}
+
+const EMPTY: State = { user: null, token: null, ready: false, demo: false }
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<State>(EMPTY)
+
+  useEffect(() => {
+    let cancelled = false
+
+    getSession().then(async (session) => {
+      if (cancelled) return
+      if (!session) {
+        setState({ ...EMPTY, ready: true })
+        return
+      }
+      if (session.token.startsWith('mock-')) {
+        setState({ user: session.user, token: session.token, ready: true, demo: true })
+        return
+      }
+      try {
+        const user = await api.me(session.token)
+        if (!cancelled) {
+          setState({ user, token: session.token, ready: true, demo: false })
+        }
+      } catch {
+        await clearSession()
+        if (!cancelled) setState({ ...EMPTY, ready: true })
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const login = useCallback(async (email: string, password: string): Promise<User> => {
+    const apply = async (session: AuthSession, demo: boolean) => {
+      await saveSession(session)
+      setState({ user: session.user, token: session.token, ready: true, demo })
+      return session.user
+    }
+
+    if (FORCE_MOCK) {
+      return apply(mockLogin(email, password), true)
+    }
+
+    try {
+      return await apply(await api.login(email, password), false)
+    } catch (error) {
+      const reachable = error instanceof ApiError && error.status >= 400 && error.status < 500
+      if (reachable) throw error
+      // Backend belum tersedia: jatuh ke mode demo agar UI tetap bisa dievaluasi.
+      return apply(mockLogin(email, password), true)
+    }
+  }, [])
+
+  const logout = useCallback(async () => {
+    const token = state.token
+    if (token && !token.startsWith('mock-')) {
+      await api.logout(token).catch(() => undefined)
+    }
+    await clearSession()
+    setState({ ...EMPTY, ready: true })
+  }, [state.token])
+
+  const value = useMemo<AuthValue>(
+    () => ({
+      user: state.user,
+      token: state.token,
+      ready: state.ready,
+      demo: state.demo,
+      login,
+      logout,
+    }),
+    [state, login, logout],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}

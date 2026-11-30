@@ -11,27 +11,36 @@ Aplikasi punya dua "dunia" dengan kebutuhan visual berbeda, tapi satu sistem des
 
 ## 2. Palet Warna
 
-```css
-/* Mode Operasional (POS/KDS) — gelap, kontras tinggi */
---pos-bg: #0E141B;          /* latar gelap kehijauan */
---pos-surface: #1A2430;     /* kartu/panel */
---pos-ink: #F2F6F9;         /* teks utama */
---pos-muted: #8A97A5;       /* teks sekunder */
---pos-accent: #35C57C;      /* aksi sukses / bayar — hijau terang */
---pos-warn: #FFB020;        /* pending / perlu perhatian */
---pos-danger: #FF5C5C;      /* batal / void */
+Prinsip: **netral + emas**. Tidak ada hijau/biru sebagai warna brand — aksen hanya emas hangat, status memakai warna fungsional (hijau sukses / kuning peringatan / merah bahaya) secara terbatas.
 
-/* Mode Manajemen — terang, tenang */
---mgmt-bg: #F7F8FA;
---mgmt-surface: #FFFFFF;
---mgmt-ink: #1B2430;
---mgmt-muted: #6B7684;
---mgmt-accent: #0E7C66;     /* hijau laut dalam — identitas brand */
---mgmt-accent-2: #C8A24B;   /* aksen emas, sentuhan "resto" */
---mgmt-line: #E6EAEF;
+```css
+/* Brand */
+--gold: #C8A24B;            /* aksen utama: CTA, angka kunci, item aktif */
+--gold-soft: #F3E9CF;
+--gold-ink: #6B5216;
+
+/* Mode Manajemen (terang, tenang) */
+--bg: #F7F8FA;
+--surface: #FFFFFF;
+--ink: #1B2430;
+--muted: #6B7684;
+--line: #E6EAEF;
+
+/* Mode Operasional (POS/KDS — gelap, kontras tinggi) */
+--pos-bg: #14181D;
+--pos-surface: #1D232B;
+--pos-surface-2: #252D37;
+--pos-ink: #F2F5F8;
+--pos-muted: #94A0AE;
+--pos-line: #2C3541;
+
+/* Status (fungsional, dipakai hemat) */
+--ok: #4F9D69;
+--warn: #E8A33D;
+--danger: #E5544B;
 ```
 
-**Aksen emas** (`#C8A24B`) dipakai hemat — hanya untuk penanda status penting (mis. selisih opname, persetujuan) — memberi identitas "resto" tanpa jadi template cream/terracotta.
+**Aksen emas** dipakai hemat: tombol bayar, angka total, item navigasi aktif, dan penanda status penting (mis. selisih opname, persetujuan PO). Sisanya netral agar data yang menonjol, bukan dekorasi.
 
 ## 3. Tipografi
 
