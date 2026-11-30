@@ -198,7 +198,6 @@ export function SuppliersPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -206,7 +205,6 @@ export function SuppliersPage() {
           loading={loading}
           emptyText="Belum ada supplier."
         />
-      </section>
 
       {creating && (
         <Drawer

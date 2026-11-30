@@ -121,7 +121,6 @@ export function ShiftsReportPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -129,7 +128,6 @@ export function ShiftsReportPage() {
           loading={loading}
           emptyText="Belum ada shift pada periode ini."
         />
-      </section>
     </>
   )
 }

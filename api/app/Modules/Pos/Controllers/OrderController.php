@@ -28,7 +28,7 @@ class OrderController extends Controller
     {
         abort_unless($request->user()->can('order.read'), 403);
 
-        $perPage = min(100, max(1, $request->integer('per_page', 15)));
+        $perPage = min(100, max(1, $request->integer('per_page', 10)));
         $sort = in_array($request->string('sort')->toString(), ['paid_at', 'grand_total', 'code'], true)
             ? $request->string('sort')->toString()
             : 'id';

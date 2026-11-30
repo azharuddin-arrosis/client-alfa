@@ -3,7 +3,6 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../../../components/DataTable'
-import { ListToolbar } from '../../../../components/ListToolbar'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
 import { Drawer } from '../../../../components/Drawer'
 import { SearchSelect } from '../../../../components/SearchSelect'
@@ -196,34 +195,6 @@ export function OpnameListPage() {
         </button>
       </div>
 
-      <ListToolbar
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value)
-          setPage(1)
-        }}
-        placeholder="Cari kode opname…"
-      >
-        <div className="inv-warehouse">
-          <select
-            className="opn-filter"
-            aria-label="Filter status"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value)
-              setPage(1)
-            }}
-            style={{ height: 38, padding: '0 10px', borderRadius: 9, border: '1px solid var(--line)', background: '#fff' }}
-          >
-            <option value="">Semua status</option>
-            {(Object.keys(OPNAME_STATUS_LABEL) as OpnameStatus[]).map((key) => (
-              <option key={key} value={key}>
-                {OPNAME_STATUS_LABEL[key]}
-              </option>
-            ))}
-          </select>
-        </div>
-      </ListToolbar>
 
       {error && !creating && (
         <p className="form-error" role="alert">
@@ -231,8 +202,35 @@ export function OpnameListPage() {
         </p>
       )}
 
-      <section className="card">
-        <DataTable
+        <DataTable        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder="Cari kode opname…"
+          toolbarExtra={
+            <>
+          <div className="inv-warehouse">
+            <select
+              className="opn-filter"
+              aria-label="Filter status"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value)
+                setPage(1)
+              }}
+              style={{ height: 38, padding: '0 10px', borderRadius: 9, border: '1px solid var(--line)', background: '#fff' }}
+            >
+              <option value="">Semua status</option>
+              {(Object.keys(OPNAME_STATUS_LABEL) as OpnameStatus[]).map((key) => (
+                <option key={key} value={key}>
+                  {OPNAME_STATUS_LABEL[key]}
+                </option>
+              ))}
+            </select>
+          </div>
+            </>
+          }
           rowNumber
           columns={columns}
           data={rows}
@@ -250,7 +248,6 @@ export function OpnameListPage() {
           onPageChange={setPage}
           emptyText="Belum ada opname. Buat opname baru untuk mulai menghitung."
         />
-      </section>
 
       {creating && (
         <Drawer

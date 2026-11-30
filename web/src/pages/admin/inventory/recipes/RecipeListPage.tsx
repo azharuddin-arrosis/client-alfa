@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../../../components/DataTable'
 import { Icon } from '../../../../components/Icon'
-import { ListToolbar } from '../../../../components/ListToolbar'
 import { rupiah } from '../../../../lib/format'
 import { recipesApi } from '../../../../lib/recipes'
 import type { MenuItemLite, Recipe } from '../../../../lib/recipes'
@@ -174,11 +173,6 @@ export function RecipeListPage() {
         </div>
       </div>
 
-      <ListToolbar
-        query={query}
-        onQueryChange={setQuery}
-        placeholder="Cari nama menu…"
-      />
 
       {error && (
         <p className="form-error" role="alert">
@@ -186,14 +180,14 @@ export function RecipeListPage() {
         </p>
       )}
 
-      <section className="card">
-        <DataTable
+        <DataTable        query={query}
+        onQueryChange={setQuery}
+        placeholder="Cari nama menu…"
           columns={columns}
           data={rows}
           loading={loading}
           emptyText="Belum ada menu pada pencarian ini."
         />
-      </section>
     </>
   )
 }

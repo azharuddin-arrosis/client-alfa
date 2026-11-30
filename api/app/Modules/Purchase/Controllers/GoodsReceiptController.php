@@ -23,7 +23,7 @@ class GoodsReceiptController extends Controller
     {
         abort_unless($request->user()->can('grn.create'), 403);
 
-        $perPage = min(100, max(1, $request->integer('per_page', 15)));
+        $perPage = min(100, max(1, $request->integer('per_page', 10)));
 
         $receipts = GoodsReceipt::query()
             ->with('supplier', 'warehouse', 'items.item')

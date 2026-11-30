@@ -5,7 +5,6 @@ import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
 import { Icon } from '../../../components/Icon'
 import { Drawer } from '../../../components/Drawer'
-import { ListToolbar } from '../../../components/ListToolbar'
 import type { FilterField, FilterValues } from '../../../components/filters'
 import { Toast } from '../../../components/Toast'
 import { CatalogError, catalogApi } from '../../../lib/catalog'
@@ -410,20 +409,6 @@ export function PromosPage() {
         </button>
       </div>
 
-      <ListToolbar
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value)
-          setPage(1)
-        }}
-        placeholder={tab === 'voucher' ? 'Cari kode atau label voucher…' : 'Cari nama menu…'}
-        fields={tab === 'voucher' ? filterFields : []}
-        filters={filters}
-        onApplyFilters={(values) => {
-          setFilters(values)
-          setPage(1)
-        }}
-      />
 
       {error && (
         <p className="form-error" role="alert">
@@ -439,7 +424,18 @@ export function PromosPage() {
               kasir lewat kode voucher.
             </div>
           ) : (
-            <DataTable
+            <DataTable        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder={tab === 'voucher' ? 'Cari kode atau label voucher…' : 'Cari nama menu…'}
+        fields={tab === 'voucher' ? filterFields : []}
+        filters={filters}
+        onApplyFilters={(values) => {
+          setFilters(values)
+          setPage(1)
+        }}
               rowNumber
               columns={voucherColumns}
               data={visibleVouchers.slice((page - 1) * 10, page * 10)}

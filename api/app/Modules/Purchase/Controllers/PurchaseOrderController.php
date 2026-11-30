@@ -25,7 +25,7 @@ class PurchaseOrderController extends Controller
     {
         abort_unless($request->user()->can('po.create'), 403);
 
-        $perPage = min(100, max(1, $request->integer('per_page', 15)));
+        $perPage = min(100, max(1, $request->integer('per_page', 10)));
 
         $orders = PurchaseOrder::query()
             ->with('supplier', 'branch')

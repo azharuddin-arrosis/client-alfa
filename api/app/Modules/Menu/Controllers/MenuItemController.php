@@ -21,7 +21,7 @@ class MenuItemController extends Controller
             ? $request->string('sort')->toString()
             : 'created_at';
         $direction = $request->string('direction')->toString() === 'desc' ? 'desc' : 'asc';
-        $perPage = min(100, max(1, $request->integer('per_page', 12)));
+        $perPage = min(100, max(1, $request->integer('per_page', 10)));
 
         $items = MenuItem::query()
             ->with('category', 'images', 'branches', 'variantGroups.options')

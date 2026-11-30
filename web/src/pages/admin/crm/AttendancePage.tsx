@@ -200,7 +200,6 @@ export function AttendancePage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -208,7 +207,6 @@ export function AttendancePage() {
           loading={loading}
           emptyText={branchId ? 'Belum ada presensi pada tanggal ini.' : 'Pilih cabang dulu.'}
         />
-      </section>
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </>

@@ -13,7 +13,7 @@ class StockMutationController extends Controller
     {
         abort_unless($request->user()->can('stock.read'), 403);
 
-        $perPage = min(100, max(1, $request->integer('per_page', 25)));
+        $perPage = min(100, max(1, $request->integer('per_page', 10)));
 
         $mutations = StockMutation::query()
             ->when($request->integer('warehouse_id'), fn ($query, $id) => $query->where('warehouse_id', $id))

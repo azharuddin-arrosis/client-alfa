@@ -81,7 +81,6 @@ export function ProductsReportPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -89,7 +88,6 @@ export function ProductsReportPage() {
           loading={loading}
           emptyText="Belum ada penjualan produk pada periode ini."
         />
-      </section>
     </>
   )
 }

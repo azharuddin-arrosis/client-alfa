@@ -3,7 +3,6 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { DataTable } from '../../../../components/DataTable'
-import { ListToolbar } from '../../../../components/ListToolbar'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
 import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
@@ -207,30 +206,6 @@ export function PurchaseListPage() {
         </div>
       </div>
 
-      <ListToolbar
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value)
-          setPage(1)
-        }}
-        placeholder="Cari kode PO atau supplier…"
-      >
-        <select
-          className="pur-filter"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">Semua status</option>
-          <option value="draft">Draft</option>
-          <option value="submitted">Diajukan</option>
-          <option value="approved">Disetujui</option>
-          <option value="received">Diterima</option>
-          <option value="cancelled">Dibatalkan</option>
-        </select>
-      </ListToolbar>
 
       {error && !creating && (
         <p className="form-error" role="alert">
@@ -238,8 +213,31 @@ export function PurchaseListPage() {
         </p>
       )}
 
-      <section className="card">
-        <DataTable
+        <DataTable        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder="Cari kode PO atau supplier…"
+          toolbarExtra={
+            <>
+          <select
+            className="pur-filter"
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">Semua status</option>
+            <option value="draft">Draft</option>
+            <option value="submitted">Diajukan</option>
+            <option value="approved">Disetujui</option>
+            <option value="received">Diterima</option>
+            <option value="cancelled">Dibatalkan</option>
+          </select>
+            </>
+          }
           rowNumber
           columns={columns}
           data={orders}
@@ -257,7 +255,6 @@ export function PurchaseListPage() {
           onPageChange={setPage}
           emptyText="Belum ada purchase order."
         />
-      </section>
 
       {creating && (
         <Drawer

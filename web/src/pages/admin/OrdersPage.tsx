@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
-import { ListToolbar } from '../../components/ListToolbar'
 import { Drawer } from '../../components/Drawer'
 import { useDebounced } from '../../components/filters'
 import type { FilterField, FilterValues } from '../../components/filters'
@@ -10,7 +9,7 @@ import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import type { AdminOrder, ApiBranch, PageMeta } from '../../lib/menu'
 
-const PER_PAGE = 15
+const PER_PAGE = 10
 
 const TYPE_LABEL: Record<string, string> = {
   dine_in: 'Dine-in',
@@ -54,6 +53,7 @@ export function OrdersPage() {
   const [branches, setBranches] = useState<ApiBranch[]>([])
   const [meta, setMeta] = useState<PageMeta | null>(null)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PER_PAGE)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }])
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<FilterValues>({})
@@ -76,7 +76,7 @@ export function OrdersPage() {
     try {
       const response = await api.pos.orders({
         page,
-        perPage: PER_PAGE,
+        perPage: pageSize,
         q: debouncedQuery.trim() || undefined,
         status: filters.status || undefined,
         method: filters.method || undefined,
@@ -329,8 +329,14 @@ export function OrdersPage() {
         </div>
       </div>
 
-      <ListToolbar
-        query={query}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+        <DataTable        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)
@@ -342,16 +348,6 @@ export function OrdersPage() {
           setFilters(values)
           setPage(1)
         }}
-      />
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <section className="card">
-        <DataTable
           rowNumber
           columns={columns}
           data={orders}
@@ -359,6 +355,11 @@ export function OrdersPage() {
           sorting={sorting}
           onSortingChange={(next) => {
             setSorting(next)
+            setPage(1)
+          }}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size)
             setPage(1)
           }}
           page={
@@ -374,7 +375,6 @@ export function OrdersPage() {
           onPageChange={setPage}
           emptyText="Belum ada transaksi pada filter ini."
         />
-      </section>
 
       {voidTarget && (
         <Drawer

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
-import { ListToolbar } from '../../components/ListToolbar'
 import { useDebounced } from '../../components/filters'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { number, rupiah } from '../../lib/format'
@@ -11,7 +10,7 @@ import { inventoryApi } from '../../lib/inventory'
 import type { InventoryCategory, InventoryItem, PageMeta } from '../../lib/inventory'
 import './inventory.css'
 
-const PER_PAGE = 15
+const PER_PAGE = 10
 
 export function InventoryPage() {
   const [categories, setCategories] = useState<InventoryCategory[]>([])
@@ -185,8 +184,14 @@ export function InventoryPage() {
         </div>
       </div>
 
-      <ListToolbar
-        query={query}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+        <DataTable        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)
@@ -198,16 +203,6 @@ export function InventoryPage() {
           setFilters(values)
           setPage(1)
         }}
-      />
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <section className="card">
-        <DataTable
           rowNumber
           columns={columns}
           data={items}
@@ -225,7 +220,6 @@ export function InventoryPage() {
           onPageChange={setPage}
           emptyText="Belum ada bahan pada filter ini."
         />
-      </section>
     </>
   )
 }

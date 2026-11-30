@@ -26,7 +26,7 @@ class OpnameController extends Controller
     {
         abort_unless($request->user()->can('stock.opname'), 403);
 
-        $perPage = min(100, max(1, $request->integer('per_page', 20)));
+        $perPage = min(100, max(1, $request->integer('per_page', 10)));
 
         $opnames = StockOpname::query()
             ->with(['warehouse:id,code,name', 'branch:id,code,name', 'countedBy:id,name', 'approvedBy:id,name'])

@@ -289,7 +289,6 @@ export function MonitoringPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -308,7 +307,6 @@ export function MonitoringPage() {
           onPageChange={setPage}
           emptyText="Tidak ada event pada filter ini."
         />
-      </section>
 
       {confirmPurge && (
         <ConfirmModal

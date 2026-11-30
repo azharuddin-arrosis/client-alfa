@@ -21,7 +21,7 @@ class StaffMealController extends Controller
     {
         abort_unless($request->user()->can('stock.waste'), 403);
 
-        $perPage = min(100, max(1, $request->integer('per_page', 20)));
+        $perPage = min(100, max(1, $request->integer('per_page', 10)));
 
         $meals = StaffMeal::query()
             ->with(['item:id,code,name,base_uom', 'user:id,name'])

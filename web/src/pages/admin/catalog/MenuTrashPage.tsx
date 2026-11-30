@@ -141,7 +141,6 @@ export function MenuTrashPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -155,7 +154,6 @@ export function MenuTrashPage() {
           onPageChange={setPage}
           emptyText="Recycle bin kosong. Tidak ada menu terhapus."
         />
-      </section>
 
       {restoring && (
         <ConfirmModal

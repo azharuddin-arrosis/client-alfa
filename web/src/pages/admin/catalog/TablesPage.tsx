@@ -204,7 +204,6 @@ export function TablesPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -212,7 +211,6 @@ export function TablesPage() {
           loading={loading}
           emptyText={branchId ? 'Belum ada meja di cabang ini.' : 'Pilih cabang dulu.'}
         />
-      </section>
 
       {form && (
         <Drawer

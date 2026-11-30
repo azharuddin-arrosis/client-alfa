@@ -298,7 +298,6 @@ export function ReservationsPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -306,7 +305,6 @@ export function ReservationsPage() {
           loading={loading}
           emptyText="Tidak ada reservasi pada tanggal ini."
         />
-      </section>
 
       {form && (
         <Drawer

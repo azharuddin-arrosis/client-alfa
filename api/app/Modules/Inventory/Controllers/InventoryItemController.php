@@ -15,7 +15,7 @@ class InventoryItemController extends Controller
     {
         abort_unless($request->user()->can('stock.read'), 403);
 
-        $perPage = min(100, max(1, $request->integer('per_page', 15)));
+        $perPage = min(100, max(1, $request->integer('per_page', 10)));
 
         $items = InventoryItem::query()
             ->with('category', 'uoms')

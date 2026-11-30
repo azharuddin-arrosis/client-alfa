@@ -74,7 +74,6 @@ export function OutletsReportPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -82,7 +81,6 @@ export function OutletsReportPage() {
           loading={loading}
           emptyText="Belum ada data outlet pada periode ini."
         />
-      </section>
     </>
   )
 }

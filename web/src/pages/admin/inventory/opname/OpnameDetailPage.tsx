@@ -4,7 +4,6 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../../../components/ConfirmModal'
 import { DataTable } from '../../../../components/DataTable'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
-import { ListToolbar } from '../../../../components/ListToolbar'
 import { Toast } from '../../../../components/Toast'
 import { useAuth } from '../../../../lib/authContext'
 import { rupiah, number } from '../../../../lib/format'
@@ -402,21 +401,16 @@ export function OpnameDetailPage() {
 
       {detail?.note && <p className="opn-note" style={{ marginBottom: 12 }}>Catatan: {detail.note}</p>}
 
-      <ListToolbar
-        query={query}
+
+        <DataTable        query={query}
         onQueryChange={setQuery}
         placeholder="Cari kode atau nama bahan…"
-      />
-
-      <section className="card">
-        <DataTable
           rowNumber
           columns={columns}
           data={visibleRows}
           loading={loading}
           emptyText="Tidak ada item stok pada gudang ini."
         />
-      </section>
 
       {confirm === 'submit' && (
         <ConfirmModal

@@ -4,7 +4,6 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
-import { ListToolbar } from '../../components/ListToolbar'
 import { Drawer } from '../../components/Drawer'
 import { Toast } from '../../components/Toast'
 import type { FilterField, FilterValues } from '../../components/filters'
@@ -361,8 +360,14 @@ export function PosDevicesPage() {
         </button>
       </div>
 
-      <ListToolbar
-        query={query}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+        <DataTable        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)
@@ -374,16 +379,6 @@ export function PosDevicesPage() {
           setFilters(values)
           setPage(1)
         }}
-      />
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <section className="card">
-        <DataTable
           rowNumber
           columns={columns}
           data={paged}
@@ -392,7 +387,6 @@ export function PosDevicesPage() {
           onPageChange={setPage}
           emptyText="Belum ada perangkat. Tambahkan satu untuk memulai."
         />
-      </section>
 
       {form && (
         <Drawer

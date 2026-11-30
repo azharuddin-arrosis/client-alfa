@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
-import { ListToolbar } from '../../components/ListToolbar'
 import { useDebounced } from '../../components/filters'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { number } from '../../lib/format'
@@ -10,7 +9,7 @@ import { inventoryApi, MUTATION_TYPES } from '../../lib/inventory'
 import type { InventoryItem, PageMeta, StockMutation, Warehouse } from '../../lib/inventory'
 import './inventory.css'
 
-const PER_PAGE = 20
+const PER_PAGE = 10
 
 const POSITIVE_TYPES = new Set(['grn_in', 'transfer_in', 'production_in', 'return'])
 
@@ -210,8 +209,14 @@ export function StockMutationsPage() {
         </Link>
       </div>
 
-      <ListToolbar
-        query={query}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+        <DataTable        query={query}
         onQueryChange={setQuery}
         placeholder="Cari item, gudang, atau catatan…"
         fields={filterFields}
@@ -220,16 +225,6 @@ export function StockMutationsPage() {
           setFilters(values)
           setPage(1)
         }}
-      />
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <section className="card">
-        <DataTable
           rowNumber
           columns={columns}
           data={visible}
@@ -247,7 +242,6 @@ export function StockMutationsPage() {
           onPageChange={setPage}
           emptyText="Belum ada mutasi pada filter ini."
         />
-      </section>
     </>
   )
 }

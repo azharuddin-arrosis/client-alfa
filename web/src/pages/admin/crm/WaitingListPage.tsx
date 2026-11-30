@@ -258,7 +258,6 @@ export function WaitingListPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -266,7 +265,6 @@ export function WaitingListPage() {
           loading={loading}
           emptyText={branchId ? 'Antrean kosong. Taman sedang lengang.' : 'Pilih cabang dulu.'}
         />
-      </section>
 
       {form && (
         <Drawer title="Tambah antrean" subtitle="Tamu akan masuk daftar tunggu cabang terpilih." onClose={() => setForm(null)}>

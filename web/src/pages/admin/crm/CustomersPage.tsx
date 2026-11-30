@@ -3,7 +3,6 @@ import type { FormEvent } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../../components/DataTable'
 import { Icon } from '../../../components/Icon'
-import { ListToolbar } from '../../../components/ListToolbar'
 import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { useDebounced } from '../../../components/filters'
@@ -12,7 +11,7 @@ import type { Customer, LoyaltyEntry } from '../../../lib/crm'
 import { number } from '../../../lib/format'
 import '../admin-extra.css'
 
-const PER_PAGE = 20
+const PER_PAGE = 10
 
 const emptyForm = { name: '', phone: '', email: '' }
 
@@ -224,14 +223,6 @@ export function CustomersPage() {
         </button>
       </div>
 
-      <ListToolbar
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value)
-          setPage(1)
-        }}
-        placeholder="Cari nama atau nomor telepon…"
-      />
 
       {error && (
         <p className="form-error" role="alert">
@@ -239,8 +230,12 @@ export function CustomersPage() {
         </p>
       )}
 
-      <section className="card">
-        <DataTable
+        <DataTable        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder="Cari nama atau nomor telepon…"
           rowNumber
           columns={columns}
           data={customers}
@@ -253,7 +248,6 @@ export function CustomersPage() {
           onPageChange={setPage}
           emptyText="Belum ada pelanggan pada pencarian ini."
         />
-      </section>
 
       {form && (
         <Drawer

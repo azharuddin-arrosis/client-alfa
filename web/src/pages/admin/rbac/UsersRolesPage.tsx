@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '../../../components/DataTable'
-import { ListToolbar } from '../../../components/ListToolbar'
 import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import type { FilterField, FilterValues } from '../../../components/filters'
@@ -221,8 +220,14 @@ export function UsersRolesPage() {
 
       <RbacTabs />
 
-      <ListToolbar
-        query={query}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+        <DataTable        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)
@@ -234,16 +239,6 @@ export function UsersRolesPage() {
           setFilters(values)
           setPage(1)
         }}
-      />
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <section className="card">
-        <DataTable
           rowNumber
           columns={columns}
           data={paged}
@@ -257,7 +252,6 @@ export function UsersRolesPage() {
           onPageChange={setPage}
           emptyText="Tidak ada pengguna yang cocok. Ubah filter pencarian."
         />
-      </section>
 
       {target && (
         <Drawer

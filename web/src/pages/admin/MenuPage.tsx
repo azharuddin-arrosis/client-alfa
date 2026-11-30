@@ -5,7 +5,6 @@ import { ConfirmModal } from '../../components/ConfirmModal'
 import { DataTable } from '../../components/DataTable'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { Icon } from '../../components/Icon'
-import { ListToolbar } from '../../components/ListToolbar'
 import { Toast } from '../../components/Toast'
 import { useDebounced } from '../../components/filters'
 import type { FilterField, FilterValues } from '../../components/filters'
@@ -13,7 +12,7 @@ import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import type { ApiBranch, ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
 
-const PER_PAGE = 15
+const PER_PAGE = 10
 
 const FILTER_FIELDS: FilterField[] = [
   { kind: 'select', key: 'category', label: 'Kategori', options: [], placeholder: 'Semua kategori' },
@@ -55,6 +54,7 @@ export function MenuPage() {
   const [items, setItems] = useState<ApiMenuItem[]>([])
   const [meta, setMeta] = useState<PageMeta | null>(null)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PER_PAGE)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'created_at', desc: true }])
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<FilterValues>({})
@@ -75,7 +75,7 @@ export function MenuPage() {
       const response = await api.menuItems.list({
         q: debouncedQuery.trim() || undefined,
         page,
-        perPage: PER_PAGE,
+        perPage: pageSize,
         sort: sortParam.id,
         direction: sortParam.desc ? 'desc' : 'asc',
         categoryId: filters.category ? Number(filters.category) : undefined,
@@ -309,8 +309,14 @@ export function MenuPage() {
         </Link>
       </div>
 
-      <ListToolbar
-        query={query}
+
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+
+        <DataTable        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)
@@ -322,16 +328,6 @@ export function MenuPage() {
           setFilters(values)
           setPage(1)
         }}
-      />
-
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <section className="card">
-        <DataTable
           rowNumber
           columns={columns}
           data={items}
@@ -339,6 +335,11 @@ export function MenuPage() {
           sorting={sorting}
           onSortingChange={(next) => {
             setSorting(next)
+            setPage(1)
+          }}
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size)
             setPage(1)
           }}
           page={
@@ -354,7 +355,6 @@ export function MenuPage() {
           onPageChange={setPage}
           emptyText="Belum ada menu pada filter ini."
         />
-      </section>
 
       {pending && (
         <ConfirmModal

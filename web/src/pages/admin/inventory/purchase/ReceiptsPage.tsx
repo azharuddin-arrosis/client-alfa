@@ -3,7 +3,6 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { DataTable } from '../../../../components/DataTable'
-import { ListToolbar } from '../../../../components/ListToolbar'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
 import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
@@ -190,27 +189,6 @@ export function ReceiptsPage() {
         </div>
       </div>
 
-      <ListToolbar
-        query={query}
-        onQueryChange={(value) => {
-          setQuery(value)
-          setPage(1)
-        }}
-        placeholder="Cari kode GRN atau supplier…"
-      >
-        <select
-          className="pur-filter"
-          value={type}
-          onChange={(event) => {
-            setType(event.target.value)
-            setPage(1)
-          }}
-        >
-          <option value="">Semua tipe</option>
-          <option value="po">PO</option>
-          <option value="dsd">DSD</option>
-        </select>
-      </ListToolbar>
 
       {error && !creating && (
         <p className="form-error" role="alert">
@@ -218,8 +196,28 @@ export function ReceiptsPage() {
         </p>
       )}
 
-      <section className="card">
-        <DataTable
+        <DataTable        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder="Cari kode GRN atau supplier…"
+          toolbarExtra={
+            <>
+          <select
+            className="pur-filter"
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value)
+              setPage(1)
+            }}
+          >
+            <option value="">Semua tipe</option>
+            <option value="po">PO</option>
+            <option value="dsd">DSD</option>
+          </select>
+            </>
+          }
           rowNumber
           columns={columns}
           data={receipts}
@@ -237,7 +235,6 @@ export function ReceiptsPage() {
           onPageChange={setPage}
           emptyText="Belum ada penerimaan."
         />
-      </section>
 
       {creating && (
         <Drawer

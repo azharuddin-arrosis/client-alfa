@@ -260,7 +260,6 @@ export function TransferPage() {
         </p>
       )}
 
-      <section className="card">
         <DataTable
           rowNumber
           columns={columns}
@@ -268,7 +267,6 @@ export function TransferPage() {
           loading={loading}
           emptyText="Belum ada transfer antar cabang."
         />
-      </section>
 
       {creating && (
         <Drawer title="Buat transfer" subtitle="Stok baru berkurang setelah tombol Kirim." onClose={() => setCreating(false)} size="lg">

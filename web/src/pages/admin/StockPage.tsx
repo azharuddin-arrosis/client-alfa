@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { DataTable } from '../../components/DataTable'
-import { ListToolbar } from '../../components/ListToolbar'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { Drawer } from '../../components/Drawer'
 import { SearchSelect } from '../../components/SearchSelect'
@@ -244,22 +243,6 @@ export function StockPage() {
         </Link>
       </div>
 
-      <ListToolbar
-        query={query}
-        onQueryChange={setQuery}
-        placeholder="Cari kode atau nama bahan…"
-      >
-        <div className="inv-warehouse">
-          <SearchSelect
-            label="Gudang"
-            value={warehouseId}
-            onChange={setWarehouseId}
-            options={warehouseOptions}
-            placeholder="Pilih gudang…"
-            emptyText="Belum ada gudang."
-          />
-        </div>
-      </ListToolbar>
 
       {selectedWarehouse && (
         <div className="inv-toolbar-note" style={{ marginBottom: 12 }}>
@@ -276,15 +259,29 @@ export function StockPage() {
         </p>
       )}
 
-      <section className="card">
-        <DataTable
+        <DataTable        query={query}
+        onQueryChange={setQuery}
+        placeholder="Cari kode atau nama bahan…"
+          toolbarExtra={
+            <>
+          <div className="inv-warehouse">
+            <SearchSelect
+              label="Gudang"
+              value={warehouseId}
+              onChange={setWarehouseId}
+              options={warehouseOptions}
+              placeholder="Pilih gudang…"
+              emptyText="Belum ada gudang."
+            />
+          </div>
+            </>
+          }
           rowNumber
           columns={columns}
           data={rows}
           loading={loading}
           emptyText={warehouseId ? 'Tidak ada stok pada filter ini.' : 'Pilih gudang dulu.'}
         />
-      </section>
 
       {action && (
         <Drawer

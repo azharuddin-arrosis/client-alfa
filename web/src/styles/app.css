@@ -1457,3 +1457,62 @@ textarea.is-invalid {
   box-shadow: 0 0 0 3px rgba(229, 84, 75, 0.12) !important;
 }
 .field.has-error > label { color: #8c2f29; }
+
+/* ============================================================
+   DataTable v2 — kartu + toolbar terpadu
+   ============================================================ */
+.dt-card { overflow: hidden; }
+.dt-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 14px 16px 0;
+}
+.dt-title { font-size: 14px; }
+.dt-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.dt-head-actions { display: flex; gap: 8px; }
+
+.dt-toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 12px 16px; border-bottom: 1px solid var(--line);
+}
+.dt-search {
+  flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 10px 0 12px; background: #fbfcfd;
+  border: 1px solid var(--line); border-radius: 10px; color: var(--muted);
+}
+.dt-search:focus-within { border-color: var(--gold); background: #fff; box-shadow: 0 0 0 3px rgba(200, 162, 75, 0.14); }
+.dt-search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; color: var(--ink); font-size: 13px; }
+.dt-search-clear { border: 0; background: transparent; color: var(--muted); width: 24px; height: 24px; border-radius: 6px; }
+.dt-search-clear:hover { background: #eef1f5; color: var(--ink); }
+
+.dt-filter {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; height: 38px;
+  padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  color: var(--muted); font-size: 12.5px; font-weight: 500;
+}
+.dt-filter:hover { border-color: #d6dbe2; color: var(--ink); }
+.dt-filter.is-active { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-ink); }
+.dt-filter .filter-count {
+  position: absolute; top: -7px; right: -7px; min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 999px; background: var(--gold); color: #221a05; font-size: 10px; font-weight: 700;
+  display: grid; place-items: center;
+}
+
+.dt-size { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.dt-size select {
+  height: 38px; padding: 0 26px 0 10px; border: 1px solid var(--line); border-radius: 9px;
+  background: #fff; color: var(--ink); font: inherit; font-size: 12.5px; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7684' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+}
+.dt-size select:disabled { opacity: 0.6; }
+
+.dt-chips {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  padding: 10px 16px; border-bottom: 1px solid var(--line); background: #fcfbf7;
+}
+.dt-chips-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+.dt-card .dt-scroll { border: 0; }
+.dt-card .dt-foot { border-top: 1px solid var(--line); padding: 10px 16px; }
+.dt-card .dt-table th:first-child { padding-left: 16px; }
+.dt-card .dt-table td:first-child { padding-left: 16px; }

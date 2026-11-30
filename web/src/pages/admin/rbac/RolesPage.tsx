@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
-import { ListToolbar } from '../../../components/ListToolbar'
 import { Drawer } from '../../../components/Drawer'
 import { Toast } from '../../../components/Toast'
 import { rbac } from '../../../lib/rbac'
@@ -237,11 +236,6 @@ export function RolesPage() {
 
       <RbacTabs />
 
-      <ListToolbar
-        query={query}
-        onQueryChange={setQuery}
-        placeholder="Cari role atau permission…"
-      />
 
       {error && (
         <p className="form-error" role="alert">
@@ -249,15 +243,15 @@ export function RolesPage() {
         </p>
       )}
 
-      <section className="card">
-        <DataTable
+        <DataTable        query={query}
+        onQueryChange={setQuery}
+        placeholder="Cari role atau permission…"
           rowNumber
           columns={columns}
           data={filtered}
           loading={loading}
           emptyText="Tidak ada role yang cocok."
         />
-      </section>
 
       {editor && (
         <Drawer
