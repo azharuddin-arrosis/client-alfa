@@ -23,7 +23,7 @@ class MenuItemController extends Controller
         $perPage = min(100, max(1, $request->integer('per_page', 12)));
 
         $items = MenuItem::query()
-            ->with('category', 'images', 'branches')
+            ->with('category', 'images', 'branches', 'variantGroups.options')
             ->when($request->integer('category_id'), fn ($query, $id) => $query->where('category_id', $id))
             ->when($request->has('available'), fn ($query) => $query->where('is_available', $request->boolean('available')))
             ->when($request->string('q')->toString(), fn ($query, $q) => $query->where('name', 'ilike', "%{$q}%"))
@@ -57,7 +57,9 @@ class MenuItemController extends Controller
     {
         abort_unless($request->user()->can('menu.read'), 403);
 
-        return new MenuItemResource($menuItem->load('category', 'images'));
+        return new MenuItemResource(
+            $menuItem->load('category', 'images', 'branches', 'variantGroups.options')
+        );
     }
 
     public function store(Request $request): JsonResponse
@@ -87,7 +89,7 @@ class MenuItemController extends Controller
         $menuItem->update($data);
         $this->syncBranches($menuItem, $branches);
 
-        return new MenuItemResource($menuItem->load('category', 'images', 'branches'));
+        return new MenuItemResource($menuItem->load('category', 'images', 'branches', 'variantGroups.options'));
     }
 
     public function updateAvailability(Request $request, MenuItem $menuItem): MenuItemResource
@@ -98,7 +100,9 @@ class MenuItemController extends Controller
 
         $menuItem->update($data);
 
-        return new MenuItemResource($menuItem->load('category', 'images'));
+        return new MenuItemResource(
+            $menuItem->load('category', 'images', 'branches', 'variantGroups.options')
+        );
     }
 
     /**

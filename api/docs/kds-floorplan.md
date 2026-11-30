@@ -111,3 +111,17 @@ jadi test jalan tanpa `migrate` di DB dev. Route didaftarkan di `setUp()` dengan
 ```bash
 php artisan test --filter=KitchenFloorPlanTest
 ```
+
+
+## Papan pramusaji (Siap diantar)
+
+```
+GET   /api/service/ready?branch_id=     → item kitchen_status=ready (+ menunggu berapa detik)
+PATCH /api/service/items/{orderItem}/served
+```
+
+- Item berpindah `ready → served` saat pramusaji menekan "Sudah diantar".
+- Setiap perpindahan status KDS (`cooking`, `ready`, `served`) dicatat di `order_events`
+  untuk perhitungan service level.
+- Halaman `/service` (papan pramusaji) refresh tiap 5 detik, bunyi singkat saat ada item baru,
+  timer menunggu (hijau → kuning > 2 menit → merah > 5 menit).

@@ -12,11 +12,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Order extends Model
 {
     protected $fillable = [
-        'code', 'branch_id', 'shift_id', 'user_id', 'approved_by', 'table_id', 'type', 'guest_count',
-        'customer_name', 'address', 'plate_number', 'scheduled_at', 'status',
+        'code', 'branch_id', 'shift_id', 'user_id', 'approved_by', 'table_id', 'table_session_id',
+        'parent_order_id', 'split_from_order_id', 'type', 'channel', 'guest_count',
+        'customer_id', 'customer_name', 'address', 'plate_number', 'source_token', 'scheduled_at', 'status',
         'subtotal', 'discount_total', 'voucher_code', 'voucher_discount', 'manual_discount',
         'manual_discount_reason', 'service_total', 'tax_total', 'rounding_total', 'grand_total',
-        'paid_at', 'voided_at', 'void_reason',
+        'deposit_amount', 'paid_at', 'voided_at', 'void_reason',
     ];
 
     protected function casts(): array
@@ -34,6 +35,11 @@ class Order extends Model
             'tax_total' => 'integer',
             'rounding_total' => 'integer',
             'grand_total' => 'integer',
+            'deposit_amount' => 'integer',
+            'customer_id' => 'integer',
+            'table_session_id' => 'integer',
+            'parent_order_id' => 'integer',
+            'split_from_order_id' => 'integer',
         ];
     }
 
@@ -55,6 +61,31 @@ class Order extends Model
     public function table(): BelongsTo
     {
         return $this->belongsTo(DiningTable::class, 'table_id');
+    }
+
+    public function tableSession(): BelongsTo
+    {
+        return $this->belongsTo(TableSession::class, 'table_session_id');
+    }
+
+    public function splits(): HasMany
+    {
+        return $this->hasMany(OrderSplit::class);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderEvent::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    public function parentOrder(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_order_id');
+    }
+
+    public function childOrders(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_order_id');
     }
 
     public function user(): BelongsTo

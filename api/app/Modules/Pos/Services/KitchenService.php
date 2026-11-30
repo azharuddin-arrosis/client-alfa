@@ -101,6 +101,19 @@ class KitchenService
         $item->kitchen_status = $status;
         $item->save();
 
+        // Jejak untuk laporan service level & notifikasi pramusaji.
+        \App\Modules\Pos\Models\OrderEvent::create([
+            'order_id' => $item->order_id,
+            'type' => $status,
+            'payload' => [
+                'item_id' => $item->id,
+                'name' => $item->name,
+                'station' => $item->station,
+            ],
+            'user_id' => auth()->id(),
+            'created_at' => now(),
+        ]);
+
         return $item;
     }
 

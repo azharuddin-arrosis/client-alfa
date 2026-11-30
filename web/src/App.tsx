@@ -17,6 +17,7 @@ import { StockPage } from './pages/admin/StockPage'
 import { SyncPage } from './pages/admin/SyncPage'
 import { FloorPlanPage } from './pages/pos/FloorPlanPage'
 import { KdsPage } from './pages/pos/KdsPage'
+import { ServicePage } from './pages/pos/ServicePage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { PosPage } from './pages/pos/PosPage'
 import './styles/app.css'
@@ -104,6 +105,10 @@ export default function App() {
 
           <Route element={<RequireAuth roles={KDS_ROLES} />}>
             <Route path="/kds" element={<KdsPage />} />
+          </Route>
+
+          <Route element={<RequireAuth roles={FLOOR_ROLES} />}>
+            <Route path="/service" element={<ServicePage />} />
           </Route>
 
           <Route element={<RequireAuth roles={FLOOR_ROLES} />}>

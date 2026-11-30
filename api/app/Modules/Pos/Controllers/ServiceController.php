@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Modules\Pos\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Branch\Support\BranchScope;
+use App\Modules\Pos\Models\OrderEvent;
+use App\Modules\Pos\Models\OrderItem;
+use App\Modules\Pos\Services\KitchenService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Papan "Siap diantar" untuk pramusaji/ekspedisi.
+ * Item yang sudah `ready` di dapur/bar muncul di sini sampai ditandai `served`.
+ */
+class ServiceController extends Controller
+{
+    public function __construct(private readonly KitchenService $kitchen)
+    {
+    }
+
+    public function ready(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('order.read'), 403);
+
+        $branchId = $request->integer('branch_id') ?: $request->user()->branch_id;
+        $branchId = $branchId !== null ? (int) $branchId : null;
+
+        abort_unless(BranchScope::canAccessBranch($request->user(), $branchId), 403);
+
+        $items = OrderItem::query()
+            ->with(['order:id,code,type,table_id,status', 'order.table:id,code,area'])
+            ->where('kitchen_status', 'ready')
+            ->whereHas('order', function ($query) use ($branchId) {
+                $query->whereIn('status', ['open', 'paid'])
+                    ->when($branchId, fn ($inner, $id) => $inner->where('branch_id', $id));
+            })
+            ->orderBy('ready_at')
+            ->get()
+            ->map(fn (OrderItem $item) => [
+                'id' => $item->id,
+                'name' => $item->name,
+                'qty' => $item->qty,
+                'note' => $item->note,
+                'station' => $item->station ?: 'kitchen',
+                'ready_at' => $item->ready_at?->toIso8601String(),
+                'waiting_seconds' => $item->ready_at ? max(0, (int) $item->ready_at->diffInSeconds(now())) : 0,
+                'order' => [
+                    'id' => $item->order?->id,
+                    'code' => $item->order?->code,
+                    'type' => $item->order?->type,
+                    'status' => $item->order?->status,
+                    'table' => $item->order?->table?->code,
+                    'area' => $item->order?->table?->area,
+                ],
+            ])
+            ->values();
+
+        return response()->json([
+            'data' => $items,
+            'meta' => [
+                'branch_id' => $branchId,
+                'total' => $items->count(),
+                'generated_at' => now()->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /**
+     * Pramusaji menandai item sudah diantar ke meja.
+     */
+    public function served(Request $request, OrderItem $orderItem): JsonResponse
+    {
+        abort_unless($request->user()->can('order.create'), 403);
+        abort_unless(
+            BranchScope::canAccessBranch($request->user(), $orderItem->order?->branch_id),
+            403,
+        );
+
+        $orderItem->update(['kitchen_status' => 'served']);
+
+        OrderEvent::create([
+            'order_id' => $orderItem->order_id,
+            'type' => 'served',
+            'payload' => [
+                'item_id' => $orderItem->id,
+                'name' => $orderItem->name,
+                'station' => $orderItem->station,
+            ],
+            'user_id' => $request->user()->id,
+            'created_at' => now(),
+        ]);
+
+        return response()->json([
+            'data' => [
+                'id' => $orderItem->id,
+                'name' => $orderItem->name,
+                'kitchen_status' => $orderItem->kitchen_status,
+            ],
+        ]);
+    }
+}

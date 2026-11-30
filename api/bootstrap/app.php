@@ -15,6 +15,14 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('api')
                 ->prefix('api')
                 ->group(base_path('routes/pos-advanced.php'));
+
+            foreach (['crm', 'order-v2', 'reservation', 'attendance', 'public'] as $file) {
+                if (file_exists(base_path("routes/{$file}.php"))) {
+                    Route::middleware('api')
+                        ->prefix('api')
+                        ->group(base_path("routes/{$file}.php"));
+                }
+            }
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

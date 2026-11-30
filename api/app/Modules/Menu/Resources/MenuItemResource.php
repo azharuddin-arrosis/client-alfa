@@ -38,6 +38,9 @@ class MenuItemResource extends JsonResource
                 'is_available' => (bool) $branch->pivot->is_available,
             ])->values()),
             'is_bestseller' => $this->is_bestseller,
+            'variant_groups' => $this->whenLoaded('variantGroups', fn () => MenuVariantGroupResource::collection(
+                $this->variantGroups->where('is_active', true)->values()
+            )->resolve()),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }

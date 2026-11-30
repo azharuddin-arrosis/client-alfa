@@ -4,8 +4,13 @@ import { Icon } from '../../components/Icon'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { SyncBadge } from '../../components/SyncBadge'
 import { Spinner } from '../../components/LoadingOverlay'
+import { Toast } from '../../components/Toast'
+import { MergeBillModal } from '../../components/MergeBillModal'
+import { SplitBillModal } from '../../components/SplitBillModal'
+import type { SplitDraft } from '../../components/SplitBillModal'
 import { useAuth } from '../../lib/authContext'
 import { api, ApiError } from '../../lib/api'
+import type { SplitPayload } from '../../lib/api'
 import { enqueue } from '../../lib/offline/outbox'
 import { createSyncEngine } from '../../lib/offline/sync'
 import { useConnectionStatus } from '../../hooks/useConnectionStatus'
@@ -13,10 +18,13 @@ import { clock, rupiah } from '../../lib/format'
 import type {
   AdminOrder,
   ApiTable,
+  OrderSplit,
   PosCatalogCategory,
   PosCatalogItem,
   PosOrder,
   PosShift,
+  TableSession,
+  VariantGroup,
 } from '../../lib/menu'
 
 const ORDER_TYPES = [
@@ -36,15 +44,30 @@ const METHODS = [
 ] as const
 
 interface CartLine {
+  key: string
   menuId: number
   name: string
   price: number
   qty: number
   note: string
+  variantOptionIds: number[]
+  variantSummary: string
 }
 
 const round100 = (value: number) => Math.round(value / 100) * 100
 const today = () => new Date().toISOString().slice(0, 10)
+const lineKey = () => `line-${Math.random().toString(36).slice(2, 9)}`
+const variantKey = (ids: number[]) => [...ids].sort((a, b) => a - b).join(',')
+const unavailable = (cause: unknown) =>
+  cause instanceof ApiError && (cause.status === 404 || cause.status === 405)
+
+const defaultVariants = (groups: VariantGroup[]) =>
+  Object.fromEntries(
+    groups.map((group) => [
+      group.id,
+      group.options.filter((option) => option.is_default).map((option) => option.id),
+    ]),
+  )
 
 export function PosPage() {
   const { user, demo, logout } = useAuth()
@@ -105,6 +128,16 @@ export function PosPage() {
   const [txLoading, setTxLoading] = useState(false)
   const connection = useConnectionStatus()
   const [syncTrigger, setSyncTrigger] = useState<null | (() => void)>(null)
+
+  const [variantSel, setVariantSel] = useState<Record<number, number[]>>({})
+  const [activeOrder, setActiveOrder] = useState<PosOrder | null>(null)
+  const [splits, setSplits] = useState<OrderSplit[]>([])
+  const [splitOpen, setSplitOpen] = useState(false)
+  const [mergeOpen, setMergeOpen] = useState(false)
+  const [selectedSplitId, setSelectedSplitId] = useState<number | 'all'>('all')
+  const [guestLabel, setGuestLabel] = useState('')
+  const [tableSession, setTableSession] = useState<TableSession | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -191,9 +224,17 @@ export function PosPage() {
     roundingTo > 0 ? Math.round(afterDiscount / roundingTo) * roundingTo - afterDiscount : 0
   const total = afterDiscount + rounding
 
+  const selectedSplit = splits.find((split) => split.id === selectedSplitId) ?? null
+  const orderDue = activeOrder
+    ? Math.max(0, activeOrder.grand_total - activeOrder.paid_total)
+    : total
+  const dueAmount = selectedSplit
+    ? Math.max(0, selectedSplit.amount - selectedSplit.paid_total)
+    : orderDue
+
   const cashValue = Number(cash.replace(/\D/g, '') || 0)
-  const change = Math.max(0, cashValue - total)
-  const cashEnough = cashValue >= total
+  const change = Math.max(0, cashValue - dueAmount)
+  const cashEnough = cashValue >= dueAmount
 
   const orderDetail = useMemo(() => {
     switch (orderType) {
@@ -213,55 +254,88 @@ export function PosPage() {
     (orderType !== 'drive_thru' || plate.trim().length >= 3) &&
     shift !== null
 
+  const activeVariantGroups = activeItem?.variant_groups ?? []
+
   const openItem = (item: PosCatalogItem) => {
-    setActiveItem(item)
+    if (activeOrder) {
+      setToast('Bill sudah dibuka. Selesaikan split atau pembayaran dulu.')
+      return
+    }
+
+    const groups = item.variant_groups ?? []
+    setActiveItem({ ...item, variant_groups: groups })
+    setVariantSel(defaultVariants(groups))
     setModalQty(1)
     setAddonQty({})
     setModalNotes([])
     setModalNote('')
+
+    // Detail item bisa membawa variant_groups yang tidak ikut di katalog.
+    void api.pos
+      .menuItem(item.id)
+      .then((response) => {
+        const remote = response.data?.variant_groups ?? []
+        if (remote.length === 0) return
+        setActiveItem((current) =>
+          current && current.id === item.id ? { ...current, variant_groups: remote } : current,
+        )
+        setVariantSel(defaultVariants(remote))
+      })
+      .catch(() => {})
   }
 
-  const add = (item: PosCatalogItem, qty: number, note: string) => {
+  const pushLine = (
+    menuId: number,
+    name: string,
+    price: number,
+    qty: number,
+    note: string,
+    variantOptionIds: number[] = [],
+    variantSummary = '',
+  ) => {
     setLines((current) => {
-      const existing = current.find((line) => line.menuId === item.id && line.note === note)
+      const signature = variantKey(variantOptionIds)
+      const existing = current.find(
+        (line) =>
+          line.menuId === menuId &&
+          line.note === note &&
+          variantKey(line.variantOptionIds) === signature,
+      )
+
       if (existing) {
-        return current.map((line) =>
-          line === existing ? { ...line, qty: line.qty + qty } : line,
-        )
+        return current.map((line) => (line === existing ? { ...line, qty: line.qty + qty } : line))
       }
 
       return [
         ...current,
-        { menuId: item.id, name: item.name, price: item.price_final, qty, note },
+        { key: lineKey(), menuId, name, price, qty, note, variantOptionIds, variantSummary },
       ]
     })
   }
 
   const confirmItem = () => {
     if (!activeItem) return
+
     const extras = [...modalNotes, modalNote.trim()].filter(Boolean).join(', ')
-    add(activeItem, modalQty, extras)
+    const selected = activeVariantGroups.flatMap((group) =>
+      group.options.filter((option) => (variantSel[group.id] ?? []).includes(option.id)),
+    )
+    const delta = selected.reduce((sum, option) => sum + option.price_delta, 0)
+
+    pushLine(
+      activeItem.id,
+      activeItem.name,
+      activeItem.price_final + delta,
+      modalQty,
+      extras,
+      selected.map((option) => option.id),
+      selected.map((option) => option.name).join(' · '),
+    )
 
     // Add-on jadi baris tersendiri agar stok & laporan tetap akurat per item.
     activeItem.addons.forEach((addon) => {
       const qty = addonQty[addon.id] ?? 0
-      if (qty > 0) {
-        setLines((current) => {
-          const note = `Add-on: ${activeItem.name}`
-          const existing = current.find((line) => line.menuId === addon.id && line.note === note)
-
-          if (existing) {
-            return current.map((line) =>
-              line === existing ? { ...line, qty: line.qty + qty } : line,
-            )
-          }
-
-          return [
-            ...current,
-            { menuId: addon.id, name: addon.name, price: addon.price, qty, note },
-          ]
-        })
-      }
+      if (qty > 0) pushLine(addon.id, addon.name, addon.price, qty, `Add-on: ${activeItem.name}`)
     })
 
     setActiveItem(null)
@@ -271,20 +345,50 @@ export function PosPage() {
     ? activeItem.addons.reduce((sum, addon) => sum + addon.price * (addonQty[addon.id] ?? 0), 0)
     : 0
 
-  const setQty = (menuId: number, delta: number) =>
+  const variantDelta = activeVariantGroups.reduce(
+    (sum, group) =>
+      sum +
+      group.options
+        .filter((option) => (variantSel[group.id] ?? []).includes(option.id))
+        .reduce((inner, option) => inner + option.price_delta, 0),
+    0,
+  )
+
+  const variantsReady = activeVariantGroups.every((group) => {
+    const count = (variantSel[group.id] ?? []).length
+    return count >= (group.required ? Math.max(1, group.min_select) : 0)
+  })
+
+  const toggleVariant = (group: VariantGroup, optionId: number) =>
+    setVariantSel((current) => {
+      const selected = current[group.id] ?? []
+
+      if ((group.max_select ?? 1) <= 1) {
+        return { ...current, [group.id]: selected.includes(optionId) ? [] : [optionId] }
+      }
+
+      if (selected.includes(optionId)) {
+        return { ...current, [group.id]: selected.filter((id) => id !== optionId) }
+      }
+
+      if (selected.length >= group.max_select) return current
+      return { ...current, [group.id]: [...selected, optionId] }
+    })
+
+  const setQty = (key: string, delta: number) =>
     setLines((current) =>
       current
-        .map((line) => (line.menuId === menuId ? { ...line, qty: line.qty + delta } : line))
+        .map((line) => (line.key === key ? { ...line, qty: line.qty + delta } : line))
         .filter((line) => line.qty > 0),
     )
 
-  const setNote = (menuId: number, note: string) =>
+  const setNote = (key: string, note: string) =>
     setLines((current) =>
-      current.map((line) => (line.menuId === menuId ? { ...line, note } : line)),
+      current.map((line) => (line.key === key ? { ...line, note } : line)),
     )
 
-  const remove = (menuId: number) =>
-    setLines((current) => current.filter((line) => line.menuId !== menuId))
+  const remove = (key: string) =>
+    setLines((current) => current.filter((line) => line.key !== key))
 
   const openShift = async () => {
     setBusy(true)
@@ -316,7 +420,7 @@ export function PosPage() {
     }
   }
 
-  const buildOrderPayload = () => {
+  const buildOrderPayload = (sessionId: number | null = tableSession?.id ?? null) => {
     const tableId = tables.find((table) => table.code === tableCode)?.id ?? null
     const scheduled = orderType === 'delivery' ? `${deliveryDate}T${deliveryTime}:00` : null
 
@@ -325,6 +429,7 @@ export function PosPage() {
       shift_id: shift?.id ?? null,
       type: orderType,
       table_id: orderType === 'dine_in' ? tableId : null,
+      table_session_id: sessionId,
       guest_count: pax,
       address: orderType === 'delivery' ? address : null,
       plate_number: orderType === 'drive_thru' ? plate : null,
@@ -337,7 +442,150 @@ export function PosPage() {
         menu_item_id: line.menuId,
         qty: line.qty,
         note: line.note || null,
+        ...(line.variantOptionIds.length > 0
+          ? { variant_option_ids: line.variantOptionIds }
+          : {}),
       })),
+    }
+  }
+
+  const ensureTableSession = async (): Promise<number | null> => {
+    if (orderType !== 'dine_in') return null
+    if (tableSession) return tableSession.id
+
+    const tableId = tables.find((table) => table.code === tableCode)?.id ?? null
+    if (!tableId) return null
+
+    try {
+      const response = await api.pos.createTableSession({ branch_id: branchId, table_id: tableId, pax })
+      setTableSession(response.data)
+      return response.data.id
+    } catch (cause) {
+      if (unavailable(cause)) {
+        setToast('Fitur belum tersedia di server')
+        return null
+      }
+      throw cause
+    }
+  }
+
+  const ensureOrder = async (): Promise<PosOrder> => {
+    if (activeOrder) return activeOrder
+
+    const sessionId = await ensureTableSession()
+    const created = (await api.pos.createOrder(buildOrderPayload(sessionId))) as { data: PosOrder }
+    setActiveOrder(created.data)
+    return created.data
+  }
+
+  const fetchSplits = async (orderId: number): Promise<OrderSplit[]> => {
+    try {
+      const response = await api.pos.splits(orderId)
+      setSplits(response.data)
+      return response.data
+    } catch (cause) {
+      if (unavailable(cause)) {
+        setSplits([])
+        setToast('Fitur belum tersedia di server')
+        return []
+      }
+      throw cause
+    }
+  }
+
+  const finishOrder = (paid: PosOrder) => {
+    setReceipt(paid)
+    setCheckoutOpen(false)
+    setLines([])
+    setCash('')
+    setVoucher(null)
+    setVoucherInput('')
+    setManualDiscount('')
+    setManualReason('')
+    setApprovalPin('')
+    setAddress('')
+    setPlate('')
+    setActiveOrder(null)
+    setSplits([])
+    setSelectedSplitId('all')
+    setGuestLabel('')
+  }
+
+  const openSplitBill = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      const order = await ensureOrder()
+      await fetchSplits(order.id)
+      setSplitOpen(true)
+    } catch (cause) {
+      if (unavailable(cause)) {
+        setToast('Fitur belum tersedia di server')
+        return
+      }
+      setError(
+        cause instanceof Error ? cause.message : 'Gagal membuka split bill.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const saveSplits = async (drafts: SplitDraft[]) => {
+    if (!activeOrder) return
+    setBusy(true)
+    setError(null)
+    try {
+      for (const draft of drafts) {
+        const body: SplitPayload =
+          draft.type === 'custom'
+            ? { type: 'custom', custom: draft.custom }
+            : draft.type === 'seat'
+              ? { type: 'seat', seats: draft.seats }
+              : {
+                  type: 'item',
+                  items: draft.items?.map((item) => ({ ...item, label: draft.label })),
+                }
+
+        await api.pos.splitOrder(activeOrder.id, body)
+      }
+
+      await fetchSplits(activeOrder.id)
+      setSplitOpen(false)
+      setToast('Split bill disimpan')
+    } catch (cause) {
+      if (unavailable(cause)) {
+        setToast('Fitur belum tersedia di server')
+        return
+      }
+      setError(
+        cause instanceof Error ? cause.message : 'Gagal menyimpan split bill.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleMerged = async () => {
+    if (!activeOrder) return
+    try {
+      const response = await api.pos.order(activeOrder.id)
+      setActiveOrder(response.data as PosOrder)
+      await fetchSplits(activeOrder.id)
+    } catch {
+      // Order tetap tampil apa adanya; muat ulang katalog di bawah.
+    }
+    void loadData()
+  }
+
+  const closeTable = async () => {
+    if (!tableSession) return
+    try {
+      await api.pos.closeTableSession(tableSession.id)
+      setTableSession(null)
+      setToast('Meja ditutup')
+    } catch (cause) {
+      setToast(unavailable(cause) ? 'Fitur belum tersedia di server' : 'Gagal menutup meja')
     }
   }
 
@@ -373,58 +621,62 @@ export function PosPage() {
     setError(null)
 
     if (!navigator.onLine) {
+      if (activeOrder) {
+        setError('Bill terbuka tidak bisa dibayar saat offline. Sambungkan koneksi dulu.')
+        setBusy(false)
+        return
+      }
       await queueOffline()
       setBusy(false)
       return
     }
 
     try {
-      const tableId = tables.find((table) => table.code === tableCode)?.id ?? null
-      const scheduled =
-        orderType === 'delivery' ? `${deliveryDate}T${deliveryTime}:00` : null
+      const order = await ensureOrder()
+      const split = splits.find((entry) => entry.id === selectedSplitId) ?? null
+      const amount = Math.max(
+        0,
+        split ? split.amount - split.paid_total : order.grand_total - order.paid_total,
+      )
 
-      const created = (await api.pos.createOrder({
-        branch_id: branchId,
-        shift_id: shift.id,
-        type: orderType,
-        table_id: orderType === 'dine_in' ? tableId : null,
-        guest_count: pax,
-        address: orderType === 'delivery' ? address : null,
-        plate_number: orderType === 'drive_thru' ? plate : null,
-        scheduled_at: scheduled,
-        voucher_code: voucher?.code ?? null,
-        manual_discount: manualValue,
-        manual_discount_reason: manualValue > 0 ? manualReason || 'Potongan langsung kasir' : null,
-        approval_pin: manualValue > 0 ? approvalPin : null,
-        items: lines.map((line) => ({
-          menu_item_id: line.menuId,
-          qty: line.qty,
-          note: line.note || null,
-        })),
-      })) as { data: PosOrder }
-
-      const paid = (await api.pos.payOrder(created.data.id, {
+      const paid = (await api.pos.payOrder(order.id, {
         method,
-        amount: created.data.grand_total,
+        amount,
         tendered: method === 'tunai' ? cashValue : null,
+        ...(split ? { split_id: split.id, guest_label: guestLabel || split.label } : {}),
       })) as { data: PosOrder }
 
-      setReceipt(paid.data)
-      setCheckoutOpen(false)
-      setLines([])
+      setActiveOrder(paid.data)
       setCash('')
-      setVoucher(null)
-      setVoucherInput('')
-      setManualDiscount('')
-      setManualReason('')
-      setApprovalPin('')
-      setAddress('')
-      setPlate('')
+
+      if (split) {
+        const rows = await fetchSplits(order.id)
+        const allPaid =
+          rows.length > 0 &&
+          rows.every((row) => row.status === 'paid' || row.paid_total >= row.amount)
+
+        setToast(`${split.label} dibayar`)
+        setSelectedSplitId('all')
+        setGuestLabel('')
+
+        if (allPaid) {
+          finishOrder(paid.data)
+          void loadData()
+        }
+        return
+      }
+
+      finishOrder(paid.data)
       void loadData()
     } catch (cause) {
       // Jaringan putus di tengah transaksi → simpan ke outbox, jangan buang pesanan.
-      if (cause instanceof ApiError && cause.status === 0) {
+      if (cause instanceof ApiError && cause.status === 0 && !activeOrder) {
         await queueOffline()
+        return
+      }
+
+      if (unavailable(cause)) {
+        setToast('Fitur belum tersedia di server')
         return
       }
 
@@ -454,10 +706,10 @@ export function PosPage() {
 
   const cashSuggestions = useMemo(
     () =>
-      [total, round100(total * 1.1), 100_000, 200_000, 500_000].filter(
-        (value, index, arr) => value >= total && arr.indexOf(value) === index,
+      [dueAmount, round100(dueAmount * 1.1), 100_000, 200_000, 500_000].filter(
+        (value, index, arr) => value >= dueAmount && arr.indexOf(value) === index,
       ),
-    [total],
+    [dueAmount],
   )
 
   const openTransactions = async () => {
@@ -483,6 +735,10 @@ export function PosPage() {
     setCash('')
     setAddress('')
     setPlate('')
+    setActiveOrder(null)
+    setSplits([])
+    setSelectedSplitId('all')
+    setGuestLabel('')
   }
 
   const handleLogout = async () => {
@@ -537,6 +793,16 @@ export function PosPage() {
         >
           {shift ? 'Tutup shift' : 'Buka shift'}
         </button>
+        {tableSession && !activeOrder && (
+          <button
+            type="button"
+            className="btn-ghost"
+            style={{ padding: '6px 12px' }}
+            onClick={() => void closeTable()}
+          >
+            Tutup meja
+          </button>
+        )}
         <button
           type="button"
           className="btn-ghost"
@@ -662,16 +928,20 @@ export function PosPage() {
             )}
 
             {lines.map((line) => (
-              <div className="cart-line" key={line.menuId}>
+              <div className="cart-line" key={line.key}>
                 <div className="cart-line-top">
                   <strong>{line.name}</strong>
                   <span className="line-price">{rupiah(line.price * line.qty)}</span>
                 </div>
+                {line.variantSummary && (
+                  <p className="cart-variant">{line.variantSummary}</p>
+                )}
                 <div className="qty-row">
                   <button
                     type="button"
                     className="qty-btn"
-                    onClick={() => setQty(line.menuId, -1)}
+                    onClick={() => setQty(line.key, -1)}
+                    disabled={activeOrder !== null}
                     aria-label={`Kurangi ${line.name}`}
                   >
                     <Icon name="minus" size={15} />
@@ -680,7 +950,8 @@ export function PosPage() {
                   <button
                     type="button"
                     className="qty-btn"
-                    onClick={() => setQty(line.menuId, 1)}
+                    onClick={() => setQty(line.key, 1)}
+                    disabled={activeOrder !== null}
                     aria-label={`Tambah ${line.name}`}
                   >
                     <Icon name="plus" size={15} />
@@ -689,12 +960,14 @@ export function PosPage() {
                     className="line-note"
                     placeholder="Catatan dapur"
                     value={line.note}
-                    onChange={(event) => setNote(line.menuId, event.target.value)}
+                    disabled={activeOrder !== null}
+                    onChange={(event) => setNote(line.key, event.target.value)}
                   />
                   <button
                     type="button"
                     className="line-remove"
-                    onClick={() => remove(line.menuId)}
+                    onClick={() => remove(line.key)}
+                    disabled={activeOrder !== null}
                     aria-label={`Hapus ${line.name}`}
                   >
                     <Icon name="close" size={15} />
@@ -703,6 +976,47 @@ export function PosPage() {
               </div>
             ))}
           </div>
+
+          {activeOrder && (
+            <div className="cart-splits">
+              <div className="cart-splits-head">
+                <span>
+                  Bill <strong>{activeOrder.code}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() => setMergeOpen(true)}
+                >
+                  Gabung bill
+                </button>
+              </div>
+              {splits.length === 0 && (
+                <p className="cart-split-empty">Belum ada split. Bagi tagihan lewat tombol Split bill.</p>
+              )}
+              {splits.map((split) => (
+                <div className={`cart-split ${split.status === 'paid' ? 'is-paid' : ''}`} key={split.id}>
+                  <div>
+                    <strong>{split.label}</strong>
+                    <small>
+                      {rupiah(split.amount)} · dibayar {rupiah(split.paid_total)}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm"
+                    disabled={split.status === 'paid'}
+                    onClick={() => {
+                      setSelectedSplitId(split.id)
+                      setCheckoutOpen(true)
+                    }}
+                  >
+                    {split.status === 'paid' ? 'Lunas' : 'Bayar split ini'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="cart-summary">
             <div className="sum-row">
@@ -736,15 +1050,30 @@ export function PosPage() {
             )}
             <div className="sum-row total">
               <span>Total</span>
-              <span className="numeric">{rupiah(total)}</span>
+              <span className="numeric">{rupiah(activeOrder?.grand_total ?? total)}</span>
             </div>
+            {activeOrder && activeOrder.paid_total > 0 && (
+              <div className="sum-row">
+                <span>Sisa tagihan</span>
+                <span className="numeric">{rupiah(orderDue)}</span>
+              </div>
+            )}
+            <button
+              type="button"
+              className="btn-ghost cart-split-action"
+              onClick={() => void openSplitBill()}
+              disabled={(lines.length === 0 && !activeOrder) || !shift || busy}
+            >
+              Split bill
+            </button>
             <button
               type="button"
               className="btn-pay"
-              disabled={lines.length === 0 || !shift}
+              disabled={(lines.length === 0 && !activeOrder) || !shift}
               onClick={() => setCheckoutOpen(true)}
             >
-              <Icon name="receipt" size={18} /> Checkout · {rupiah(total)}
+              <Icon name="receipt" size={18} /> Checkout ·{' '}
+              {rupiah(activeOrder?.grand_total ?? total)}
             </button>
             {!shift && (
               <p style={{ fontSize: 11.5, color: '#8c2f29', textAlign: 'center' }}>
@@ -787,6 +1116,54 @@ export function PosPage() {
                 <img className="item-modal-image" src={activeItem.image} alt={activeItem.name} />
               )}
 
+              {activeVariantGroups.length > 0 && (
+                <div className="pay-section">
+                  <span className="label">Varian</span>
+                  {activeVariantGroups.map((group) => {
+                    const selectedIds = variantSel[group.id] ?? []
+                    const multi = (group.max_select ?? 1) > 1
+
+                    return (
+                      <div className="variant-group" key={group.id}>
+                        <div className="variant-group-head">
+                          <strong>{group.name}</strong>
+                          {group.required && <span className="variant-badge">Wajib</span>}
+                          {multi && <span className="variant-hint">maks {group.max_select}</span>}
+                        </div>
+                        <div
+                          className="variant-chips"
+                          role={multi ? 'group' : 'radiogroup'}
+                          aria-label={group.name}
+                        >
+                          {group.options.map((option) => {
+                            const active = selectedIds.includes(option.id)
+
+                            return (
+                              <button
+                                key={option.id}
+                                type="button"
+                                role={multi ? 'checkbox' : 'radio'}
+                                aria-checked={active}
+                                className={`variant-chip ${active ? 'is-active' : ''}`}
+                                onClick={() => toggleVariant(group, option.id)}
+                              >
+                                <span>{option.name}</span>
+                                {option.price_delta !== 0 && (
+                                  <span className="variant-delta">
+                                    {option.price_delta > 0 ? '+' : '−'}
+                                    {rupiah(Math.abs(option.price_delta))}
+                                  </span>
+                                )}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
               <div className="pay-section">
                 <span className="label">Jumlah</span>
                 <div className="qty-row">
@@ -808,7 +1185,7 @@ export function PosPage() {
                     <Icon name="plus" size={15} />
                   </button>
                   <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-display)' }}>
-                    {rupiah(activeItem.price_final * modalQty)}
+                    {rupiah((activeItem.price_final + variantDelta) * modalQty)}
                   </span>
                 </div>
               </div>
@@ -906,8 +1283,13 @@ export function PosPage() {
               <button type="button" className="btn-ghost" onClick={() => setActiveItem(null)}>
                 Batal
               </button>
-              <button type="button" className="btn-pay" onClick={confirmItem}>
-                Tambah · {rupiah(activeItem.price_final * modalQty + addonTotal)}
+              <button
+                type="button"
+                className="btn-pay"
+                onClick={confirmItem}
+                disabled={!variantsReady}
+              >
+                Tambah · {rupiah((activeItem.price_final + variantDelta) * modalQty + addonTotal)}
               </button>
             </div>
           </div>
@@ -1130,6 +1512,43 @@ export function PosPage() {
                 </div>
               </div>
 
+              {splits.length > 0 && (
+                <div className="pay-section">
+                  <span className="label">Bayar untuk</span>
+                  <select
+                    className="split-select"
+                    value={String(selectedSplitId)}
+                    onChange={(event) =>
+                      setSelectedSplitId(
+                        event.target.value === 'all' ? 'all' : Number(event.target.value),
+                      )
+                    }
+                  >
+                    <option value="all">Seluruh tagihan · {rupiah(orderDue)}</option>
+                    {splits
+                      .filter((split) => split.status !== 'paid')
+                      .map((split) => (
+                        <option key={split.id} value={split.id}>
+                          {split.label} · {rupiah(Math.max(0, split.amount - split.paid_total))}
+                        </option>
+                      ))}
+                  </select>
+                  {selectedSplit && (
+                    <input
+                      className="line-note"
+                      style={{ width: '100%', padding: '9px 11px' }}
+                      placeholder="Label tamu (opsional)"
+                      value={guestLabel}
+                      onChange={(event) => setGuestLabel(event.target.value)}
+                    />
+                  )}
+                  <div className="shift-row">
+                    <span>Sisa tagihan</span>
+                    <strong>{rupiah(orderDue)}</strong>
+                  </div>
+                </div>
+              )}
+
               {discountTotal > 0 && (
                 <div className="shift-row">
                   <span>Total diskon</span>
@@ -1138,8 +1557,8 @@ export function PosPage() {
               )}
 
               <div className="pay-amount">
-                <span>Total tagihan</span>
-                <strong>{rupiah(total)}</strong>
+                <span>{selectedSplit ? `Bayar ${selectedSplit.label}` : 'Total tagihan'}</span>
+                <strong>{rupiah(dueAmount)}</strong>
               </div>
 
               {method === 'tunai' && (
@@ -1198,7 +1617,7 @@ export function PosPage() {
                     <Spinner size={15} /> Memproses…
                   </span>
                 ) : (
-                  <>Bayar {rupiah(total)}</>
+                  <>Bayar {rupiah(dueAmount)}</>
                 )}
               </button>
             </div>
@@ -1478,6 +1897,35 @@ export function PosPage() {
         </div>
       )}
 
+      {splitOpen && activeOrder && (
+        <SplitBillModal
+          lines={lines.map((line, index) => ({
+            key: line.key,
+            menuId: line.menuId,
+            orderItemId: activeOrder.items?.[index]?.id,
+            name: line.name,
+            price: line.price,
+            qty: line.qty,
+          }))}
+          grandTotal={activeOrder.grand_total}
+          existing={splits}
+          busy={busy}
+          onClose={() => setSplitOpen(false)}
+          onSave={saveSplits}
+        />
+      )}
+
+      {mergeOpen && activeOrder && (
+        <MergeBillModal
+          branchId={branchId}
+          tableCode={orderType === 'dine_in' ? tableCode : ''}
+          currentOrderId={activeOrder.id}
+          onClose={() => setMergeOpen(false)}
+          onMerged={() => void handleMerged()}
+        />
+      )}
+
+      <Toast message={toast} onDone={() => setToast(null)} />
       <LoadingOverlay show={busy && !checkoutOpen && !shiftOpen} label="Memproses transaksi…" />
     </div>
   )

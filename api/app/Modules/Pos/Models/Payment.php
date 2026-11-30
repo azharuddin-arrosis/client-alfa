@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Payment extends Model
 {
     protected $fillable = [
-        'order_id', 'method', 'amount', 'tendered', 'change_amount', 'reference', 'user_id', 'paid_at',
+        'order_id', 'split_id', 'method', 'amount', 'tendered', 'change_amount', 'reference',
+        'guest_label', 'user_id', 'paid_at',
     ];
 
     protected function casts(): array
@@ -24,5 +25,10 @@ class Payment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function split(): BelongsTo
+    {
+        return $this->belongsTo(OrderSplit::class, 'split_id');
     }
 }

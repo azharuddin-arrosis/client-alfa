@@ -58,6 +58,7 @@ export function AdminLayout() {
         { label: 'POS', icon: 'pos', to: canOpenPos ? '/pos' : undefined, soon: !canOpenPos },
         { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
         { label: 'KDS', icon: 'pos', to: '/kds', soon: !canOpenKds },
+        { label: 'Siap diantar', icon: 'receipt', to: '/service', soon: !canOpenPos },
         { label: 'Denah meja', icon: 'branch', to: '/admin/floor-plan', soon: !canOpenFloor },
       ],
     },

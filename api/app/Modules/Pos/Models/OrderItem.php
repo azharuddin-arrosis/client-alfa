@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class OrderItem extends Model
 {
     protected $fillable = [
-        'order_id', 'menu_item_id', 'name', 'unit_price', 'base_price', 'qty',
-        'line_total', 'discount_total', 'note',
+        'order_id', 'parent_item_id', 'split_id', 'menu_item_id', 'name', 'unit_price', 'base_price', 'qty',
+        'seat_no', 'line_total', 'discount_total', 'note', 'variant_summary', 'variants_total',
         'kitchen_status', 'station', 'started_at', 'ready_at',
     ];
 
@@ -20,8 +20,11 @@ class OrderItem extends Model
             'unit_price' => 'integer',
             'base_price' => 'integer',
             'qty' => 'integer',
+            'seat_no' => 'integer',
             'line_total' => 'integer',
             'discount_total' => 'integer',
+            'variants_total' => 'integer',
+            'variant_summary' => 'array',
             'started_at' => 'datetime',
             'ready_at' => 'datetime',
         ];

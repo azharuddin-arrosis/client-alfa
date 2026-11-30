@@ -42,6 +42,12 @@ class RolePermissionSeeder extends Seeder
         'branch.manage',
         'promo.manage',
         'loyalty.manage',
+        'customer.manage',
+        'settings.manage',
+        'otp.request',
+        'reservation.manage',
+        'attendance.manage',
+        'attendance.clock',
     ];
 
     private const ROLES = [
@@ -53,6 +59,8 @@ class RolePermissionSeeder extends Seeder
             'stock.read', 'stock.adjust', 'stock.transfer', 'stock.opname', 'stock.waste',
             'po.create', 'po.approve', 'grn.create', 'supplier.manage',
             'report.sales', 'report.inventory', 'promo.manage', 'loyalty.manage',
+            'customer.manage', 'settings.manage', 'otp.request',
+            'reservation.manage', 'attendance.manage', 'attendance.clock',
         ],
         'branch_manager' => [
             'auth.login', 'user.manage', 'menu.read', 'menu.manage', 'recipe.manage',
@@ -61,15 +69,20 @@ class RolePermissionSeeder extends Seeder
             'stock.read', 'stock.adjust', 'stock.transfer', 'stock.opname', 'stock.waste',
             'po.create', 'po.approve', 'grn.create',
             'report.sales', 'report.inventory', 'promo.manage', 'loyalty.manage',
+            'customer.manage', 'settings.manage', 'otp.request',
+            'reservation.manage', 'attendance.manage', 'attendance.clock',
         ],
         'kasir' => [
             'auth.login', 'menu.read',
             'order.create', 'order.read', 'order.void', 'order.discount', 'payment.process',
             'shift.open', 'shift.close',
+            'customer.manage', 'loyalty.manage', 'otp.request',
+            'attendance.clock',
         ],
         'waiter' => [
             'auth.login', 'menu.read',
             'order.create', 'order.read', 'order.discount',
+            'attendance.clock',
         ],
         'kitchen' => [
             'auth.login', 'menu.read', 'order.read',
@@ -91,6 +104,7 @@ class RolePermissionSeeder extends Seeder
             'po.create', 'po.approve', 'grn.create', 'supplier.manage',
             'report.sales', 'report.inventory', 'report.finance',
             'reconcile.approve', 'tax.manage', 'promo.manage', 'loyalty.manage',
+            'settings.manage', 'reservation.manage',
         ],
     ];
 

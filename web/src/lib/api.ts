@@ -1,5 +1,6 @@
 import { clearSession, getSession } from './tokenStore'
 import type { AuthSession, User } from './types'
+import type { OrderSplit, TableSession, VariantGroup } from './menu'
 
 const BASE = import.meta.env.VITE_API_BASE ?? '/api'
 const TIMEOUT_MS = 5000
@@ -85,6 +86,13 @@ const patch = (body: unknown): RequestInit => ({
   method: 'PATCH',
   body: JSON.stringify(body),
 })
+
+export interface SplitPayload {
+  type: 'item' | 'seat' | 'custom'
+  items?: { item_id: number; qty: number; label?: string }[]
+  seats?: { seat_no: number; label: string }[]
+  custom?: { label: string; amount: number }[]
+}
 
 export const api = {
   login: (email: string, password: string) =>
@@ -210,6 +218,18 @@ export const api = {
     createOrder: (body: unknown) => authorized('/orders', json(body)),
     payOrder: (orderId: number, body: unknown) =>
       authorized(`/orders/${orderId}/payments`, json(body)),
+    splitOrder: (orderId: number, body: SplitPayload) =>
+      authorized(`/orders/${orderId}/split`, json(body)),
+    splits: (orderId: number) =>
+      authorized<{ data: OrderSplit[] }>(`/orders/${orderId}/splits`),
+    mergeOrders: (orderId: number, orderIds: number[]) =>
+      authorized(`/orders/${orderId}/merge`, json({ order_ids: orderIds })),
+    createTableSession: (body: { branch_id: number; table_id: number; pax: number }) =>
+      authorized<{ data: TableSession }>('/table-sessions', json(body)),
+    closeTableSession: (id: number) =>
+      authorized(`/table-sessions/${id}/close`, json({})),
+    menuItem: (id: number) =>
+      authorized<{ data: { variant_groups?: VariantGroup[] } }>(`/menu/items/${id}`),
     voidOrder: (orderId: number, reason: string, approvalPin: string) =>
       authorized(`/orders/${orderId}/void`, json({ reason, approval_pin: approvalPin })),
   },
@@ -221,6 +241,15 @@ export const api = {
       ),
     advance: (itemId: number, status: 'queued' | 'cooking' | 'ready' | 'served') =>
       authorized(`/kitchen/items/${itemId}`, patch({ status })),
+  },
+
+  service: {
+    ready: (branchId?: number) =>
+      authorized<{ data: unknown[]; meta: unknown }>(
+        `/service/ready${branchId ? `?branch_id=${branchId}` : ''}`,
+      ),
+    served: (itemId: number) =>
+      authorized(`/service/items/${itemId}/served`, patch({})),
   },
 
   floorPlan: {

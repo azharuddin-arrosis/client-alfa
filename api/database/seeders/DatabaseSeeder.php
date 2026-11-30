@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
             InventorySeeder::class,
             MenuSeeder::class,
             VoucherSeeder::class,
+            SettingsSeeder::class,
+            CustomerSeeder::class,
         ]);
     }
 }

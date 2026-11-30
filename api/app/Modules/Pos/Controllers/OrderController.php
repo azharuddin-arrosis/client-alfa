@@ -5,6 +5,7 @@ namespace App\Modules\Pos\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Branch\Models\Branch;
 use App\Modules\Pos\Models\Order;
+use App\Modules\Pos\Models\OrderEvent;
 use App\Modules\Pos\Models\Shift;
 use App\Modules\Pos\Services\PricingService;
 use App\Modules\Pos\Services\PinService;
@@ -69,7 +70,11 @@ class OrderController extends Controller
             'branch_id' => ['required', 'integer', 'exists:branches,id'],
             'shift_id' => ['nullable', 'integer', 'exists:shifts,id'],
             'type' => ['required', 'in:dine_in,takeaway,delivery,drive_thru'],
+            'channel' => ['nullable', 'in:pos,waiter,qr,online'],
             'table_id' => ['nullable', 'integer', 'exists:dining_tables,id'],
+            'table_session_id' => ['nullable', 'integer', 'exists:table_sessions,id'],
+            'customer_id' => ['nullable', 'integer', 'min:1'],
+            'deposit_amount' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'guest_count' => ['nullable', 'integer', 'min:1', 'max:50'],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:200'],
@@ -83,6 +88,9 @@ class OrderController extends Controller
             'items.*.menu_item_id' => ['required', 'integer', 'exists:menu_items,id'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
             'items.*.note' => ['nullable', 'string', 'max:200'],
+            'items.*.seat_no' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'items.*.variant_option_ids' => ['sometimes', 'array'],
+            'items.*.variant_option_ids.*' => ['integer', 'exists:menu_variant_options,id'],
         ]);
 
         $branch = Branch::query()->findOrFail($data['branch_id']);
@@ -133,7 +141,10 @@ class OrderController extends Controller
                 'user_id' => $request->user()->id,
                 'approved_by' => $approvedBy,
                 'table_id' => $data['table_id'] ?? null,
+                'table_session_id' => $data['table_session_id'] ?? null,
                 'type' => $data['type'],
+                'channel' => $data['channel'] ?? 'pos',
+                'customer_id' => $data['customer_id'] ?? null,
                 'guest_count' => $data['guest_count'] ?? 1,
                 'customer_name' => $data['customer_name'] ?? null,
                 'address' => $data['address'] ?? null,
@@ -150,9 +161,22 @@ class OrderController extends Controller
                 'tax_total' => $quote['tax_total'],
                 'rounding_total' => $quote['rounding_total'],
                 'grand_total' => $quote['grand_total'],
+                'deposit_amount' => $data['deposit_amount'] ?? 0,
             ]);
 
             $order->items()->createMany($quote['items']);
+
+            OrderEvent::create([
+                'order_id' => $order->id,
+                'type' => 'created',
+                'payload' => [
+                    'channel' => $order->channel,
+                    'grand_total' => $order->grand_total,
+                    'item_count' => $order->items()->count(),
+                ],
+                'user_id' => $request->user()->id,
+                'created_at' => now(),
+            ]);
 
             return $order;
         });
@@ -175,12 +199,43 @@ class OrderController extends Controller
             'amount' => ['required', 'integer', 'min:0'],
             'tendered' => ['nullable', 'integer', 'min:0'],
             'reference' => ['nullable', 'string', 'max:100'],
+            'split_id' => ['nullable', 'integer', 'exists:order_splits,id'],
+            'guest_label' => ['nullable', 'string', 'max:40'],
         ]);
 
         $paid = $order->paidTotal();
         $remaining = $order->grand_total - $paid;
+        $split = null;
 
-        if ($data['amount'] < $remaining) {
+        if (! empty($data['split_id'])) {
+            $split = $order->splits()->whereKey($data['split_id'])->first();
+
+            if (! $split) {
+                throw ValidationException::withMessages([
+                    'split_id' => ['Split tidak ditemukan pada order ini.'],
+                ]);
+            }
+
+            if ($split->status === 'paid') {
+                throw ValidationException::withMessages([
+                    'split_id' => ['Split ini sudah lunas.'],
+                ]);
+            }
+
+            $splitRemaining = max(0, (int) $split->amount - (int) $split->paid_total);
+
+            if ($data['amount'] < $splitRemaining) {
+                throw ValidationException::withMessages([
+                    'amount' => ['Jumlah pembayaran kurang dari sisa split.'],
+                ]);
+            }
+
+            if ($data['amount'] > $remaining) {
+                throw ValidationException::withMessages([
+                    'amount' => ['Jumlah pembayaran melebihi sisa tagihan order.'],
+                ]);
+            }
+        } elseif ($data['amount'] < $remaining) {
             throw ValidationException::withMessages([
                 'amount' => ['Jumlah pembayaran kurang dari sisa tagihan.'],
             ]);
@@ -192,16 +247,27 @@ class OrderController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($order, $data, $request) {
+        DB::transaction(function () use ($order, $data, $request, $split) {
             $order->payments()->create([
+                'split_id' => $split?->id,
                 'method' => $data['method'],
                 'amount' => $data['amount'],
                 'tendered' => $data['tendered'] ?? null,
                 'change_amount' => max(0, ($data['tendered'] ?? 0) - $data['amount']),
                 'reference' => $data['reference'] ?? null,
+                'guest_label' => $data['guest_label'] ?? null,
                 'user_id' => $request->user()->id,
                 'paid_at' => now(),
             ]);
+
+            if ($split) {
+                $paidTotal = (int) $split->paid_total + (int) $data['amount'];
+
+                $split->update([
+                    'paid_total' => $paidTotal,
+                    'status' => $paidTotal >= (int) $split->amount ? 'paid' : 'open',
+                ]);
+            }
 
             if ($order->paidTotal() >= $order->grand_total) {
                 $order->update(['status' => 'paid', 'paid_at' => now()]);
@@ -209,6 +275,17 @@ class OrderController extends Controller
                 if ($order->shift_id) {
                     Shift::query()->whereKey($order->shift_id)->update(['updated_at' => now()]);
                 }
+
+                OrderEvent::create([
+                    'order_id' => $order->id,
+                    'type' => 'paid',
+                    'payload' => [
+                        'paid_total' => $order->paidTotal(),
+                        'grand_total' => $order->grand_total,
+                    ],
+                    'user_id' => $request->user()->id,
+                    'created_at' => now(),
+                ]);
             }
         });
 
@@ -234,7 +311,60 @@ class OrderController extends Controller
             'approved_by' => $approver->id,
         ]);
 
+        OrderEvent::create([
+            'order_id' => $order->id,
+            'type' => 'void',
+            'payload' => ['reason' => $data['reason'], 'approved_by' => $approver->id],
+            'user_id' => $request->user()->id,
+            'created_at' => now(),
+        ]);
+
         return response()->json(['data' => $this->payload($order->fresh(['items', 'payments', 'table']))]);
+    }
+
+    public function splits(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($request->user()->can('order.read'), 403);
+
+        $splits = $order->splits()->with('payments')->get();
+
+        return response()->json([
+            'data' => $splits->map(fn ($split) => [
+                'id' => $split->id,
+                'label' => $split->label,
+                'type' => $split->type,
+                'amount' => $split->amount,
+                'paid_total' => $split->paid_total,
+                'remaining' => max(0, (int) $split->amount - (int) $split->paid_total),
+                'status' => $split->status,
+                'payments' => $split->payments->map(fn ($payment) => [
+                    'id' => $payment->id,
+                    'method' => $payment->method,
+                    'amount' => $payment->amount,
+                    'guest_label' => $payment->guest_label,
+                ])->values(),
+            ])->values(),
+            'meta' => [
+                'grand_total' => $order->grand_total,
+                'splits_total' => (int) $splits->sum('amount'),
+                'paid_total' => (int) $splits->sum('paid_total'),
+            ],
+        ]);
+    }
+
+    public function events(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($request->user()->can('order.read'), 403);
+
+        return response()->json([
+            'data' => $order->events()->get()->map(fn (OrderEvent $event) => [
+                'id' => $event->id,
+                'type' => $event->type,
+                'payload' => $event->payload,
+                'user_id' => $event->user_id,
+                'created_at' => $event->created_at?->toIso8601String(),
+            ])->values(),
+        ]);
     }
 
     /** @return array<string, mixed> */
@@ -246,8 +376,14 @@ class OrderController extends Controller
             'branch_id' => $order->branch_id,
             'shift_id' => $order->shift_id,
             'type' => $order->type,
+            'channel' => $order->channel,
             'status' => $order->status,
             'table' => $order->table?->code,
+            'table_session_id' => $order->table_session_id,
+            'customer_id' => $order->customer_id,
+            'parent_order_id' => $order->parent_order_id,
+            'deposit_amount' => $order->deposit_amount,
+            'void_reason' => $order->void_reason,
             'cashier' => $order->user?->name,
             'created_at' => $order->created_at?->toIso8601String(),
             'methods' => $order->payments->pluck('method')->unique()->values(),
@@ -270,9 +406,13 @@ class OrderController extends Controller
                 'id' => $item->id,
                 'name' => $item->name,
                 'qty' => $item->qty,
+                'seat_no' => $item->seat_no,
                 'unit_price' => $item->unit_price,
                 'base_price' => $item->base_price,
                 'line_total' => $item->line_total,
+                'variant_summary' => $item->variant_summary,
+                'variants_total' => $item->variants_total,
+                'split_id' => $item->split_id,
                 'note' => $item->note,
             ]),
             'payments' => $order->payments->map(fn ($payment) => [
@@ -281,6 +421,8 @@ class OrderController extends Controller
                 'amount' => $payment->amount,
                 'tendered' => $payment->tendered,
                 'change_amount' => $payment->change_amount,
+                'split_id' => $payment->split_id,
+                'guest_label' => $payment->guest_label,
             ]),
         ];
     }

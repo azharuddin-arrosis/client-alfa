@@ -14,6 +14,7 @@ use App\Modules\Inventory\Controllers\StockMutationController;
 use App\Modules\Inventory\Controllers\WarehouseController;
 use App\Modules\Pos\Controllers\CatalogController;
 use App\Modules\Pos\Controllers\OrderController;
+use App\Modules\Pos\Controllers\ServiceController;
 use App\Modules\Pos\Controllers\ShiftController;
 use App\Modules\Pos\Controllers\VoucherController;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +86,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // POS: pesanan & pembayaran
     Route::get('orders', [OrderController::class, 'index']);
+    Route::get('service/ready', [ServiceController::class, 'ready']);
+    Route::patch('service/items/{orderItem}/served', [ServiceController::class, 'served']);
+
     Route::post('vouchers/check', [VoucherController::class, 'check']);
     Route::post('orders', [OrderController::class, 'store']);
     Route::get('orders/{order}', [OrderController::class, 'show']);

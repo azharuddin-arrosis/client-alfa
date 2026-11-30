@@ -1140,3 +1140,103 @@ th.dt-row-number { padding: 11px 10px; text-align: center; }
 
 /* Halaman operasional tanpa sidebar (KDS, denah meja) */
 .standalone-page { padding: 22px 24px 40px; min-height: 100%; background: var(--bg); }
+
+/* ============================================================
+   POS — varian menu, split bill, split payment
+   ============================================================ */
+.variant-group { display: grid; gap: 8px; }
+.variant-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.variant-group-head strong { font-size: 13px; }
+.variant-badge {
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700;
+  color: var(--gold-ink); background: var(--gold-soft); border: 1px solid #e6d5a8;
+  border-radius: 999px; padding: 2px 8px;
+}
+.variant-hint { font-size: 11px; color: var(--muted); }
+.variant-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.variant-chip {
+  min-height: 44px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500;
+}
+.variant-chip:hover { border-color: #d6dbe2; }
+.variant-chip.is-active { border-color: var(--gold); background: var(--gold-soft); color: var(--gold-ink); font-weight: 600; }
+.variant-delta { font-family: var(--font-display); font-size: 11px; color: var(--muted); }
+.variant-chip.is-active .variant-delta { color: var(--gold-ink); }
+
+.cart-variant { font-size: 11px; color: var(--muted); margin-top: -2px; }
+
+.cart-splits {
+  border-top: 1px solid var(--line); padding: 10px 18px; display: grid; gap: 7px;
+  max-height: 190px; overflow-y: auto; background: #fbfcfd;
+}
+.cart-splits-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+.cart-splits-head strong { color: var(--ink); font-family: var(--font-display); }
+.cart-split {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--surface);
+}
+.cart-split.is-paid { opacity: 0.6; }
+.cart-split div { display: grid; gap: 1px; min-width: 0; }
+.cart-split strong { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-split small { font-size: 10.5px; color: var(--muted); font-family: var(--font-display); }
+.cart-split-empty { font-size: 11.5px; color: var(--muted); }
+.cart-split-action {
+  width: 100%; justify-content: center; min-height: 44px; border-radius: 11px;
+}
+
+.split-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.split-tab {
+  border: 0; background: none; padding: 9px 12px; font-size: 12.5px; color: var(--muted);
+  border-bottom: 2px solid transparent; margin-bottom: -1px; min-height: 44px;
+}
+.split-tab.is-active { color: var(--ink); border-bottom-color: var(--gold); font-weight: 600; }
+.split-pane { display: grid; gap: 8px; }
+.split-hint { font-size: 11.5px; color: var(--muted); }
+.split-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: #fbfcfd;
+}
+.split-row-main { display: grid; gap: 1px; min-width: 0; }
+.split-row-main strong { font-size: 12.5px; }
+.split-row-main small { font-size: 11px; color: var(--muted); }
+.split-check { width: 22px; height: 22px; accent-color: var(--gold); }
+.split-add { width: 100%; min-height: 44px; border-style: dashed; }
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.split-drafts { display: grid; gap: 6px; margin-top: 12px; }
+.split-draft {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px;
+  padding: 8px 11px; border-radius: 10px; background: var(--gold-soft); border: 1px solid #e6d5a8;
+  font-size: 12px; color: var(--gold-ink);
+}
+.split-draft strong { font-family: var(--font-display); }
+.split-draft button {
+  border: 0; background: rgba(107, 82, 22, 0.12); color: var(--gold-ink);
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+}
+.split-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; flex-wrap: wrap;
+}
+.split-remaining { display: grid; gap: 1px; }
+.split-remaining span { font-size: 11px; color: var(--muted); }
+.split-remaining strong { font-family: var(--font-display); font-size: 17px; }
+.split-remaining strong.is-over { color: var(--danger); }
+.split-foot-actions { display: flex; gap: 8px; margin-left: auto; }
+.split-foot-actions .btn-pay { width: auto; padding: 11px 18px; }
+.split-select {
+  width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font: inherit; min-height: 44px;
+}
+.split-select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200, 162, 75, 0.16); }
+
+@media (max-width: 560px) {
+  .split-grid { grid-template-columns: 1fr; }
+  .split-foot-actions { width: 100%; }
+  .split-foot-actions .btn-pay { flex: 1; }
+}
+
+/* Papan siap diantar */
+.kds-item.is-late { border-color: #f6c9c5; background: #fdf3f2; }
+.kds-item.is-warn { border-color: #f2dfba; background: #fffaf0; }
+.btn-ghost.is-muted { opacity: 0.65; }

@@ -55,6 +55,14 @@ class MenuItem extends Model
         )->withPivot('sort_order')->orderBy('menu_item_addons.sort_order');
     }
 
+    /**
+     * Grup varian (mis. "Ukuran", "Level Pedas") untuk item ini.
+     */
+    public function variantGroups(): HasMany
+    {
+        return $this->hasMany(MenuVariantGroup::class)->orderBy('sort_order');
+    }
+
     public function images(): HasMany
     {
         return $this->hasMany(MenuItemImage::class)->orderByDesc('is_primary')->orderBy('sort_order');

@@ -88,6 +88,22 @@ export interface PosAddon {
   image: string | null
 }
 
+export interface VariantOption {
+  id: number
+  name: string
+  price_delta: number
+  is_default: boolean
+}
+
+export interface VariantGroup {
+  id: number
+  name: string
+  required: boolean
+  min_select: number
+  max_select: number
+  options: VariantOption[]
+}
+
 export interface PosCatalogItem {
   id: number
   name: string
@@ -97,6 +113,25 @@ export interface PosCatalogItem {
   is_bestseller: boolean
   image: string | null
   addons: PosAddon[]
+  /** Belum tentu dikirim katalog; boleh kosong. */
+  variant_groups?: VariantGroup[]
+}
+
+export interface OrderSplit {
+  id: number
+  label: string
+  type: 'item' | 'seat' | 'custom'
+  amount: number
+  paid_total: number
+  status: 'open' | 'paid'
+}
+
+export interface TableSession {
+  id: number
+  branch_id: number
+  table_id: number
+  pax: number
+  status: 'open' | 'closed'
 }
 
 export interface PosCatalogCategory {
@@ -148,6 +183,15 @@ export interface PosOrder {
   manual_discount: number
   manual_discount_reason: string | null
   paid_total: number
+  table_session_id?: number | null
+  items?: {
+    id: number
+    name: string
+    qty: number
+    unit_price: number
+    split_id: number | null
+    variant_summary: string | null
+  }[]
   payments: { id: number; method: string; amount: number; change_amount: number }[]
 }
 
@@ -220,4 +264,23 @@ export interface FloorTable {
   pax: number | null
   occupied_at: string | null
   current_order_code: string | null
+}
+
+
+export interface ReadyItem {
+  id: number
+  name: string
+  qty: number
+  note: string | null
+  station: 'kitchen' | 'bar'
+  ready_at: string | null
+  waiting_seconds: number
+  order: {
+    id: number | null
+    code: string | null
+    type: string | null
+    status: string | null
+    table: string | null
+    area: string | null
+  }
 }
