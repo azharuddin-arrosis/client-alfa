@@ -118,7 +118,7 @@ function MenuItemsPanel() {
   const meta = (itemsQuery.data?.meta ?? null) as PageMeta | null
   const categories = (categoriesQuery.data?.data ?? []) as ApiCategory[]
   const branches = (branchesQuery.data?.data ?? []) as ApiBranch[]
-  const loading = itemsQuery.isPending
+  const loading = itemsQuery.isPending || itemsQuery.isFetching
   const error =
     actionError ?? (itemsQuery.error instanceof Error ? itemsQuery.error.message : null)
 

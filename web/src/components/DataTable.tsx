@@ -6,7 +6,7 @@ import { FilterModal } from './FilterModal'
 import { Icon } from './Icon'
 import { countActiveFilters } from './filters'
 import type { FilterField, FilterValues } from './filters'
-import { csvFilename, downloadCsv } from '../lib/csv'
+import { csvFilename, downloadCsv, downloadExcel } from '../lib/csv'
 import type { CsvColumn } from '../lib/csv'
 
 interface PageInfo {
@@ -116,7 +116,9 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const [filterOpen, setFilterOpen] = useState(false)
   const [columnsOpen, setColumnsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const columnsRef = useRef<HTMLDivElement>(null)
+  const exportRef = useRef<HTMLDivElement>(null)
 
   const activeFilters = countActiveFilters(fields, filters)
   const hasToolbar =
@@ -162,13 +164,14 @@ export function DataTable<T>({
   }, [visibility, tableId, hideableColumns])
 
   useEffect(() => {
-    if (!columnsOpen) return
+    if (!columnsOpen && !exportOpen) return
     const onPointerDown = (event: MouseEvent) => {
       if (!columnsRef.current?.contains(event.target as Node)) setColumnsOpen(false)
+      if (!exportRef.current?.contains(event.target as Node)) setExportOpen(false)
     }
     document.addEventListener('mousedown', onPointerDown)
     return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [columnsOpen])
+  }, [columnsOpen, exportOpen])
 
   const toggleColumn = (id: string) =>
     setVisibility((current) => {
@@ -218,6 +221,9 @@ export function DataTable<T>({
       : 'data')
 
   const exportRows = () => downloadCsv(csvFilename(exportName || 'data'), exportColumns, data)
+
+  const exportExcel = () =>
+    downloadExcel(csvFilename(exportName || 'data'), exportColumns, data)
 
   // ---- table ----
   const table = useReactTable({
@@ -293,9 +299,12 @@ export function DataTable<T>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewPage.current, viewPage.last])
 
-  const refreshing = loading && data.length > 0
-  const firstLoad = loading && data.length === 0
-  const skeletonRows = Math.min(Math.max(loadingRows, 3), 10)
+  const refreshing = loading
+  const showSkeleton = loading && !error
+  const skeletonRows = Math.min(
+    Math.max(loadingRows, 3),
+    Math.max(3, Math.min(page?.perPage ?? size ?? 10, 10)),
+  )
 
   return (
     <section className="card dt-card">
@@ -400,25 +409,56 @@ export function DataTable<T>({
             )}
 
             {exportable && (
-              <button
-                type="button"
-                className="dt-tool-btn"
-                onClick={exportRows}
-                disabled={data.length === 0}
-                title="Export CSV"
-                aria-label="Export CSV"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                  <path d="M12 3v12" />
-                  <path d="m7 10 5 5 5-5" />
-                  <path d="M4 21h16" />
-                </svg>
-              </button>
+              <div className="dt-export" ref={exportRef}>
+                <button
+                  type="button"
+                  className={`dt-tool-btn ${exportOpen ? 'is-active' : ''}`}
+                  onClick={() => setExportOpen((value) => !value)}
+                  disabled={data.length === 0}
+                  title="Export"
+                  aria-label="Export"
+                  aria-haspopup="true"
+                  aria-expanded={exportOpen}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path d="M12 3v12" />
+                    <path d="m7 10 5 5 5-5" />
+                    <path d="M4 21h16" />
+                  </svg>
+                </button>
+
+                {exportOpen && (
+                  <div className="dt-export-pop" role="menu" aria-label="Format export">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        exportRows()
+                        setExportOpen(false)
+                      }}
+                    >
+                      <span>CSV</span>
+                      <small>*.csv — universal</small>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        exportExcel()
+                        setExportOpen(false)
+                      }}
+                    >
+                      <span>Excel</span>
+                      <small>*.xls — buka di Excel</small>
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
 
             {actions}
 
-            {page && (
+            {page && onPageSizeChange && (
               <label className="dt-size">
                 <span>Tampilkan</span>
                 <select
@@ -496,7 +536,7 @@ export function DataTable<T>({
             ))}
           </thead>
           <tbody>
-            {firstLoad &&
+            {showSkeleton &&
               Array.from({ length: skeletonRows }).map((_, rowIndex) => (
                 <tr key={`skeleton-${rowIndex}`} className="dt-skeleton-row">
                   {rowNumber && <td className="dt-row-number"><span className="dt-skeleton" style={{ width: 18 }} /></td>}
@@ -511,7 +551,7 @@ export function DataTable<T>({
                 </tr>
               ))}
 
-            {!firstLoad &&
+            {!showSkeleton &&
               table.getRowModel().rows.map((row, index) => (
                 <tr key={row.id}>
                   {rowNumber && (
@@ -541,7 +581,7 @@ export function DataTable<T>({
               </tr>
             )}
 
-            {!firstLoad && !error && table.getRowModel().rows.length === 0 && (
+            {!showSkeleton && !error && table.getRowModel().rows.length === 0 && (
               <tr>
                 <td colSpan={columns.length + (rowNumber ? 1 : 0)} className="dt-empty">
                   {emptyText}
@@ -563,11 +603,13 @@ export function DataTable<T>({
           <div className="dt-pager">
             <button
               type="button"
-              className="btn-ghost btn-sm"
+              className="btn-ghost btn-sm dt-page-nav"
               disabled={viewPage.current <= 1}
               onClick={() => onPageChange?.(viewPage.current - 1)}
+              aria-label="Halaman sebelumnya"
+              title="Halaman sebelumnya"
             >
-              ‹ Sebelumnya
+              «
             </button>
 
             {pageNumbers.map((number) => (
@@ -583,11 +625,13 @@ export function DataTable<T>({
 
             <button
               type="button"
-              className="btn-ghost btn-sm"
+              className="btn-ghost btn-sm dt-page-nav"
               disabled={viewPage.current >= viewPage.last}
               onClick={() => onPageChange?.(viewPage.current + 1)}
+              aria-label="Halaman berikutnya"
+              title="Halaman berikutnya"
             >
-              Berikutnya ›
+              »
             </button>
           </div>
         )}

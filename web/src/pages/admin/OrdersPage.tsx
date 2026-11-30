@@ -105,7 +105,7 @@ export function OrdersPage() {
   const orders = (ordersQuery.data?.data ?? []) as AdminOrder[]
   const meta = (ordersQuery.data?.meta ?? null) as PageMeta | null
   const branches = (branchesQuery.data?.data ?? []) as ApiBranch[]
-  const loading = ordersQuery.isPending
+  const loading = ordersQuery.isPending || ordersQuery.isFetching
   const error = ordersQuery.error instanceof Error ? ordersQuery.error.message : null
 
   const voidMutation = useMutation({

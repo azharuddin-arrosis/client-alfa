@@ -1827,3 +1827,19 @@ textarea.is-invalid {
   .dt-toolbar-right { width: 100%; justify-content: flex-end; }
   .dt-search { min-width: 0; }
 }
+
+/* Pager ikon & export dropdown */
+.dt-page-nav { min-width: 34px; padding: 6px 9px; font-size: 14px; line-height: 1; }
+.dt-export { position: relative; }
+.dt-export-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 35; width: 190px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-md);
+  padding: 6px;
+}
+.dt-export-pop button {
+  width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 8px 10px; border: 0; background: transparent; border-radius: 8px; text-align: left;
+}
+.dt-export-pop button:hover { background: #f5f7fa; }
+.dt-export-pop span { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.dt-export-pop small { font-size: 11px; color: var(--muted); }

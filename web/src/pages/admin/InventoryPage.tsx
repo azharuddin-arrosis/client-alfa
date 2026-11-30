@@ -17,19 +17,20 @@ const PER_PAGE = 10
 
 export function InventoryPage() {
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PER_PAGE)
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<FilterValues>({})
 
   const debouncedQuery = useDebounced(query, 350)
 
   const itemsQuery = useQuery({
-    queryKey: [...qk.menu, 'inventory-items', debouncedQuery, page, filters.category ?? ''],
+    queryKey: [...qk.menu, 'inventory-items', debouncedQuery, page, pageSize, filters.category ?? ''],
     queryFn: () =>
       inventoryApi.items.list({
         q: debouncedQuery.trim() || undefined,
         categoryId: filters.category ? Number(filters.category) : undefined,
         page,
-        perPage: PER_PAGE,
+        perPage: pageSize,
       }),
     placeholderData: keepPreviousData,
   })
@@ -43,7 +44,7 @@ export function InventoryPage() {
   const items = (itemsQuery.data?.data ?? []) as InventoryItem[]
   const meta = (itemsQuery.data?.meta ?? null) as PageMeta | null
   const categories = (categoriesQuery.data?.data ?? []) as InventoryCategory[]
-  const loading = itemsQuery.isPending
+  const loading = itemsQuery.isPending || itemsQuery.isFetching
   const error = itemsQuery.error instanceof Error ? itemsQuery.error.message : null
 
   const filterFields = useMemo<FilterField[]>(
@@ -182,6 +183,11 @@ export function InventoryPage() {
       )}
 
         <DataTable
+        pageSize={pageSize}
+        onPageSizeChange={(value) => {
+          setPageSize(value)
+          setPage(1)
+        }}
         actions={
           <Link to="/admin/inventory/new" className="btn-primary">
             Tambah bahan
@@ -209,7 +215,7 @@ export function InventoryPage() {
                   current: meta.current_page,
                   last: meta.last_page,
                   total: meta.total,
-                  perPage: meta.per_page ?? PER_PAGE,
+                  perPage: meta.per_page ?? pageSize,
                 }
               : undefined
           }

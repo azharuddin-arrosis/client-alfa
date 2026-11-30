@@ -25,6 +25,7 @@ function CustomersPanel() {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [meta, setMeta] = useState<{ current: number; last: number; total: number } | null>(null)
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PER_PAGE)
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -46,7 +47,7 @@ function CustomersPanel() {
       const response = await crmApi.customers.list({
         q: debouncedQuery.trim() || undefined,
         page,
-        perPage: PER_PAGE,
+        perPage: pageSize,
       })
       setCustomers(response.data)
       setMeta(
@@ -223,6 +224,11 @@ function CustomersPanel() {
 
         <DataTable
         title="Pelanggan"
+        pageSize={pageSize}
+        onPageSizeChange={(value) => {
+          setPageSize(value)
+          setPage(1)
+        }}
         actions={<button type="button" className="btn-primary" onClick={openCreate}>Tambah pelanggan</button>}
         query={query}
         onQueryChange={(value) => {
@@ -236,7 +242,7 @@ function CustomersPanel() {
           loading={loading}
           page={
             meta
-              ? { current: meta.current, last: meta.last, total: meta.total, perPage: PER_PAGE }
+              ? { current: meta.current, last: meta.last, total: meta.total, perPage: pageSize }
               : undefined
           }
           onPageChange={setPage}
