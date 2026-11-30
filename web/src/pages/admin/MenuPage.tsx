@@ -241,7 +241,6 @@ export function MenuPage() {
           </button>
         </div>
 
-        <span className="pill neutral">{meta?.total ?? 0} menu</span>
       </div>
 
       {error && (

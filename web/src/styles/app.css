@@ -846,3 +846,18 @@ a { color: inherit; text-decoration: none; }
 
 .upload-hint { display: grid; gap: 8px; }
 .upload-hint > span { font-size: 11.5px; color: var(--muted); }
+
+/* Toolbar: samakan tinggi search, select, dan segmented control */
+:root { --control-h: 42px; }
+.toolbar { align-items: center; }
+.toolbar .search-field,
+.toolbar .select-control select { height: var(--control-h); }
+.toolbar .search-field { padding: 0 12px; }
+.toolbar .combobox-input {
+  height: var(--control-h); padding: 0 34px 0 13px; background: #fff;
+}
+.toolbar .combobox-caret { height: 30px; width: 30px; }
+.toolbar .seg { height: var(--control-h); padding: 3px; align-items: center; border-radius: 10px; }
+.toolbar .seg button { height: 34px; padding: 0 16px; border-radius: 8px; line-height: 1; }
+.toolbar .seg-light { background: #eef1f5; }
+.toolbar .toolbar-select { width: 240px; }
