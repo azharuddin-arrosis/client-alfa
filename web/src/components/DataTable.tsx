@@ -1,7 +1,7 @@
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { FilterModal } from './FilterModal'
 import { Icon } from './Icon'
 import { countActiveFilters } from './filters'
@@ -319,6 +319,26 @@ export function DataTable<T>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewPage.current, viewPage.last])
 
+  const renderActions = (node: ReactNode): ReactNode => {
+    if (!isValidElement(node)) return node
+    const element = node as ReactElement<{ children?: ReactNode; title?: string; 'aria-label'?: string; className?: string }>
+    const label =
+      typeof element.props.children === 'string'
+        ? element.props.children
+        : Array.isArray(element.props.children)
+          ? element.props.children.filter((child) => typeof child === 'string').join(' ')
+          : ''
+
+    if (!label) return node
+
+    return cloneElement(element, {
+      title: element.props.title ?? label.trim(),
+      'aria-label': element.props['aria-label'] ?? label.trim(),
+      className: `dt-action-icon ${element.props.className ?? ''}`,
+      children: <Icon name="plus" size={16} />,
+    })
+  }
+
   const refreshing = loading
   const showSkeleton = loading && !error
   const skeletonRows = Math.min(
@@ -334,29 +354,30 @@ export function DataTable<T>({
             {title && <h2 className="dt-title">{title}</h2>}
             {subtitle && <p className="dt-subtitle">{subtitle}</p>}
           </div>
-          <span className="dt-count">{formatNumber(viewPage.total)} data</span>
         </div>
       )}
 
       {hasToolbar && (
         <div className="dt-toolbar">
-          {fields.length > 0 && onApplyFilters && (
-            <button
-              type="button"
-              className={`dt-filter ${activeFilters > 0 ? 'is-active' : ''}`}
-              onClick={() => setFilterOpen(true)}
-              aria-haspopup="dialog"
-              title="Filter"
-            >
-              <Icon name="settings" size={15} />
-              <span className="dt-filter-label">Filter</span>
-              {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
-            </button>
-          )}
-
           {canSearch && (
             <div className="dt-search">
-              <Icon name="search" size={16} />
+              {fields.length > 0 && onApplyFilters ? (
+                <button
+                  type="button"
+                  className={`dt-search-filter ${activeFilters > 0 ? 'is-active' : ''}`}
+                  onClick={() => setFilterOpen(true)}
+                  aria-haspopup="dialog"
+                  title={
+                    activeFilters > 0 ? `Filter (${activeFilters} aktif)` : 'Filter'
+                  }
+                  aria-label="Buka filter"
+                >
+                  <Icon name="settings" size={15} />
+                  {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
+                </button>
+              ) : (
+                <Icon name="search" size={16} />
+              )}
               <input
                 value={activeQuery}
                 onChange={(event) =>
@@ -482,7 +503,11 @@ export function DataTable<T>({
               </div>
             )}
 
-            {actions}
+            {actions ? <div className="dt-actions">{renderActions(actions)}</div> : null}
+
+            <span className="dt-count" title="Jumlah data">
+              {formatNumber(viewPage.total)}
+            </span>
 
             {page && onPageSizeChange && (
               <label className="dt-size">

@@ -112,6 +112,25 @@ export function AdminLayout() {
   const location = useLocation()
 
   const [contentLoading, setContentLoading] = useState(false)
+  const [subOpen, setSubOpen] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('resto-nav-sub-open')
+      return saved ? (JSON.parse(saved) as string[]) : []
+    } catch {
+      return []
+    }
+  })
+
+  const toggleSub = (key: string) =>
+    setSubOpen((current) => {
+      const next = current.includes(key) ? current.filter((item) => item !== key) : [...current, key]
+      try {
+        localStorage.setItem('resto-nav-sub-open', JSON.stringify(next))
+      } catch {
+        // abaikan
+      }
+      return next
+    })
   const navStartedAt = useRef(0)
   const renderedPath = useRef(location.pathname)
   const firstPaint = useRef(true)
@@ -403,62 +422,102 @@ export function AdminLayout() {
 
                 {open && (
                   <div className="nav-group-items">
-                    {group.items.map((item) => (
-                      <Fragment key={item.label}>
-                      {item.to && item.external ? (
-                        <a
-                          key={item.label}
-                          href={item.to}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="nav-item"
-                          title={`${item.label} — buka di tab baru`}
-                        >
-                          <Icon name={item.icon} />
-                          <span>{item.label}</span>
-                        </a>
-                      ) : item.to ? (
-                        <Link
-                          key={item.label}
-                          to={item.to}
-                          data-spa-nav
-                          className={`nav-item${
-                            (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to))
-                              ? ' is-active'
-                              : ''
-                          }`}
-                        >
-                          <Icon name={item.icon} />
-                          <span>{item.label}</span>
-                        </Link>
-                      ) : (
-                        <span key={item.label} className="nav-item is-disabled" aria-disabled="true">
-                          <Icon name={item.icon} />
-                          <span>{item.label}</span>
-                          {item.soon && <em className="soon-pill">Soon</em>}
-                        </span>
-                      )}
+                    {group.items.map((item) => {
+                      const hasChildren = (item.children?.length ?? 0) > 0
+                      const subKey = `${group.key}:${item.label}`
+                      const activePath = item.end
+                        ? location.pathname === item.to
+                        : item.to
+                          ? location.pathname.startsWith(item.to)
+                          : false
+                      const childActive = (item.children ?? []).some((child) =>
+                        child.end
+                          ? location.pathname === child.to
+                          : location.pathname === child.to ||
+                            location.pathname.startsWith(`${child.to}/`),
+                      )
+                      const expanded = subOpen.includes(subKey) || childActive
 
-                      {(item.children ?? []).map((child) => (
-                        <Link
-                          key={`${item.label}-${child.to}`}
-                          to={child.to}
-                          data-spa-nav
-                          className={`nav-subitem ${
-                            (child.end
-                              ? location.pathname === child.to
-                              : location.pathname === child.to ||
-                                location.pathname.startsWith(`${child.to}/`))
-                              ? 'is-active'
-                              : ''
-                          }`}
-                        >
-                          <span className="nav-subdot" />
-                          <span>{child.label}</span>
-                        </Link>
-                      ))}
-                      </Fragment>
-                    ))}
+                      const parentInner = (
+                        <>
+                          <Icon name={item.icon} />
+                          <span>{item.label}</span>
+                        </>
+                      )
+
+                      return (
+                        <Fragment key={item.label}>
+                          {hasChildren ? (
+                            <div className={`nav-parent ${activePath ? 'has-active' : ''}`}>
+                              {item.to ? (
+                                <Link
+                                  to={item.to}
+                                  data-spa-nav
+                                  className={`nav-item ${activePath ? 'is-active' : ''}`}
+                                >
+                                  {parentInner}
+                                </Link>
+                              ) : (
+                                <span className="nav-item is-disabled">{parentInner}</span>
+                              )}
+                              <button
+                                type="button"
+                                className={`nav-subtoggle ${expanded ? 'is-open' : ''}`}
+                                onClick={() => toggleSub(subKey)}
+                                aria-label={expanded ? `Tutup submenu ${item.label}` : `Buka submenu ${item.label}`}
+                                aria-expanded={expanded}
+                              >
+                                <Icon name="chevron" size={13} />
+                              </button>
+                            </div>
+                          ) : item.to && item.external ? (
+                            <a
+                              href={item.to}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="nav-item"
+                              title={`${item.label} — buka di tab baru`}
+                            >
+                              {parentInner}
+                            </a>
+                          ) : item.to ? (
+                            <Link
+                              to={item.to}
+                              data-spa-nav
+                              className={`nav-item ${activePath ? 'is-active' : ''}`}
+                            >
+                              {parentInner}
+                            </Link>
+                          ) : (
+                            <span className="nav-item is-disabled" aria-disabled="true">
+                              {parentInner}
+                              {item.soon && <em className="soon-pill">Soon</em>}
+                            </span>
+                          )}
+
+                          {hasChildren &&
+                            expanded &&
+                            (item.children ?? []).map((child) => (
+                              <Link
+                                key={`${item.label}-${child.to}`}
+                                to={child.to}
+                                data-spa-nav
+                                className={`nav-subitem ${
+                                  (child.end
+                                    ? location.pathname === child.to
+                                    : location.pathname === child.to ||
+                                      location.pathname.startsWith(`${child.to}/`))
+                                    ? 'is-active'
+                                    : ''
+                                }`}
+                              >
+                                <span className="nav-subdot" />
+                                <span>{child.label}</span>
+                              </Link>
+                            ))}
+                        </Fragment>
+                      )
+                    })}
                   </div>
                 )}
               </div>
