@@ -89,11 +89,8 @@ export function AuthProvider({
       await api.logout(token).catch(() => undefined)
     }
     // Logout selalu membersihkan semua surface (admin/POS/waiter/KDS).
-    if (surface === 'pos') {
-      await clearAllSessions()
-    } else {
-      await clearSession(surface)
-    }
+    // Logout dari surface mana pun membersihkan semua sesi surface.
+    await clearAllSessions()
     // Jangan biarkan cache data user sebelumnya terbaca sesi berikutnya.
     queryClient.clear()
     setState({ ...EMPTY, ready: true })

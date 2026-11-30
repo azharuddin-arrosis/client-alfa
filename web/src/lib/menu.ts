@@ -113,6 +113,7 @@ export interface PosCatalogItem {
   promo_label: string | null
   is_bestseller: boolean
   image: string | null
+  images?: { url: string; is_primary: boolean }[]
   addons: PosAddon[]
   /** Belum tentu dikirim katalog; boleh kosong. */
   variant_groups?: VariantGroup[]

@@ -127,7 +127,8 @@ export function PosPage() {
   const [modalQty, setModalQty] = useState(1)
   const [addonQty, setAddonQty] = useState<Record<number, number>>({})
   const [adding, setAdding] = useState(false)
-  const [zoomImage, setZoomImage] = useState<string | null>(null)
+  const [activeImage, setActiveImage] = useState<string | null>(null)
+  const [zoomIndex, setZoomIndex] = useState<number | null>(null)
   const [flying, setFlying] = useState<null | {
     id: number
     image: string
@@ -281,6 +282,7 @@ export function PosPage() {
 
     const groups = item.variant_groups ?? []
     setActiveItem({ ...item, variant_groups: groups })
+    setActiveImage(item.image)
     setVariantSel(defaultVariants(groups))
     setModalQty(1)
     setAddonQty({})
@@ -805,6 +807,13 @@ export function PosPage() {
     setGuestLabel('')
   }
 
+  const gallery = useMemo(() => {
+    if (!activeItem) return [] as string[]
+    const list = (activeItem.images ?? []).map((image) => image.url).filter(Boolean)
+    if (list.length > 0) return list
+    return activeItem.image ? [activeItem.image] : []
+  }, [activeItem])
+
   const renderCart = useMemo(() => {
     const groups: { line: CartLine; addons: CartLine[] }[] = []
     const byKey = new Map<string, { line: CartLine; addons: CartLine[] }>()
@@ -1217,10 +1226,51 @@ export function PosPage() {
         </aside>
       </div>
 
-      {zoomImage && (
-        <div className="pos-overlay zoom-overlay" onMouseDown={() => setZoomImage(null)}>
-          <img className="zoom-image" src={zoomImage} alt="" onMouseDown={(e) => e.stopPropagation()} />
-          <button type="button" className="zoom-close" onClick={() => setZoomImage(null)} aria-label="Tutup">
+      {zoomIndex !== null && gallery.length > 0 && (
+        <div className="pos-overlay zoom-overlay" onMouseDown={() => setZoomIndex(null)}>
+          {gallery.length > 1 && (
+            <button
+              type="button"
+              className="zoom-nav is-prev"
+              aria-label="Foto sebelumnya"
+              onClick={(event) => {
+                event.stopPropagation()
+                setZoomIndex((current) => ((current ?? 0) - 1 + gallery.length) % gallery.length)
+              }}
+            >
+              ‹
+            </button>
+          )}
+          <img
+            className="zoom-image"
+            src={gallery[zoomIndex] ?? gallery[0]}
+            alt=""
+            onMouseDown={(event) => event.stopPropagation()}
+          />
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="zoom-nav is-next"
+                aria-label="Foto berikutnya"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setZoomIndex((current) => ((current ?? 0) + 1) % gallery.length)
+                }}
+              >
+                ›
+              </button>
+              <span className="zoom-counter">
+                {zoomIndex + 1} / {gallery.length}
+              </span>
+            </>
+          )}
+          <button
+            type="button"
+            className="zoom-close"
+            onClick={() => setZoomIndex(null)}
+            aria-label="Tutup"
+          >
             <Icon name="close" />
           </button>
         </div>
@@ -1255,23 +1305,45 @@ export function PosPage() {
 
             <div className="pay-body item-modal-grid">
               <aside className="item-media">
-                {activeItem.image ? (
+                {(activeImage ?? gallery[0]) ? (
                   <button
                     type="button"
                     className="item-media-zoom"
-                    onClick={() => setZoomImage(activeItem.image)}
+                    onClick={() => {
+                      const index = Math.max(0, gallery.indexOf(activeImage ?? gallery[0]))
+                      setZoomIndex(index)
+                    }}
                     aria-label="Perbesar gambar"
                   >
                     <img
                       ref={itemImageRef}
                       className="item-modal-image"
-                      src={activeItem.image}
+                      src={activeImage ?? gallery[0]}
                       alt={activeItem.name}
                     />
                     <span className="item-media-hint">Klik untuk perbesar</span>
                   </button>
                 ) : (
                   <div className="item-media-empty">Tanpa foto</div>
+                )}
+
+                {gallery.length > 1 && (
+                  <div className="item-thumbs" aria-label="Galeri foto">
+                    {gallery.slice(0, 5).map((url, index) => (
+                      <button
+                        key={url}
+                        type="button"
+                        className={`item-thumb ${(activeImage ?? gallery[0]) === url ? 'is-active' : ''}`}
+                        onClick={() => setActiveImage(url)}
+                        aria-label={`Foto ${index + 1}`}
+                      >
+                        <img src={url} alt="" />
+                      </button>
+                    ))}
+                    {gallery.length > 5 && (
+                      <span className="item-thumb-more">+{gallery.length - 5}</span>
+                    )}
+                  </div>
                 )}
 
                 <div className="item-media-info">
@@ -1286,26 +1358,6 @@ export function PosPage() {
                     <span className="pill warn">{activeItem.promo_label}</span>
                   )}
                   {activeItem.is_bestseller && <span className="pill ok">Best seller</span>}
-                </div>
-
-                <div className="item-media-actions">
-                  <button type="button" className="btn-ghost" onClick={() => setActiveItem(null)}>
-                    Batal
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-pay"
-                    onClick={confirmItem}
-                    disabled={!variantsReady || adding}
-                  >
-                    {adding ? (
-                      <span className="btn-loading">
-                        <Spinner size={15} /> Menambahkan…
-                      </span>
-                    ) : (
-                      <>Tambah · {rupiah((activeItem.price_final + variantDelta) * modalQty + addonTotal)}</>
-                    )}
-                  </button>
                 </div>
               </aside>
 
@@ -1364,31 +1416,6 @@ export function PosPage() {
                 </div>
               )}
 
-              <div className="pay-section">
-                <span className="label">Jumlah</span>
-                <div className="qty-row">
-                  <button
-                    type="button"
-                    className="qty-btn"
-                    onClick={() => setModalQty((value) => Math.max(1, value - 1))}
-                    aria-label="Kurangi jumlah"
-                  >
-                    <Icon name="minus" size={15} />
-                  </button>
-                  <span className="qty-value">{modalQty}</span>
-                  <button
-                    type="button"
-                    className="qty-btn"
-                    onClick={() => setModalQty((value) => Math.min(99, value + 1))}
-                    aria-label="Tambah jumlah"
-                  >
-                    <Icon name="plus" size={15} />
-                  </button>
-                  <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-display)' }}>
-                    {rupiah((activeItem.price_final + variantDelta) * modalQty)}
-                  </span>
-                </div>
-              </div>
 
               {activeItem.addons.length > 0 && (
                 <div className="pay-section">
@@ -1477,6 +1504,41 @@ export function PosPage() {
                   onChange={(event) => setModalNote(event.target.value)}
                 />
               </div>
+                <div className="item-action-bar">
+                  <div className="item-action-qty">
+                    <button
+                      type="button"
+                      className="qty-btn"
+                      onClick={() => setModalQty((value) => Math.max(1, value - 1))}
+                      aria-label="Kurangi jumlah"
+                    >
+                      <Icon name="minus" size={15} />
+                    </button>
+                    <span className="qty-value">{modalQty}</span>
+                    <button
+                      type="button"
+                      className="qty-btn"
+                      onClick={() => setModalQty((value) => Math.min(99, value + 1))}
+                      aria-label="Tambah jumlah"
+                    >
+                      <Icon name="plus" size={15} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-pay"
+                    onClick={confirmItem}
+                    disabled={!variantsReady || adding}
+                  >
+                    {adding ? (
+                      <span className="btn-loading">
+                        <Spinner size={15} /> Menambahkan…
+                      </span>
+                    ) : (
+                      <>Tambah · {rupiah((activeItem.price_final + variantDelta) * modalQty + addonTotal)}</>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
 

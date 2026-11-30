@@ -100,7 +100,13 @@ function Landing() {
   const { user, ready } = useAuth()
 
   if (!ready) return <Booting />
-  return <Navigate to={user ? homeFor(user) : '/login'} replace />
+  // Root adalah pintu admin. Sesi POS/waiter/KDS tidak boleh mengalihkan ke /pos;
+  // surface itu punya gate sendiri (/pos/open).
+  if (user && user.roles.some((role) => ADMIN_ROLES.includes(role))) {
+    return <Navigate to={homeFor(user)} replace />
+  }
+
+  return <Navigate to="/login" replace />
 }
 
 function NotFound() {

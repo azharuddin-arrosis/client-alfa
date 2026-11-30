@@ -29,6 +29,7 @@ class CatalogController extends Controller
                         ->where('branches.id', $branchId)
                         ->where('menu_item_branches.is_available', true))
                     ->with(['variantGroups.options' => fn ($variantQuery) => $variantQuery->where('is_active', true)])
+                    ->with('images')
                     ->with(['addons' => function ($addonQuery) use ($branchId) {
                         $addonQuery
                             ->where('is_available', true)
@@ -53,6 +54,9 @@ class CatalogController extends Controller
                     'promo_label' => $item->promoPrice() !== null ? $item->promo_label : null,
                     'is_bestseller' => $item->is_bestseller,
                     'image' => $item->primaryImage()?->url ?? $item->image,
+                    'images' => $item->images
+                        ->map(fn ($image) => ['url' => $image->url, 'is_primary' => (bool) $image->is_primary])
+                        ->values(),
                     'variant_groups' => $item->relationLoaded('variantGroups')
                         ? \App\Modules\Menu\Resources\MenuVariantGroupResource::collection($item->variantGroups)->resolve()
                         : [],
