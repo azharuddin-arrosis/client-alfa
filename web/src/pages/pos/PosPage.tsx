@@ -968,8 +968,10 @@ export function PosPage() {
                   className="product-card"
                   onClick={() => openItem(item)}
                 >
-                  <span className="product-thumb">
-                    {item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : null}
+                  <span
+                    className={`product-thumb ${item.image ? 'has-image' : ''}`}
+                    style={item.image ? { backgroundImage: `url("${item.image}")` } : undefined}
+                  >
                     {item.promo_label && <span className="badge-best">Promo</span>}
                   </span>
                   <span className="product-info">

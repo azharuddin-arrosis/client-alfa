@@ -459,17 +459,26 @@ a { color: inherit; text-decoration: none; }
   display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px;
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 2px 6px 8px 2px; align-content: start;
+  /* Tinggi baris eksplisit: Chrome menghitung min-content <button> flex
+     sebagai tinggi teks saja (24px) sehingga kartu saling menimpa. */
+  grid-auto-rows: 184px;
 }
 .product-card {
   text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 13px;
   padding: 0; overflow: hidden; display: flex; flex-direction: column; color: var(--ink);
   box-shadow: var(--shadow-sm); transition: box-shadow 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+  /* Chrome: <button> flex-column di dalam grid bisa kolaps ke tinggi teks. */
+  height: 184px; align-self: start;
 }
 .product-card:hover { box-shadow: 0 8px 20px rgba(27, 36, 48, 0.1); border-color: #d9dee6; transform: translateY(-1px); }
 .product-card:active { transform: translateY(0); }
 .product-card:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
-.product-thumb { position: relative; aspect-ratio: 16 / 11; background: #eef1f5; overflow: hidden; }
-.product-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.product-thumb {
+  /* Tinggi tetap: aspect-ratio / padding-bottom bisa kolaps di grid + button flex. */
+  display: block; position: relative; flex: 0 0 auto;
+  width: 100%; height: 118px; background: #eef1f5; overflow: hidden;
+}
+.product-thumb.has-image { background-size: cover; background-position: center; background-repeat: no-repeat; }
 .product-card:disabled .product-thumb img { filter: grayscale(0.7); }
 .product-info { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 4px; }
 .product-card .p-name { font-size: 12.8px; font-weight: 500; line-height: 1.35; }
