@@ -5,6 +5,7 @@ import { Icon } from '../../components/Icon'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { SearchSelect } from '../../components/SearchSelect'
+import { SuccessModal } from '../../components/SuccessModal'
 import { Toast } from '../../components/Toast'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
@@ -67,6 +68,13 @@ export function MenuFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [success, setSuccess] = useState<null | {
+    title: string
+    description: string
+    primaryLabel: string
+    secondaryLabel?: string
+    onSecondary?: () => void
+  }>(null)
   const [confirm, setConfirm] = useState<null | 'delete' | 'publish' | 'unpublish'>(null)
 
   const load = useCallback(async () => {
@@ -180,7 +188,7 @@ export function MenuFormPage() {
     await persist()
   }
 
-  const persist = async (overrides: Partial<FormState> = {}) => {
+  const persist = async (overrides: Partial<FormState> & { successTitle?: string } = {}) => {
     const current = { ...form, ...overrides }
     setSaving(true)
     setError(null)
@@ -203,15 +211,29 @@ export function MenuFormPage() {
     try {
       if (isEdit && id) {
         await api.menuItems.update(Number(id), payload)
-        setToast('Menu diperbarui')
+        setSuccess({
+          title: overrides.successTitle ?? 'Perubahan tersimpan',
+          description: overrides.successTitle
+            ? `"${current.name.trim()}" ${current.isAvailable ? 'sekarang bisa dijual kasir' : 'ditandai habis (86) sampai diterbitkan lagi'}.`
+            : `"${current.name.trim()}" sudah diperbarui dan langsung dipakai di POS.`,
+          primaryLabel: 'Kembali ke daftar menu',
+        })
       } else {
         const created = (await api.menuItems.create(payload)) as { data: ApiMenuItem }
         if (pendingFiles.length > 0) {
           await api.menuImages.upload(created.data.id, pendingFiles)
         }
-        setToast('Menu ditambahkan')
+        setSuccess({
+          title: 'Menu berhasil ditambahkan',
+          description: `"${current.name.trim()}" sudah masuk ke katalog. Atur varian atau tambahkan foto kapan saja.`,
+          primaryLabel: 'Kembali ke daftar menu',
+          secondaryLabel: 'Tambah menu lagi',
+          onSecondary: () => {
+            setSuccess(null)
+            navigate('/admin/menu/new', { replace: true })
+          },
+        })
       }
-      navigate('/admin/menu')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal menyimpan menu.')
     } finally {
@@ -224,7 +246,11 @@ export function MenuFormPage() {
     setSaving(true)
     try {
       await api.menuItems.remove(Number(id))
-      navigate('/admin/menu')
+      setSuccess({
+        title: 'Menu dihapus',
+        description: 'Menu dipindahkan ke recycle bin. Bisa dipulihkan dari daftar menu → Recycle bin.',
+        primaryLabel: 'Kembali ke daftar menu',
+      })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal menghapus menu.')
     } finally {
@@ -243,7 +269,7 @@ export function MenuFormPage() {
       const next = confirm === 'publish'
       setForm((current) => ({ ...current, isAvailable: next }))
       setConfirm(null)
-      await persist({ isAvailable: next })
+      await persist({ isAvailable: next, successTitle: next ? 'Menu diterbitkan' : 'Menu ditarik dari POS' })
     }
   }
 
@@ -627,6 +653,24 @@ export function MenuFormPage() {
       )}
 
       <Toast message={toast} onDone={() => setToast(null)} />
+
+      {success && (
+        <SuccessModal
+          title={success.title}
+          description={success.description}
+          confirmLabel={success.primaryLabel}
+          secondaryLabel={success.secondaryLabel}
+          onSecondary={success.onSecondary}
+          onConfirm={() => {
+            setSuccess(null)
+            navigate('/admin/menu')
+          }}
+          onClose={() => {
+            setSuccess(null)
+            navigate('/admin/menu')
+          }}
+        />
+      )}
     </>
   )
 }

@@ -1542,3 +1542,15 @@ textarea.is-invalid {
 .offline-banner button:hover { opacity: 1; }
 
 .floor-bill { font-weight: 600; color: var(--gold-ink); }
+
+/* Popup sukses setelah simpan */
+.success-modal { width: min(420px, 100%); }
+.success-modal-body { padding: 26px 24px 6px; text-align: center; }
+.success-modal-icon {
+  width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 999px;
+  display: grid; place-items: center;
+  background: #e8f3ec; color: #2f6b45; border: 1px solid #cfe6d8;
+}
+.success-modal-body h2 { font-size: 16px; }
+.success-modal-body p { margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.success-modal .modal-foot { justify-content: flex-end; gap: 10px; }

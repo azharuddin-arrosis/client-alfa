@@ -36,6 +36,33 @@ return Application::configure(basePath: dirname(__DIR__))
             fn ($request) => $request->is('api/*') || $request->expectsJson()
         );
 
+        // 403 dari abort_if/abort_unless: pesan ramah & konsisten untuk client.
+        $exceptions->render(function (\Illuminate\Auth\Access\AuthorizationException $e, $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => 'Anda tidak memiliki akses untuk aksi ini.',
+                'code' => 'forbidden',
+            ], 403);
+        });
+
+        // abort(403) melempar HttpException (bukan AuthorizationException).
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, $request) {
+            if ($e->getStatusCode() !== 403) {
+                return null;
+            }
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => 'Anda tidak memiliki akses untuk aksi ini.',
+                'code' => 'forbidden',
+            ], 403);
+        });
+
         // Monitoring: catat exception tak tertangani ke system_events.
         // EventLogger menelan error DB sendiri agar tidak terjadi rekursi.
         $exceptions->report(function (Throwable $e): void {

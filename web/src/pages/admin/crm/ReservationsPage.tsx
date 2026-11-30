@@ -65,6 +65,7 @@ export function ReservationsPage() {
   const [date, setDate] = useState(today())
   const [rows, setRows] = useState<Reservation[]>([])
   const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -214,6 +215,16 @@ export function ReservationsPage() {
     }
   }
 
+  const visibleRows = useMemo(() => {
+    const term = filter.trim().toLowerCase()
+    if (!term) return rows
+    return rows.filter(
+      (row) =>
+        row.customer_name.toLowerCase().includes(term) ||
+        row.phone.toLowerCase().includes(term),
+    )
+  }, [rows, filter])
+
   const columns = useMemo<ColumnDef<Reservation, unknown>[]>(
     () => [
       {
@@ -354,10 +365,15 @@ export function ReservationsPage() {
       )}
 
         <DataTable
+          title="Daftar reservasi"
+          subtitle="Klik Catat deposit untuk mencatat pembayaran, atau Tandai hadir saat tamu datang."
           rowNumber
           columns={columns}
-          data={rows}
+          data={visibleRows}
           loading={loading}
+          query={filter}
+          onQueryChange={setFilter}
+          placeholder="Cari nama tamu atau nomor HP…"
           emptyText="Tidak ada reservasi pada tanggal ini."
         />
 

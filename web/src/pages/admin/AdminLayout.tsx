@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { OfflineBanner } from '../../components/OfflineBanner'
@@ -15,6 +15,8 @@ interface NavItem {
   soon?: boolean
   /** Halaman dengan layout berbeda (KDS/Service/Denah) → buka di tab baru. */
   external?: boolean
+  /** Sembunyikan menu bila user tidak punya permission ini. */
+  permission?: string
 }
 
 interface NavGroup {
@@ -65,6 +67,31 @@ const pageTitles: Record<string, string> = {
   '/admin/rbac/matrix': 'Akses & role',
 }
 
+/** Permission minimum untuk tiap halaman admin (prefix path). */
+const ROUTE_PERMISSIONS: Record<string, string> = {
+  '/admin/orders': 'order.read',
+  '/admin/floor-plan': 'order.read',
+  '/admin/channels': 'order.read',
+  '/admin/reservations': 'reservation.manage',
+  '/admin/waiting-list': 'reservation.manage',
+  '/admin/menu': 'menu.read',
+  '/admin/promos': 'promo.manage',
+  '/admin/tables': 'menu.manage',
+  '/admin/inventory/reports': 'report.inventory',
+  '/admin/inventory': 'stock.read',
+  '/admin/customers': 'customer.manage',
+  '/admin/users': 'user.manage',
+  '/admin/rbac': 'user.manage',
+  '/admin/attendance': 'attendance.manage',
+  '/admin/reports': 'report.sales',
+  '/admin/branches': 'branch.manage',
+  '/admin/settings': 'settings.manage',
+  '/admin/security': 'settings.manage',
+  '/admin/devices': 'settings.manage',
+  '/admin/monitoring': 'settings.manage',
+  '/admin/sync': 'settings.manage',
+}
+
 const STORAGE_KEY = 'resto-nav-open-groups'
 
 export function AdminLayout() {
@@ -93,86 +120,98 @@ export function AdminLayout() {
   const canOpenKds = user?.roles.some((role) => KDS_ROLES.includes(role)) ?? false
   const canOpenFloor = user?.roles.some((role) => FLOOR_ROLES.includes(role)) ?? false
 
+  const can = useCallback(
+    (permission?: string) =>
+      !permission || (user?.permissions.includes(permission) ?? false),
+    [user],
+  )
+
   const groups = useMemo<NavGroup[]>(
-    () => [
+    () =>
+      ([
       {
         key: 'operasional',
         label: 'Operasional Harian',
         items: [
           { label: 'Dashboard', icon: 'dashboard', to: '/admin', end: true },
-          { label: 'POS (Kasir)', icon: 'pos', to: '/pos/open', external: true },
-          { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
-          { label: 'KDS Dapur & Bar', icon: 'pos', to: '/kds/open', external: true },
-          { label: 'Siap Diantar', icon: 'receipt', to: canOpenPos ? '/service' : undefined, soon: !canOpenPos, external: true },
-          { label: 'Waiter (handheld)', icon: 'users', to: '/waiter/open', external: true },
-          { label: 'Denah Meja', icon: 'branch', to: canOpenFloor ? '/admin/floor-plan' : undefined, soon: !canOpenFloor, external: true },
+          { label: 'POS (Kasir)', icon: 'pos', to: '/pos/open', external: true, permission: 'order.create' },
+          { label: 'Transaksi', icon: 'receipt', to: '/admin/orders', permission: 'order.read' },
+          { label: 'KDS Dapur & Bar', icon: 'pos', to: '/kds/open', external: true, permission: 'order.read' },
+          { label: 'Siap Diantar', icon: 'receipt', to: canOpenPos ? '/service' : undefined, soon: !canOpenPos, external: true, permission: 'order.read' },
+          { label: 'Waiter (handheld)', icon: 'users', to: '/waiter/open', external: true, permission: 'order.create' },
+          { label: 'Denah Meja', icon: 'branch', to: canOpenFloor ? '/admin/floor-plan' : undefined, soon: !canOpenFloor, external: true, permission: 'order.read' },
         ],
       },
       {
         key: 'pelanggan-pesanan',
         label: 'Pesanan Pelanggan',
         items: [
-          { label: 'QR & Online Order', icon: 'pos', to: '/admin/channels' },
-          { label: 'Reservasi', icon: 'receipt', to: '/admin/reservations' },
-          { label: 'Waiting List', icon: 'users', to: '/admin/waiting-list' },
+          { label: 'QR & Online Order', icon: 'pos', to: '/admin/channels', permission: 'order.read' },
+          { label: 'Reservasi', icon: 'receipt', to: '/admin/reservations', permission: 'reservation.manage' },
+          { label: 'Waiting List', icon: 'users', to: '/admin/waiting-list', permission: 'reservation.manage' },
         ],
       },
       {
         key: 'katalog',
         label: 'Katalog & Harga',
         items: [
-          { label: 'Menu & Foto', icon: 'menu', to: '/admin/menu' },
-          { label: 'Promo & Voucher', icon: 'receipt', to: '/admin/promos' },
-          { label: 'Meja & Area', icon: 'branch', to: '/admin/tables' },
+          { label: 'Menu & Foto', icon: 'menu', to: '/admin/menu', permission: 'menu.read' },
+          { label: 'Promo & Voucher', icon: 'receipt', to: '/admin/promos', permission: 'promo.manage' },
+          { label: 'Meja & Area', icon: 'branch', to: '/admin/tables', permission: 'menu.manage' },
         ],
       },
       {
         key: 'inventory',
         label: 'Inventory & Biaya',
         items: [
-          { label: 'Inventory', icon: 'inventory', to: '/admin/inventory' },
-          { label: 'Purchasing & Transfer', icon: 'supplier', to: '/admin/inventory/suppliers' },
+          { label: 'Inventory', icon: 'inventory', to: '/admin/inventory', permission: 'stock.read' },
+          { label: 'Purchasing & Transfer', icon: 'supplier', to: '/admin/inventory/suppliers', permission: 'po.create' },
         ],
       },
       {
         key: 'pelanggan',
         label: 'Pelanggan & Loyalty',
         items: [
-          { label: 'Pelanggan', icon: 'users', to: '/admin/customers' },
+          { label: 'Pelanggan', icon: 'users', to: '/admin/customers', permission: 'customer.manage' },
         ],
       },
       {
         key: 'tim',
         label: 'Tim & Performa',
         items: [
-          { label: 'Pengguna', icon: 'users', to: '/admin/users' },
-          { label: 'Akses & Role', icon: 'users', to: '/admin/rbac/users' },
-          { label: 'Absensi', icon: 'check', to: '/admin/attendance' },
+          { label: 'Pengguna', icon: 'users', to: '/admin/users', permission: 'user.manage' },
+          { label: 'Akses & Role', icon: 'users', to: '/admin/rbac/users', permission: 'user.manage' },
+          { label: 'Absensi', icon: 'check', to: '/admin/attendance', permission: 'attendance.manage' },
         ],
       },
       {
         key: 'laporan',
         label: 'Laporan',
         items: [
-          { label: 'Laporan & Performa', icon: 'report', to: '/admin/reports' },
-          { label: 'Laporan Inventory', icon: 'inventory', to: '/admin/inventory/reports' },
+          { label: 'Laporan & Performa', icon: 'report', to: '/admin/reports', permission: 'report.sales' },
+          { label: 'Laporan Inventory', icon: 'inventory', to: '/admin/inventory/reports', permission: 'report.inventory' },
         ],
       },
       {
         key: 'pengaturan',
         label: 'Pengaturan',
         items: [
-          { label: 'Cabang & Pajak', icon: 'branch', to: '/admin/branches' },
-          { label: 'Harga & Pajak', icon: 'settings', to: '/admin/settings' },
-          { label: 'Keamanan', icon: 'settings', to: '/admin/security' },
-          { label: 'Perangkat POS', icon: 'pos', to: '/admin/devices' },
-          { label: 'Monitoring', icon: 'alert', to: '/admin/monitoring' },
-          { label: 'Sinkronisasi', icon: 'settings', to: '/admin/sync' },
-          { label: 'Recycle Bin', icon: 'inventory', to: '/admin/menu/trash' },
+          { label: 'Cabang & Pajak', icon: 'branch', to: '/admin/branches', permission: 'branch.manage' },
+          { label: 'Harga & Pajak', icon: 'settings', to: '/admin/settings', permission: 'settings.manage' },
+          { label: 'Keamanan', icon: 'settings', to: '/admin/security', permission: 'settings.manage' },
+          { label: 'Perangkat POS', icon: 'pos', to: '/admin/devices', permission: 'settings.manage' },
+          { label: 'Monitoring', icon: 'alert', to: '/admin/monitoring', permission: 'settings.manage' },
+          { label: 'Sinkronisasi', icon: 'settings', to: '/admin/sync', permission: 'settings.manage' },
+          { label: 'Recycle Bin', icon: 'inventory', to: '/admin/menu/trash', permission: 'menu.read' },
         ],
       },
-    ],
-    [canOpenFloor, canOpenKds, canOpenPos],
+      ] as NavGroup[])
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => can(item.permission)),
+      }))
+      .filter((group) => group.items.length > 0),
+    [canOpenFloor, canOpenKds, canOpenPos, can],
   )
 
   // Buka otomatis grup yang memuat halaman aktif.
@@ -192,6 +231,17 @@ export function AdminLayout() {
   if (!user) return null
 
   const roleName = roleLabels[user.roles[0]] ?? 'Pengguna'
+  const blockedBy = useMemo(() => {
+    const entry = Object.entries(ROUTE_PERMISSIONS).find(([prefix]) =>
+      prefix === '/admin'
+        ? location.pathname === '/admin'
+        : location.pathname === prefix || location.pathname.startsWith(`${prefix}/`),
+    )
+    if (!entry) return null
+    const permission = entry[1]
+    return can(permission) ? null : permission
+  }, [can, location.pathname])
+
   const pageTitle =
     pageTitles[location.pathname] ??
     (location.pathname.startsWith('/admin/menu/')
@@ -351,7 +401,20 @@ export function AdminLayout() {
         </header>
 
         <main className="admin-content">
-          <Outlet />
+          {blockedBy ? (
+            <section className="card" style={{ padding: 28, textAlign: 'center' }}>
+              <h2 style={{ marginBottom: 6 }}>Akses ditolak</h2>
+              <p style={{ color: 'var(--muted)', marginBottom: 16 }}>
+                Role Anda tidak memiliki izin <code>{blockedBy}</code> untuk membuka halaman ini.
+                Hubungi owner/admin bila memang perlu akses.
+              </p>
+              <button type="button" className="btn-primary" onClick={() => navigate('/admin')}>
+                Kembali ke dashboard
+              </button>
+            </section>
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
     </div>

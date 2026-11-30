@@ -1,6 +1,6 @@
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FilterModal } from './FilterModal'
 import { Icon } from './Icon'
@@ -85,11 +85,23 @@ export function DataTable<T>({
   toolbarExtra,
 }: DataTableProps<T>) {
   const [filterOpen, setFilterOpen] = useState(false)
+  const [clientPage, setClientPage] = useState(1)
   const activeFilters = countActiveFilters(fields, filters)
   const hasToolbar = Boolean(onQueryChange) || fields.length > 0 || Boolean(toolbarExtra)
 
+  const size = pageSize ?? page?.perPage ?? 10
+  const clientLast = Math.max(1, Math.ceil(data.length / size))
+  const currentPage = Math.min(clientPage, clientLast)
+
+  // Reset halaman internal saat data/filter/ukuran berubah.
+  useEffect(() => {
+    setClientPage(1)
+  }, [data.length, query, size])
+
+  const viewData = page ? data : data.slice((currentPage - 1) * size, currentPage * size)
+
   const table = useReactTable({
-    data,
+    data: viewData,
     columns,
     state: { sorting: sorting ?? [] },
     onSortingChange: (updater) => {
@@ -149,18 +161,22 @@ export function DataTable<T>({
     onApplyFilters(next)
   }
 
-  const size = pageSize ?? page?.perPage ?? 10
-  const showPager = Boolean(page)
-  const from = page ? (page.current - 1) * page.perPage + 1 : 1
-  const to = page ? Math.min(page.current * page.perPage, page.total) : data.length
+  const viewPage = page ?? {
+    current: currentPage,
+    last: clientLast,
+    total: data.length,
+    perPage: size,
+  }
+  const showPager = Boolean(page) || data.length > 0
+  const from = viewPage.total === 0 ? 0 : (viewPage.current - 1) * viewPage.perPage + 1
+  const to = Math.min(viewPage.current * viewPage.perPage, viewPage.total)
 
   const pageNumbers = useMemo(() => {
-    if (!page) return []
-    const start = Math.max(1, Math.min(page.current - 2, page.last - 4))
-    return Array.from({ length: Math.min(5, page.last) }, (_, index) => start + index).filter(
-      (number) => number <= page.last,
+    const start = Math.max(1, Math.min(viewPage.current - 2, viewPage.last - 4))
+    return Array.from({ length: Math.min(5, viewPage.last) }, (_, index) => start + index).filter(
+      (number) => number <= viewPage.last,
     )
-  }, [page])
+  }, [viewPage.current, viewPage.last])
 
   return (
     <section className="card dt-card">
@@ -302,7 +318,7 @@ export function DataTable<T>({
                 <tr key={row.id}>
                   {rowNumber && (
                     <td className="dt-row-number">
-                      {(page ? (page.current - 1) * page.perPage : 0) + index + 1}
+                      {(viewPage.current - 1) * viewPage.perPage + index + 1}
                     </td>
                   )}
                   {row.getVisibleCells().map((cell) => (
@@ -324,16 +340,21 @@ export function DataTable<T>({
 
       <div className="dt-foot">
         <span className="dt-info">
-          {page ? `Menampilkan ${formatNumber(from)}–${formatNumber(to)} dari ${formatNumber(page.total)}` : `${formatNumber(data.length)} data`}
+          {formatNumber(data.length) === '0'
+            ? 'Tidak ada data'
+            : `Menampilkan ${formatNumber(from)}–${formatNumber(to)} dari ${formatNumber(viewPage.total)}`}
         </span>
 
-        {showPager && page && (
+        {showPager && (
           <div className="dt-pager">
             <button
               type="button"
               className="btn-ghost btn-sm"
-              disabled={page.current <= 1}
-              onClick={() => onPageChange?.(page.current - 1)}
+              disabled={viewPage.current <= 1}
+              onClick={() => {
+                if (page) onPageChange?.(viewPage.current - 1)
+                else setClientPage(viewPage.current - 1)
+              }}
             >
               ‹ Sebelumnya
             </button>
@@ -342,8 +363,11 @@ export function DataTable<T>({
               <button
                 key={number}
                 type="button"
-                className={`dt-page ${number === page.current ? 'is-active' : ''}`}
-                onClick={() => onPageChange?.(number)}
+                className={`dt-page ${number === viewPage.current ? 'is-active' : ''}`}
+                onClick={() => {
+                  if (page) onPageChange?.(number)
+                  else setClientPage(number)
+                }}
               >
                 {number}
               </button>
@@ -352,8 +376,11 @@ export function DataTable<T>({
             <button
               type="button"
               className="btn-ghost btn-sm"
-              disabled={page.current >= page.last}
-              onClick={() => onPageChange?.(page.current + 1)}
+              disabled={viewPage.current >= viewPage.last}
+              onClick={() => {
+                if (page) onPageChange?.(viewPage.current + 1)
+                else setClientPage(viewPage.current + 1)
+              }}
             >
               Berikutnya ›
             </button>

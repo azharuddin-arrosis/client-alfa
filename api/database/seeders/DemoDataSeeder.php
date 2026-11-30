@@ -44,6 +44,10 @@ class DemoDataSeeder extends Seeder
         $this->user('waiter3@resto.test', 'Fajar Ramadhan', 'waiter', $jakarta->id, pin: '3333', code: 'WTR-003');
         $this->user('kitchen@resto.test', 'Bayu Setiawan', 'kitchen', $jakarta->id, pin: '4444', code: 'KTC-001');
 
+        // Akun demo role terbatas untuk uji RBAC menu (gudang tidak lihat laporan penjualan/pengaturan).
+        $this->user('gudang@resto.test', 'Yudi Saputra', 'gudang', $jakarta->id, pin: '5555', code: 'GDG-001');
+        $this->user('finance@resto.test', 'Lestari Dewi', 'finance', $jakarta->id, pin: '6666', code: 'FIN-001');
+
         // Perangkat POS demo untuk cabang Jakarta.
         \App\Modules\Pos\Models\PosDevice::updateOrCreate(
             ['code' => 'AKTIF-CBG01'],
