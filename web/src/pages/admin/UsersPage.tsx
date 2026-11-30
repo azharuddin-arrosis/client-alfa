@@ -262,9 +262,6 @@ export function UsersPage() {
           <h1>Pengguna</h1>
           <p>Kelola akses staf: peran menentukan menu dan cakupan cabang.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setOpen(true)}>
-          Tambah pengguna
-        </button>
       </div>
 
 
@@ -276,7 +273,13 @@ export function UsersPage() {
 
         <RbacTabs />
 
-      <DataTable        query={query}
+      <DataTable
+        actions={
+          <button type="button" className="btn-primary" onClick={() => setOpen(true)}>
+            Tambah pengguna
+          </button>
+        }
+        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)

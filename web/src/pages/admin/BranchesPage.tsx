@@ -229,9 +229,6 @@ export function BranchesPage() {
           <h1>Cabang</h1>
           <p>Setiap cabang punya data terpisah: stok, kas, meja, dan laporan.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setDraft({ ...emptyDraft })}>
-          Tambah cabang
-        </button>
       </div>
 
 
@@ -241,7 +238,13 @@ export function BranchesPage() {
         </p>
       )}
 
-        <DataTable        query={query}
+        <DataTable
+        actions={
+          <button type="button" className="btn-primary" onClick={() => setDraft({ ...emptyDraft })}>
+            Tambah cabang
+          </button>
+        }
+        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)

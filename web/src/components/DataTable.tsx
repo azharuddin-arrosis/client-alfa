@@ -1,11 +1,13 @@
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FilterModal } from './FilterModal'
 import { Icon } from './Icon'
 import { countActiveFilters } from './filters'
 import type { FilterField, FilterValues } from './filters'
+import { csvFilename, downloadCsv } from '../lib/csv'
+import type { CsvColumn } from '../lib/csv'
 
 interface PageInfo {
   current: number
@@ -17,14 +19,18 @@ interface PageInfo {
 interface DataTableProps<T> {
   columns: ColumnDef<T, unknown>[]
   data: T[]
-  /** Judul kartu (opsional). */
+  /** ID unik untuk menyimpan preferensi kolom. Default: path halaman. */
+  tableId?: string
   title?: string
-  /** Keterangan kecil di samping judul. */
   subtitle?: string
-  /** Tombol aksi di kanan header (mis. "Tambah"). */
+  /** Tombol aksi halaman (mis. "Tambah") — tampil di toolbar. */
   actions?: ReactNode
 
   loading?: boolean
+  /** Jumlah baris skeleton saat loading pertama. */
+  loadingRows?: number
+  error?: string | null
+  onRetry?: () => void
   emptyText?: string
   rowNumber?: boolean
 
@@ -38,11 +44,10 @@ interface DataTableProps<T> {
   filters?: FilterValues
   onApplyFilters?: (values: FilterValues) => void
 
-  /** Pagination. Tanpa `page`, tabel hanya menampilkan semua data. */
+  /** Pagination. Tanpa `page`, semua baris ditampilkan. */
   page?: PageInfo
   onPageChange?: (page: number) => void
 
-  /** Jumlah baris per halaman + opsi. */
   pageSize?: number
   pageSizeOptions?: number[]
   onPageSizeChange?: (size: number) => void
@@ -50,23 +55,46 @@ interface DataTableProps<T> {
   sorting?: SortingState
   onSortingChange?: (sorting: SortingState) => void
 
-  /** Kontrol tambahan di baris search (mis. select kategori). */
+  /** Kontrol tambahan di toolbar (mis. select kategori). */
   toolbarExtra?: ReactNode
+
+  /** Aktifkan tombol export CSV (default true). */
+  exportable?: boolean
+  /** Aktifkan panel pilih kolom (default true). */
+  hideableColumns?: boolean
 }
 
 const formatNumber = (value: number) => new Intl.NumberFormat('id-ID').format(value)
 
+const storageKey = (tableId?: string) =>
+  `dt-cols:${tableId ?? (typeof window !== 'undefined' ? window.location.pathname : 'default')}`
+
+function SortIcon({ state }: { state: false | 'asc' | 'desc' }) {
+  return (
+    <span className={`dt-sort-icon ${state ? 'is-active' : ''} ${state === 'desc' ? 'is-desc' : ''}`}>
+      <svg width="11" height="14" viewBox="0 0 11 14" fill="none" aria-hidden="true">
+        <path d="M5.5 1.5 9 5.5H2z" fill="currentColor" opacity={state === 'asc' ? 1 : 0.45} />
+        <path d="M5.5 12.5 2 8.5h7z" fill="currentColor" opacity={state === 'desc' ? 1 : 0.45} />
+      </svg>
+    </span>
+  )
+}
+
 /**
- * Tabel data lengkap: kartu + search + filter (modal) + page size + pager.
- * Gaya DataTables.net, mengikuti design token aplikasi.
+ * Tabel data lengkap: kartu + toolbar (filter, search, kolom, export, aksi),
+ * skeleton loading, sorting asc/desc, dan pager.
  */
 export function DataTable<T>({
   columns,
   data,
+  tableId,
   title,
   subtitle,
   actions,
   loading = false,
+  loadingRows = 6,
+  error = null,
+  onRetry,
   emptyText = 'Belum ada data.',
   rowNumber = false,
   query,
@@ -83,20 +111,120 @@ export function DataTable<T>({
   sorting,
   onSortingChange,
   toolbarExtra,
+  exportable = true,
+  hideableColumns = true,
 }: DataTableProps<T>) {
   const [filterOpen, setFilterOpen] = useState(false)
+  const [columnsOpen, setColumnsOpen] = useState(false)
+  const columnsRef = useRef<HTMLDivElement>(null)
+
   const activeFilters = countActiveFilters(fields, filters)
-  const hasToolbar = Boolean(onQueryChange) || fields.length > 0 || Boolean(toolbarExtra)
+  const hasToolbar =
+    Boolean(onQueryChange) || fields.length > 0 || Boolean(toolbarExtra) || Boolean(actions)
 
   const size = pageSize ?? page?.perPage ?? 10
-  // Mode client: semua baris dirender tanpa pagination internal.
-  // Pagination internal sebelumnya memicu bug navigasi (URL berubah, konten macet).
-  const viewData = data
+  const viewPage = page ?? {
+    current: 1,
+    last: 1,
+    total: data.length,
+    perPage: Math.max(1, data.length),
+  }
+  const showPager = Boolean(page)
 
+  // ---- pilih kolom (hide columns) ----
+  const hideable = useMemo(
+    () =>
+      columns.filter(
+        (column) =>
+          column.id !== 'actions' &&
+          (column as { enableHiding?: boolean }).enableHiding !== false,
+      ),
+    [columns],
+  )
+
+  const [visibility, setVisibility] = useState<Record<string, boolean>>(() => {
+    if (!hideableColumns) return {}
+    try {
+      const raw = localStorage.getItem(storageKey(tableId))
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {}
+    } catch {
+      return {}
+    }
+  })
+
+  useEffect(() => {
+    if (!hideableColumns) return
+    try {
+      localStorage.setItem(storageKey(tableId), JSON.stringify(visibility))
+    } catch {
+      // localStorage tidak tersedia — abaikan.
+    }
+  }, [visibility, tableId, hideableColumns])
+
+  useEffect(() => {
+    if (!columnsOpen) return
+    const onPointerDown = (event: MouseEvent) => {
+      if (!columnsRef.current?.contains(event.target as Node)) setColumnsOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => document.removeEventListener('mousedown', onPointerDown)
+  }, [columnsOpen])
+
+  const toggleColumn = (id: string) =>
+    setVisibility((current) => {
+      const next = { ...current, [id]: current[id] === false }
+      // Jangan biarkan semua kolom tersembunyi.
+      const remaining = hideable.filter((column) => {
+        const key = column.id ?? (column as { accessorKey?: string }).accessorKey ?? ''
+        return next[key] !== false
+      })
+      if (remaining.length === 0) return current
+      return next
+    })
+
+  const resetColumns = () => setVisibility({})
+
+  const columnLabel = (column: ColumnDef<T, unknown>) =>
+    typeof column.header === 'string'
+      ? column.header
+      : column.id ?? String((column as { accessorKey?: string }).accessorKey ?? '')
+
+  // ---- export CSV (kolom terlihat, data yang sedang tampil) ----
+  const exportColumns = useMemo<CsvColumn<T>[]>(() => {
+    return columns
+      .filter((column) => column.id !== 'actions')
+      .filter((column) => visibility[column.id ?? ''] !== false)
+      .map((column) => {
+        const accessor = (column as { accessorKey?: string }).accessorKey
+        const key = column.id ?? accessor ?? ''
+        return {
+          header: columnLabel(column),
+          value: (row: T) => {
+            if (accessor) {
+              const value = (row as Record<string, unknown>)[accessor]
+              return typeof value === 'number' || typeof value === 'string' ? value : ''
+            }
+            const value = (row as Record<string, unknown>)[key]
+            return typeof value === 'number' || typeof value === 'string' ? value : ''
+          },
+        }
+      })
+  }, [columns, visibility])
+
+  const exportName =
+    tableId ??
+    (typeof window !== 'undefined'
+      ? window.location.pathname.replace(/^\/+|\/+$/g, '').replace(/\//g, '-')
+      : 'data')
+
+  const exportRows = () => downloadCsv(csvFilename(exportName || 'data'), exportColumns, data)
+
+  // ---- table ----
   const table = useReactTable({
-    data: viewData,
+    data,
     columns,
-    state: { sorting: sorting ?? [] },
+    state: { sorting: sorting ?? [], columnVisibility: visibility },
+    onColumnVisibilityChange: setVisibility,
     onSortingChange: (updater) => {
       if (!onSortingChange) return
       const next = typeof updater === 'function' ? updater(sorting ?? []) : updater
@@ -137,8 +265,7 @@ export function DataTable<T>({
 
   const clearChip = (key: string) => {
     if (!onApplyFilters) return
-    const next = { ...filters, [key]: '' }
-    onApplyFilters(next)
+    onApplyFilters({ ...filters, [key]: '' })
   }
 
   const resetFilters = () => {
@@ -155,13 +282,6 @@ export function DataTable<T>({
     onApplyFilters(next)
   }
 
-  const viewPage = page ?? {
-    current: 1,
-    last: 1,
-    total: data.length,
-    perPage: Math.max(1, data.length),
-  }
-  const showPager = Boolean(page)
   const from = viewPage.total === 0 ? 0 : (viewPage.current - 1) * viewPage.perPage + 1
   const to = Math.min(viewPage.current * viewPage.perPage, viewPage.total)
 
@@ -170,22 +290,41 @@ export function DataTable<T>({
     return Array.from({ length: Math.min(5, viewPage.last) }, (_, index) => start + index).filter(
       (number) => number <= viewPage.last,
     )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewPage.current, viewPage.last])
+
+  const refreshing = loading && data.length > 0
+  const firstLoad = loading && data.length === 0
+  const skeletonRows = Math.min(Math.max(loadingRows, 3), 10)
 
   return (
     <section className="card dt-card">
-      {(title || actions) && (
+      {(title || subtitle) && (
         <div className="dt-head">
           <div>
             {title && <h2 className="dt-title">{title}</h2>}
             {subtitle && <p className="dt-subtitle">{subtitle}</p>}
           </div>
-          {actions && <div className="dt-head-actions">{actions}</div>}
+          <span className="dt-count">{formatNumber(viewPage.total)} data</span>
         </div>
       )}
 
       {hasToolbar && (
         <div className="dt-toolbar">
+          {fields.length > 0 && onApplyFilters && (
+            <button
+              type="button"
+              className={`dt-filter ${activeFilters > 0 ? 'is-active' : ''}`}
+              onClick={() => setFilterOpen(true)}
+              aria-haspopup="dialog"
+              title="Filter"
+            >
+              <Icon name="settings" size={15} />
+              <span className="dt-filter-label">Filter</span>
+              {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
+            </button>
+          )}
+
           {onQueryChange && (
             <div className="dt-search">
               <Icon name="search" size={16} />
@@ -208,38 +347,95 @@ export function DataTable<T>({
             </div>
           )}
 
-          {fields.length > 0 && onApplyFilters && (
-            <button
-              type="button"
-              className={`dt-filter ${activeFilters > 0 ? 'is-active' : ''}`}
-              onClick={() => setFilterOpen(true)}
-              aria-haspopup="dialog"
-            >
-              <Icon name="settings" size={15} />
-              Filter
-              {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
-            </button>
-          )}
-
           {toolbarExtra}
 
-          {page && (
-            <label className="dt-size">
-              <span>Tampilkan</span>
-              <select
-                value={size}
-                onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
-                disabled={!onPageSizeChange}
-                aria-label="Jumlah baris per halaman"
-              >
-                {pageSizeOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {refreshing && (
+            <span className="dt-refreshing" role="status">
+              <span className="dt-pulse" /> Memuat…
+            </span>
           )}
+
+          <div className="dt-toolbar-right">
+            {hideableColumns && hideable.length > 1 && (
+              <div className="dt-cols" ref={columnsRef}>
+                <button
+                  type="button"
+                  className={`dt-tool-btn ${columnsOpen ? 'is-active' : ''}`}
+                  onClick={() => setColumnsOpen((value) => !value)}
+                  aria-haspopup="true"
+                  aria-expanded={columnsOpen}
+                  title="Pilih kolom"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <rect x="3" y="4" width="7" height="16" rx="1.5" />
+                    <rect x="14" y="4" width="7" height="16" rx="1.5" />
+                  </svg>
+                </button>
+
+                {columnsOpen && (
+                  <div className="dt-cols-pop" role="dialog" aria-label="Pilih kolom">
+                    <strong>Tampilkan kolom</strong>
+                    <div className="dt-cols-list">
+                      {hideable.map((column) => {
+                        const id = column.id ?? String((column as { accessorKey?: string }).accessorKey ?? '')
+                        const checked = visibility[id] !== false
+                        return (
+                          <label key={id} className="dt-cols-item">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleColumn(id)}
+                            />
+                            <span>{columnLabel(column)}</span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                    <button type="button" className="dt-cols-reset" onClick={resetColumns}>
+                      Reset ke default
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {exportable && (
+              <button
+                type="button"
+                className="dt-tool-btn"
+                onClick={exportRows}
+                disabled={data.length === 0}
+                title="Export CSV"
+                aria-label="Export CSV"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M12 3v12" />
+                  <path d="m7 10 5 5 5-5" />
+                  <path d="M4 21h16" />
+                </svg>
+              </button>
+            )}
+
+            {actions}
+
+            {page && (
+              <label className="dt-size">
+                <span>Tampilkan</span>
+                <select
+                  value={size}
+                  onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
+                  disabled={!onPageSizeChange}
+                  aria-label="Jumlah baris per halaman"
+                >
+                  {pageSizeOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
         </div>
       )}
 
@@ -267,6 +463,8 @@ export function DataTable<T>({
         </div>
       )}
 
+      {refreshing && <div className="dt-progress" aria-hidden="true"><span /></div>}
+
       <div className="dt-scroll">
         <table className="table dt-table">
           <thead>
@@ -285,13 +483,10 @@ export function DataTable<T>({
                           className={`dt-sort ${sortable ? 'is-sortable' : ''}`}
                           onClick={sortable ? header.column.getToggleSortingHandler() : undefined}
                           disabled={!sortable}
+                          title={sortable ? `Urutkan ${columnLabel(header.column.columnDef as ColumnDef<T, unknown>)}` : undefined}
                         >
                           {flexRender(header.column.columnDef.header, header.getContext())}
-                          {sortable && (
-                            <span className={`dt-sort-icon ${sorted ? 'is-active' : ''} ${sorted === 'desc' ? 'is-desc' : ''}`}>
-                              <Icon name="chevron" size={13} />
-                            </span>
-                          )}
+                          {sortable && <SortIcon state={sorted} />}
                         </button>
                       )}
                     </th>
@@ -301,15 +496,22 @@ export function DataTable<T>({
             ))}
           </thead>
           <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={columns.length + (rowNumber ? 1 : 0)} className="dt-empty">
-                  Memuat data…
-                </td>
-              </tr>
-            )}
+            {firstLoad &&
+              Array.from({ length: skeletonRows }).map((_, rowIndex) => (
+                <tr key={`skeleton-${rowIndex}`} className="dt-skeleton-row">
+                  {rowNumber && <td className="dt-row-number"><span className="dt-skeleton" style={{ width: 18 }} /></td>}
+                  {columns.map((_column, index) => (
+                    <td key={`skeleton-${rowIndex}-${index}`}>
+                      <span
+                        className="dt-skeleton"
+                        style={{ width: `${45 + ((rowIndex * 7 + index * 13) % 45)}%` }}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
 
-            {!loading &&
+            {!firstLoad &&
               table.getRowModel().rows.map((row, index) => (
                 <tr key={row.id}>
                   {rowNumber && (
@@ -323,7 +525,23 @@ export function DataTable<T>({
                 </tr>
               ))}
 
-            {!loading && table.getRowModel().rows.length === 0 && (
+            {!loading && error && (
+              <tr>
+                <td colSpan={columns.length + (rowNumber ? 1 : 0)} className="dt-empty">
+                  <div className="dt-error">
+                    <Icon name="alert" size={18} />
+                    <span>{error}</span>
+                    {onRetry && (
+                      <button type="button" className="btn-ghost btn-sm" onClick={onRetry}>
+                        Coba lagi
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            )}
+
+            {!firstLoad && !error && table.getRowModel().rows.length === 0 && (
               <tr>
                 <td colSpan={columns.length + (rowNumber ? 1 : 0)} className="dt-empty">
                   {emptyText}
@@ -336,7 +554,7 @@ export function DataTable<T>({
 
       <div className="dt-foot">
         <span className="dt-info">
-          {formatNumber(data.length) === '0'
+          {viewPage.total === 0
             ? 'Tidak ada data'
             : `Menampilkan ${formatNumber(from)}–${formatNumber(to)} dari ${formatNumber(viewPage.total)}`}
         </span>

@@ -169,9 +169,6 @@ export function InventoryPage() {
           <Link to="/admin/inventory/stock" className="btn-ghost">
             Stok gudang
           </Link>
-          <Link to="/admin/inventory/new" className="btn-primary">
-            Tambah bahan
-          </Link>
         </div>
       </div>
 
@@ -184,7 +181,13 @@ export function InventoryPage() {
         </p>
       )}
 
-        <DataTable        query={query}
+        <DataTable
+        actions={
+          <Link to="/admin/inventory/new" className="btn-primary">
+            Tambah bahan
+          </Link>
+        }
+        query={query}
         onQueryChange={(value) => {
           setQuery(value)
           setPage(1)
