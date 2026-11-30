@@ -47,7 +47,11 @@ Seiring pertumbuhan jumlah cabang, operasional yang sebelumnya dikelola manual a
 
 ## 4. Diagram Alur Proses Bisnis
 
-Berikut alur proses bisnis secara lengkap, dari **satu alur besar** hingga rincian tiap proses pada sistem **Inventory (6 proses)** dan **POS (6 proses)**.
+Berikut alur proses bisnis secara lengkap: **satu alur besar**, rincian **Inventory (6 proses)**, dan **POS (6 proses)**.
+
+> **Keterangan status**
+> - **Garis penuh** = **Fase 1** — sudah tersedia di sistem (dapat didemokan).
+> - **Garis putus-putus** = **Fase 2** — termasuk lingkup yang disepakati, dikerjakan setelah Fase 1 disetujui.
 
 ### 4.1 Flow Besar (End-to-End)
 
@@ -58,11 +62,14 @@ flowchart TB
     end
 
     subgraph POS["POS — Kasir"]
+        A0["Buka shift: modal awal (float)"]
         A1["Buat order + pilih layanan"]
         A2["Kirim ke dapur (KDS)"]
         A3["Sajikan / serahkan"]
-        A4["Bayar (cash/QRIS/EDC/e-wallet)"]
-        A5["Cetak struk"]
+        A4["Bayar: tunai / QRIS / EDC / e-wallet"]
+        A4b["Voucher & potongan langsung"]
+        A5["Cetak struk + masuk shift"]
+        A6["Tutup shift: blind close + Z-report"]
     end
 
     subgraph INV["Inventory — Gudang"]
@@ -76,18 +83,24 @@ flowchart TB
     subgraph BO["Back Office"]
         C1["Sync Engine"]
         C2["Dashboard & laporan"]
+        C3["Admin: transaksi, menu, pengguna, cabang"]
     end
 
-    P1 --> A1 --> A2 --> A3 --> A4 --> A5
+    P1 --> A0 --> A1 --> A2 --> A3 --> A4
+    A4 --> A4b --> A5 --> A6
     A4 -->|"paid"| B1 --> B2
     B4 --> B2
     B2 --> B3
     B2 --> B5
     A5 --> C1 --> C2
     B2 --> C1
+    A5 --> C3
+
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A2,B1,B2,B3,B4,B5,C1 f2;
 ```
 
-### 4.2 Alur Inventory (6 Proses)
+### 4.2 Alur Inventory (6 Proses) — Fase 2
 
 #### (1) Master Data Bahan Baku
 ```mermaid
@@ -100,6 +113,8 @@ flowchart LR
     C --> G["UoM + yield + expiry"]
     D --> G
     G --> H["Siap dipakai (FEFO)"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A,B,C,D,E,F,G,H f2;
 ```
 
 #### (2) Resep (BOM) & Costing
@@ -109,7 +124,9 @@ flowchart LR
     B --> C["HPP = Σ(takaran × harga)"]
     C --> D["Food cost %"]
     E["Sub-recipe (prep item)"] --> F["Produksi → stok baru"]
-    G["Modifier / add-on"] --> B
+    G["Modifier / add-on berbayar"] --> B
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A,B,C,D,E,F,G f2;
 ```
 
 #### (3) Operasional Dapur & Gudang
@@ -121,6 +138,8 @@ flowchart LR
     C -->|"setelah masak"| E["Waste"]
     B --> F["Prep log (produksi)"]
     B --> G["Requisition ke gudang"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A,B,C,D,E,F,G f2;
 ```
 
 #### (4) Stock Opname & Variance
@@ -132,6 +151,8 @@ flowchart LR
     C -->|"tidak"| E["Approval manager"]
     E --> D
     D --> F["Variance: teoritis vs aktual"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A,B,C,D,E,F f2;
 ```
 
 #### (5) Purchasing & DSD
@@ -143,6 +164,8 @@ flowchart LR
     D --> E["grn_in + moving average"]
     F["DSD: supplier → cabang"] --> G["Terima + foto bukti"]
     G --> E
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A,B,C,D,E,F,G f2;
 ```
 
 #### (6) Edge Cases (Negative Stock & Staff Meal)
@@ -152,6 +175,8 @@ flowchart LR
     B --> C["Flag untuk rekonsiliasi"]
     D["Makan karyawan"] --> E["staff_meal_out"]
     E --> F["Beban operasional (bukan food cost)"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A,B,C,D,E,F f2;
 ```
 
 ### 4.3 Alur POS (6 Proses)
@@ -159,28 +184,36 @@ flowchart LR
 #### (1) Perangkat & Target
 ```mermaid
 flowchart LR
-    A["Tablet / Desktop / Handheld / Kiosk"] --> B["POS"]
+    A["Tablet / Desktop / Handheld / Kiosk"] --> B["POS (browser, PWA-ready)"]
     B --> C["Printer / cash drawer / scanner / EDC"]
     B --> D["Target: checkout < 15 detik"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class C f2;
 ```
 
 #### (2) Peran, Shift & Kas
 ```mermaid
-flowchart LR
+flowchart TB
     A["Kasir / Waiter: order, bayar, struk"] --> B{"Aksi sensitif?"}
     B -->|"void / diskon / refund / buka laci"| C["PIN / kartu manager"]
-    D["Buka shift (float)"] --> E["Transaksi + petty cash"]
+    D["Buka shift (float)"] --> E["Transaksi + petty cash masuk/keluar"]
     E --> F["Blind close: fisik → expected → selisih"]
+    F --> G["Z-report: penjualan per metode"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class C f2;
 ```
 
 #### (3) Katalog Menu
 ```mermaid
-flowchart LR
-    A["Order type: dine-in / takeaway / delivery / agregator"] --> B["Pilih item"]
-    B --> C["Required modifier"]
-    C --> D["Add-on + catatan"]
-    D --> E["Combo / bundling"]
-    E --> F["86-ing: sold-out sync"]
+flowchart TB
+    A["Pilih tipe layanan: dine-in / takeaway / delivery / drive-thru"] --> B["Pilih menu (kategori + cari)"]
+    B --> C["Custom: jumlah, catatan dapur"]
+    C --> D["Add-on: nasi / minum / dessert"]
+    D --> E["Harga promo per item otomatis"]
+    E --> F["Modifier berbayar / combo"]
+    F --> G["86-ing: menu habis per cabang"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class F f2;
 ```
 
 #### (4) Pemesanan & Meja
@@ -193,35 +226,43 @@ flowchart TB
     F["Open bill / pay first"] --> G["Kirim ke dapur"]
     G --> H["Routing printer dapur / bar"]
     H --> I["KDS: queue → cooking → ready"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A,B,C,D,E,F,G,H,I f2;
 ```
 
 #### (5) Harga, Promo, Pajak & Pembayaran
 ```mermaid
 flowchart TB
-    A["Subtotal"] --> B["− Diskon"]
-    B --> C["+ Service charge"]
-    C --> D["+ Pajak (PB1/PPN)"]
-    D --> E["+ Rounding"]
+    A["Subtotal (harga promo + add-on)"] --> B["+ Service charge"]
+    B --> C["+ Pajak (PB1/PPN)"]
+    C --> C2["− Voucher & potongan langsung"]
+    C2 --> D2["Total tagihan"]
+    D2 --> E["+ Rounding"]
     E --> F["Grand total"]
-    F --> G["Tunai / non-tunai / split"]
-    H["Void / refund"] --> I{"Kapan?"}
-    I -->|"sebelum masak"| J["Batal, stok kembali"]
-    I -->|"setelah masak"| K["Waste"]
-    I -->|"settled"| L["Refund non-tunai"]
+    F --> G["Tunai / non-tunai"]
+    G --> H["Split payment"]
+    I["Void / refund"] --> J{"Kapan?"}
+    J -->|"sebelum masak"| K["Batal, stok kembali"]
+    J -->|"setelah masak"| L["Waste"]
+    J -->|"settled"| M["Refund non-tunai"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class E,H,J,K,L,M f2;
 ```
 
-#### (6) Offline-First & Edge Cases
+#### (6) Offline-First & Edge Cases — Fase 2
 ```mermaid
 flowchart LR
-    A["Internet mati"] --> B["POS tetap: order, struk LAN, tunai"]
-    B --> C["Local queue"]
+    A["Internet mati"] --> B["POS tetap: order, struk lokal, tunai"]
+    B --> C["Local queue (IndexedDB)"]
     C --> D["Sync saat online"]
     E["Konflik 2 device"] --> F["Last-write-wins"]
     G["Printer gagal"] --> H["Re-print / notifikasi"]
     I["paid / void"] --> J["Webhook: potong stok + jurnal"]
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class A,B,C,D,E,F,G,H,I,J f2;
 ```
 
-### 4.4 Multi-Cabang & Sinkronisasi Offline
+### 4.4 Multi-Cabang & Sinkronisasi Offline — Fase 2
 
 ```mermaid
 flowchart TB
@@ -237,11 +278,12 @@ flowchart TB
     POS -->|"online: kirim antrean transaksi"| SYNC
     SYNC --> DB
     DB -->|"kirim data master terbaru<br/>(menu, harga, promo)"| POS
+
+    classDef f2 stroke-dasharray: 5 4,stroke:#9aa4b1,color:#6b7169;
+    class POS,SYNC f2;
 ```
 
 **Penjelasan:** cabang tetap beroperasi penuh tanpa internet; saat koneksi kembali, seluruh transaksi disinkronkan otomatis dan idempoten (tidak dobel) ke pusat.
-
----
 
 ## 5. Ruang Lingkup (Scope)
 
