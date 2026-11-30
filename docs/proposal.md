@@ -330,7 +330,7 @@ flowchart TB
 
 | Lapisan | Teknologi | Alasan |
 |---|---|---|
-| Backend API | Laravel 11 (PHP 8.3) | Ekosistem matang, auth/RBAC siap pakai, queue & job kuat |
+| Backend API | Laravel 12 (PHP 8.4) | Ekosistem matang, auth/RBAC siap pakai, queue & job kuat |
 | Database | PostgreSQL | Relasional, JSONB untuk fleksibilitas, partisi per cabang |
 | Frontend (POS & Dashboard) | React 18 + Vite + TypeScript | SPA cepat, ekosistem komponen kaya, PWA |
 | PWA / Offline | Service Worker + IndexedDB (Dexie.js) | Standar offline-first di browser |

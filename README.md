@@ -1,0 +1,78 @@
+# Client Alfa — Aplikasi Restoran Multi-Cabang
+
+Sistem **Inventory + POS** untuk grup restoran 20+ cabang, offline-first.
+Dokumen analisis, PRD, RBAC, dan proposal ada di `docs/`. Viewer proposal client: `index.php`.
+
+## Struktur
+
+```
+.
+├── api/                 # Laravel 12 (PHP 8.4) — REST API, modular monolith
+├── web/                 # React 18 + Vite + TypeScript (PWA POS & Dashboard)
+├── docs/                # analisis, arsitektur, PRD, RBAC, test case
+├── docker-compose.yml   # postgres 16, redis 7, mailpit
+└── index.php            # viewer proposal untuk client
+```
+
+## Prasyarat
+
+- PHP 8.4 + Composer 2.x
+- Node 20+ + pnpm
+- Docker Desktop
+
+## Quickstart
+
+```bash
+# 1. Infrastruktur (postgres, redis, mailpit)
+docker compose up -d
+
+# 2. Backend
+cd api
+cp .env.example .env      # sudah terisi default dev
+composer install
+php artisan key:generate
+php artisan migrate
+php artisan serve --port=8000
+
+# 3. Frontend
+cd web
+pnpm install
+pnpm dev                  # http://localhost:5173
+```
+
+## Port & kredensial dev
+
+| Service | URL / Port | Kredensial |
+|---|---|---|
+| API | http://localhost:8000 | — |
+| Health check | http://localhost:8000/up | — |
+| Web (Vite) | http://localhost:5173 | — |
+| PostgreSQL | `127.0.0.1:5433` | `resto` / `secret` / db `resto` |
+| Redis | `127.0.0.1:6379` | — |
+| Mailpit (SMTP) | `127.0.0.1:1025` | — |
+| Mailpit (UI) | http://localhost:8025 | — |
+
+> PostgreSQL dipetakan ke **5433** agar tidak bentrok dengan Postgres lokal di 5432.
+
+## Stack
+
+| Lapisan | Teknologi |
+|---|---|
+| Backend | Laravel 12 (PHP 8.4), modular monolith `app/Modules/*` |
+| Database | PostgreSQL 16 (`branch_id` scoped, JSONB) |
+| Frontend | React 18 + Vite + TypeScript |
+| Offline | Service Worker + IndexedDB (Dexie.js) + outbox |
+| Auth | Sanctum + spatie/laravel-permission (9 role) |
+| Realtime | Laravel Reverb (KDS) |
+| Queue/Cache | Redis 7 + Horizon (`predis` client) |
+| Test | Pest (API), Vitest + Playwright (web) |
+
+## Roadmap pengerjaan
+
+1. ✅ Fondasi — monorepo, docker-compose, health check
+2. ⏳ Auth + RBAC (users, branches, 9 role, PIN)
+3. ⏳ Inventory inti (items, multi-UoM, BOM, stock ledger)
+4. ⏳ POS inti (order, payment, tax, shift)
+5. ⏳ Offline sync (outbox, idempotensi)
+6. ⏳ Dashboard & laporan
+7. ⏳ QA/UAT & deploy

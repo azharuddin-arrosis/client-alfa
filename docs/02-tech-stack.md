@@ -4,7 +4,7 @@
 
 | Lapisan | Teknologi | Versi acuan |
 |---|---|---|
-| Backend | Laravel | 11.x (PHP 8.3) |
+| Backend | Laravel | 12.x (PHP 8.4) |
 | Database | PostgreSQL | 16 |
 | Frontend POS & Dashboard | React + Vite + TypeScript | React 18 |
 | PWA / Offline | Service Worker + IndexedDB (Dexie.js) | — |
