@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import type { ColumnDef } from '@tanstack/react-table'
+import { DataTable } from '../../components/DataTable'
+import { Icon } from '../../components/Icon'
+import { ListToolbar } from '../../components/ListToolbar'
 import { Modal } from '../../components/Modal'
 import { Toast } from '../../components/Toast'
+import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import type { ApiBranch } from '../../lib/menu'
 
@@ -22,10 +27,15 @@ const emptyDraft: Draft = {
   is_active: true,
 }
 
+const PER_PAGE = 10
+
 export function BranchesPage() {
   const [branches, setBranches] = useState<ApiBranch[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [filters, setFilters] = useState<FilterValues>({})
+  const [page, setPage] = useState(1)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -47,6 +57,66 @@ export function BranchesPage() {
     void load()
   }, [load])
 
+  const filterFields = useMemo<FilterField[]>(
+    () => [
+      {
+        kind: 'select',
+        key: 'status',
+        label: 'Status cabang',
+        placeholder: 'Semua status',
+        options: [
+          { value: 'active', label: 'Aktif' },
+          { value: 'inactive', label: 'Nonaktif' },
+        ],
+      },
+      {
+        kind: 'select',
+        key: 'timezone',
+        label: 'Zona waktu',
+        placeholder: 'Semua zona',
+        options: [
+          { value: 'Asia/Jakarta', label: 'WIB (Asia/Jakarta)' },
+          { value: 'Asia/Makassar', label: 'WITA (Asia/Makassar)' },
+          { value: 'Asia/Jayapura', label: 'WIT (Asia/Jayapura)' },
+        ],
+      },
+      {
+        kind: 'select',
+        key: 'area',
+        label: 'Area',
+        placeholder: 'Semua area',
+        options: Array.from(new Set(branches.map((branch) => branch.area).filter(Boolean))).map(
+          (area) => ({ value: String(area), label: String(area) }),
+        ),
+      },
+    ],
+    [branches],
+  )
+
+  const filtered = useMemo(
+    () =>
+      branches.filter((branch) => {
+        const term = query.trim().toLowerCase()
+        const matchQuery =
+          !term ||
+          branch.name.toLowerCase().includes(term) ||
+          branch.code.toLowerCase().includes(term) ||
+          (branch.area ?? '').toLowerCase().includes(term)
+        const matchStatus =
+          !filters.status ||
+          (filters.status === 'active' ? branch.is_active : !branch.is_active)
+        const matchTimezone = !filters.timezone || branch.timezone === filters.timezone
+        const matchArea = !filters.area || branch.area === filters.area
+
+        return matchQuery && matchStatus && matchTimezone && matchArea
+      }),
+    [branches, query, filters],
+  )
+
+  const lastPage = Math.max(1, Math.ceil(filtered.length / PER_PAGE))
+  const currentPage = Math.min(page, lastPage)
+  const paged = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE)
+
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!draft) return
@@ -63,14 +133,16 @@ export function BranchesPage() {
 
     try {
       if (draft.id) {
-        const updated = (await api.branches.update(draft.id, payload)) as unknown as ApiBranch
-        const record = 'data' in updated ? (updated as unknown as { data: ApiBranch }).data : updated
-        setBranches((current) => current.map((branch) => (branch.id === draft.id ? record : branch)))
+        const updated = (await api.branches.update(draft.id, payload)) as unknown as
+          | ApiBranch
+          | { data: ApiBranch }
+        const record = 'data' in updated ? (updated as { data: ApiBranch }).data : updated
+        setBranches((current) =>
+          current.map((branch) => (branch.id === draft.id ? record : branch)),
+        )
         setToast('Cabang diperbarui')
       } else {
-        const created = (await api.branches.create(payload)) as unknown as {
-          data: ApiBranch
-        }
+        const created = (await api.branches.create(payload)) as { data: ApiBranch }
         setBranches((current) => [...current, created.data])
         setToast('Cabang ditambahkan')
       }
@@ -81,6 +153,73 @@ export function BranchesPage() {
       setSaving(false)
     }
   }
+
+  const columns = useMemo<ColumnDef<ApiBranch, unknown>[]>(
+    () => [
+      {
+        accessorKey: 'code',
+        header: 'Kode',
+        cell: ({ row }) => <span className="strong">{row.original.code}</span>,
+      },
+      {
+        accessorKey: 'name',
+        header: 'Nama cabang',
+        cell: ({ row }) => <span className="strong">{row.original.name}</span>,
+      },
+      {
+        id: 'area',
+        header: 'Area',
+        enableSorting: false,
+        cell: ({ row }) => row.original.area ?? <span style={{ color: 'var(--muted)' }}>—</span>,
+      },
+      {
+        id: 'timezone',
+        header: 'Zona waktu',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <span style={{ color: 'var(--muted)' }}>{row.original.timezone}</span>
+        ),
+      },
+      {
+        id: 'status',
+        header: 'Status',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <span className={`pill ${row.original.is_active ? 'ok' : 'neutral'}`}>
+            {row.original.is_active ? 'Aktif' : 'Nonaktif'}
+          </span>
+        ),
+      },
+      {
+        id: 'actions',
+        header: '',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <div className="dt-icon-actions">
+            <button
+              type="button"
+              className="icon-btn icon-btn-light"
+              title="Ubah cabang"
+              aria-label={`Ubah ${row.original.name}`}
+              onClick={() =>
+                setDraft({
+                  id: row.original.id,
+                  code: row.original.code,
+                  name: row.original.name,
+                  area: row.original.area ?? '',
+                  timezone: row.original.timezone,
+                  is_active: row.original.is_active,
+                })
+              }
+            >
+              <Icon name="settings" size={16} />
+            </button>
+          </div>
+        ),
+      },
+    ],
+    [],
+  )
 
   return (
     <>
@@ -94,6 +233,21 @@ export function BranchesPage() {
         </button>
       </div>
 
+      <ListToolbar
+        query={query}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setPage(1)
+        }}
+        placeholder="Cari kode, nama, atau area…"
+        fields={filterFields}
+        filters={filters}
+        onApplyFilters={(values) => {
+          setFilters(values)
+          setPage(1)
+        }}
+      />
+
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -101,67 +255,15 @@ export function BranchesPage() {
       )}
 
       <section className="card">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Kode</th>
-              <th>Nama cabang</th>
-              <th>Area</th>
-              <th>Zona waktu</th>
-              <th>Status</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {branches.map((branch) => (
-              <tr key={branch.id}>
-                <td className="strong">{branch.code}</td>
-                <td>{branch.name}</td>
-                <td style={{ color: 'var(--muted)' }}>{branch.area ?? '—'}</td>
-                <td style={{ color: 'var(--muted)' }}>{branch.timezone}</td>
-                <td>
-                  <span className={`pill ${branch.is_active ? 'ok' : 'neutral'}`}>
-                    {branch.is_active ? 'Aktif' : 'Nonaktif'}
-                  </span>
-                </td>
-                <td style={{ textAlign: 'right' }}>
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() =>
-                      setDraft({
-                        id: branch.id,
-                        code: branch.code,
-                        name: branch.name,
-                        area: branch.area ?? '',
-                        timezone: branch.timezone,
-                        is_active: branch.is_active,
-                      })
-                    }
-                  >
-                    Ubah
-                  </button>
-                </td>
-              </tr>
-            ))}
-
-            {!loading && branches.length === 0 && (
-              <tr>
-                <td colSpan={6} style={{ padding: 26, textAlign: 'center', color: 'var(--muted)' }}>
-                  Belum ada cabang. Tambahkan cabang pertama.
-                </td>
-              </tr>
-            )}
-
-            {loading && (
-              <tr>
-                <td colSpan={6} style={{ padding: 26, textAlign: 'center', color: 'var(--muted)' }}>
-                  Memuat cabang…
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <DataTable
+          rowNumber
+          columns={columns}
+          data={paged}
+          loading={loading}
+          page={{ current: currentPage, last: lastPage, total: filtered.length, perPage: PER_PAGE }}
+          onPageChange={setPage}
+          emptyText="Belum ada cabang yang cocok. Ubah filter atau tambah cabang baru."
+        />
       </section>
 
       {draft && (
