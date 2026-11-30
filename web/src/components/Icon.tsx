@@ -6,6 +6,8 @@ import {
   ChevronDown,
   CircleUserRound,
   ClipboardCheck,
+  Columns3,
+  Filter,
   Coins,
   CookingPot,
   CreditCard,
@@ -60,6 +62,8 @@ export type IconName =
   | 'external'
   | 'clipboard'
   | 'user'
+  | 'filter'
+  | 'columns'
 
 const icons: Record<IconName, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -89,6 +93,8 @@ const icons: Record<IconName, LucideIcon> = {
   external: ExternalLink,
   clipboard: ClipboardCheck,
   user: CircleUserRound,
+  filter: Filter,
+  columns: Columns3,
 }
 
 /**

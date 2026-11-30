@@ -359,6 +359,27 @@ export function DataTable<T>({
 
       {hasToolbar && (
         <div className="dt-toolbar">
+          <span className="dt-count" title="Jumlah data">
+            {formatNumber(viewPage.total)}
+          </span>
+
+          {page && onPageSizeChange && (
+            <label className="dt-size">
+              <span>Tampilkan</span>
+              <select
+                value={size}
+                onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
+                aria-label="Jumlah baris per halaman"
+              >
+                {pageSizeOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {canSearch && (
             <div className="dt-search">
               <Icon name="search" size={16} />
@@ -396,7 +417,7 @@ export function DataTable<T>({
               title={activeFilters > 0 ? `Filter (${activeFilters} aktif)` : 'Filter'}
               aria-label="Buka filter"
             >
-              <Icon name="settings" size={15} />
+              <Icon name="filter" size={15} />
               <span className="dt-filter-label">Filter</span>
               {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
             </button>
@@ -421,10 +442,7 @@ export function DataTable<T>({
                   aria-expanded={columnsOpen}
                   title="Pilih kolom"
                 >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                    <rect x="3" y="4" width="7" height="16" rx="1.5" />
-                    <rect x="14" y="4" width="7" height="16" rx="1.5" />
-                  </svg>
+                  <Icon name="columns" size={16} />
                 </button>
 
                 {columnsOpen && (
@@ -503,28 +521,6 @@ export function DataTable<T>({
             )}
 
             {actions ? <div className="dt-actions">{renderActions(actions)}</div> : null}
-
-            <span className="dt-count" title="Jumlah data">
-              {formatNumber(viewPage.total)}
-            </span>
-
-            {page && onPageSizeChange && (
-              <label className="dt-size">
-                <span>Tampilkan</span>
-                <select
-                  value={size}
-                  onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
-                  disabled={!onPageSizeChange}
-                  aria-label="Jumlah baris per halaman"
-                >
-                  {pageSizeOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
           </div>
         </div>
       )}
