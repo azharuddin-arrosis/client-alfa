@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
+import { ConfirmModal } from '../../components/ConfirmModal'
+import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { SearchSelect } from '../../components/SearchSelect'
 import { Toast } from '../../components/Toast'
 import { api } from '../../lib/api'
@@ -65,6 +67,7 @@ export function MenuFormPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState<null | 'delete' | 'publish' | 'unpublish'>(null)
 
   const load = useCallback(async () => {
     try {
@@ -174,22 +177,27 @@ export function MenuFormPage() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    await persist()
+  }
+
+  const persist = async (overrides: Partial<FormState> = {}) => {
+    const current = { ...form, ...overrides }
     setSaving(true)
     setError(null)
 
     const payload = {
-      category_id: Number(form.categoryId),
-      name: form.name.trim(),
+      category_id: Number(current.categoryId),
+      name: current.name.trim(),
       price,
-      image: form.image,
-      description: form.description.trim() || null,
-      promo_type: form.promoType || null,
-      promo_value: form.promoType ? promoValue : null,
-      promo_label: form.promoType ? form.promoLabel.trim() || null : null,
-      promo_start: form.promoType && form.promoStart ? form.promoStart : null,
-      promo_end: form.promoType && form.promoEnd ? form.promoEnd : null,
-      is_bestseller: form.isBestseller,
-      is_available: form.isAvailable,
+      image: current.image,
+      description: current.description.trim() || null,
+      promo_type: current.promoType || null,
+      promo_value: current.promoType ? promoValue : null,
+      promo_label: current.promoType ? current.promoLabel.trim() || null : null,
+      promo_start: current.promoType && current.promoStart ? current.promoStart : null,
+      promo_end: current.promoType && current.promoEnd ? current.promoEnd : null,
+      is_bestseller: current.isBestseller,
+      is_available: current.isAvailable,
     }
 
     try {
@@ -212,12 +220,30 @@ export function MenuFormPage() {
   }
 
   const remove = async () => {
-    if (!id || !window.confirm('Hapus menu ini? Tindakan tidak bisa dibatalkan.')) return
+    if (!id) return
+    setSaving(true)
     try {
       await api.menuItems.remove(Number(id))
       navigate('/admin/menu')
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal menghapus menu.')
+    } finally {
+      setSaving(false)
+      setConfirm(null)
+    }
+  }
+
+  const runConfirm = async () => {
+    if (confirm === 'delete') {
+      await remove()
+      return
+    }
+
+    if (confirm === 'publish' || confirm === 'unpublish') {
+      const next = confirm === 'publish'
+      setForm((current) => ({ ...current, isAvailable: next }))
+      setConfirm(null)
+      await persist({ isAvailable: next })
     }
   }
 
@@ -239,8 +265,22 @@ export function MenuFormPage() {
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           {isEdit && (
-            <button type="button" className="btn-ghost" onClick={remove} style={{ color: 'var(--danger)' }}>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => setConfirm('delete')}
+              style={{ color: 'var(--danger)' }}
+            >
               Hapus menu
+            </button>
+          )}
+          {isEdit && (
+            <button
+              type="button"
+              className={form.isAvailable ? 'btn-ghost' : 'btn-primary'}
+              onClick={() => setConfirm(form.isAvailable ? 'unpublish' : 'publish')}
+            >
+              {form.isAvailable ? 'Tarik dari POS' : 'Terbitkan ke POS'}
             </button>
           )}
           <button type="submit" form="menu-form" className="btn-primary" disabled={saving}>
@@ -396,14 +436,19 @@ export function MenuFormPage() {
                   Tandai sebagai menu terlaris
                 </label>
 
-                <label className="check span-2">
-                  <input
-                    type="checkbox"
-                    checked={form.isAvailable}
-                    onChange={(event) => setForm({ ...form, isAvailable: event.target.checked })}
-                  />
-                  Tersedia untuk dijual
-                </label>
+                <div className="publish-bar span-2">
+                  <div>
+                    <strong>Status di POS</strong>
+                    <small>
+                      {form.isAvailable
+                        ? 'Menu tampil dan bisa dijual kasir.'
+                        : 'Menu disembunyikan dari kasir (86).'}
+                    </small>
+                  </div>
+                  <span className={`pill ${form.isAvailable ? 'ok' : 'danger'}`}>
+                    {form.isAvailable ? 'Terbit' : 'Ditarik'}
+                  </span>
+                </div>
               </div>
             </div>
           </section>
@@ -549,6 +594,37 @@ export function MenuFormPage() {
           </section>
         </aside>
       </form>
+
+      <LoadingOverlay
+        show={saving || uploading}
+        label={uploading ? 'Mengunggah foto…' : isEdit ? 'Menyimpan perubahan…' : 'Menyimpan menu baru…'}
+      />
+
+      {confirm && (
+        <ConfirmModal
+          title={
+            confirm === 'delete'
+              ? 'Hapus menu?'
+              : confirm === 'publish'
+                ? 'Terbitkan menu ke POS?'
+                : 'Tarik menu dari POS?'
+          }
+          description={
+            confirm === 'delete'
+              ? 'Menu dipindahkan ke recycle bin (soft delete) dan masih bisa dipulihkan.'
+              : confirm === 'publish'
+                ? `"${form.name || 'Menu ini'}" akan bisa dijual kasir di cabang yang terhubung.`
+                : `"${form.name || 'Menu ini'}" akan ditandai habis (86) sampai diterbitkan lagi.`
+          }
+          confirmLabel={
+            confirm === 'delete' ? 'Ya, hapus' : confirm === 'publish' ? 'Ya, terbitkan' : 'Ya, tarik'
+          }
+          tone={confirm === 'delete' ? 'danger' : confirm === 'publish' ? 'primary' : 'warn'}
+          loading={saving}
+          onConfirm={runConfirm}
+          onClose={() => setConfirm(null)}
+        />
+      )}
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </>

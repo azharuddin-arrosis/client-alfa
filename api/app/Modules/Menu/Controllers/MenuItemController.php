@@ -32,6 +32,8 @@ class MenuItemController extends Controller
             ->when($request->has('bestseller'), fn ($query) => $query->where('is_bestseller', $request->boolean('bestseller')))
             ->when($request->integer('price_min'), fn ($query, $min) => $query->where('price', '>=', $min))
             ->when($request->integer('price_max'), fn ($query, $max) => $query->where('price', '<=', $max))
+            ->when($request->string('trashed')->toString() === 'only', fn ($query) => $query->onlyTrashed())
+            ->when($request->string('trashed')->toString() === 'with', fn ($query) => $query->withTrashed())
             ->when($request->integer('branch_id'), fn ($query, $branchId) => $query->whereHas(
                 'branches',
                 fn ($branchQuery) => $branchQuery->where('branches.id', $branchId)->where('menu_item_branches.is_available', true),
@@ -99,6 +101,9 @@ class MenuItemController extends Controller
         return new MenuItemResource($menuItem->load('category', 'images'));
     }
 
+    /**
+     * Soft delete: item masuk recycle bin, bisa dipulihkan lewat endpoint restore.
+     */
     public function destroy(Request $request, MenuItem $menuItem): JsonResponse
     {
         abort_unless($request->user()->can('menu.manage'), 403);
@@ -106,6 +111,16 @@ class MenuItemController extends Controller
         $menuItem->delete();
 
         return response()->json(null, 204);
+    }
+
+    public function restore(Request $request, int $menuItem): MenuItemResource
+    {
+        abort_unless($request->user()->can('menu.manage'), 403);
+
+        $item = MenuItem::withTrashed()->findOrFail($menuItem);
+        $item->restore();
+
+        return new MenuItemResource($item->load('category', 'images', 'branches'));
     }
 
     private function syncBranches(MenuItem $item, ?array $branchIds): void

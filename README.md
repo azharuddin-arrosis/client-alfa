@@ -100,6 +100,8 @@ Semua halaman list memakai komponen yang sama (`web/src/components/`):
 | `FilterModal` | Modal filter schema-driven: select, toggle, range |
 | `filters.ts` | Tipe filter, `emptyFilterValues`, `countActiveFilters`, `useDebounced` |
 | `SearchSelect` | Combobox bisa diketik (Downshift) |
+| `ConfirmModal` | Konfirmasi aksi berisiko (hapus/terbitkan/tarik) |
+| `LoadingOverlay` + `Spinner` | Layar loading saat simpan/unggah, dengan blur |
 
 Contoh implementasi: `pages/admin/MenuPage.tsx` (server-side) dan `pages/admin/UsersPage.tsx` (client-side).
 

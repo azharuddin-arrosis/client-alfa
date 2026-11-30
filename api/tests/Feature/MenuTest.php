@@ -341,4 +341,34 @@ class MenuTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.name', 'Dengan Promo');
     }
+
+    public function test_delete_is_soft_and_item_can_be_restored(): void
+    {
+        $category = MenuCategory::create(['name' => 'Nasi']);
+        $item = MenuItem::create([
+            'category_id' => $category->id,
+            'name' => 'Nasi Recycle',
+            'price' => 25_000,
+        ]);
+
+        Sanctum::actingAs($this->userWithRole('owner'));
+
+        $this->deleteJson("/api/menu/items/{$item->id}")->assertNoContent();
+        $this->assertSoftDeleted('menu_items', ['id' => $item->id]);
+
+        // default list tidak menampilkan item terhapus
+        $this->getJson('/api/menu/items')->assertOk()->assertJsonCount(0, 'data');
+
+        // recycle bin
+        $this->getJson('/api/menu/items?trashed=only')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Nasi Recycle');
+
+        $this->patchJson("/api/menu/items/{$item->id}/restore")
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Nasi Recycle');
+
+        $this->assertNotSoftDeleted('menu_items', ['id' => $item->id]);
+    }
 }

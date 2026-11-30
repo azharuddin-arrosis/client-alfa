@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
+import { ConfirmModal } from '../../components/ConfirmModal'
 import { DataTable } from '../../components/DataTable'
+import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { Icon } from '../../components/Icon'
 import { ListToolbar } from '../../components/ListToolbar'
 import { Toast } from '../../components/Toast'
@@ -59,6 +61,8 @@ export function MenuPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [pending, setPending] = useState<{ kind: 'delete' | 'publish' | 'unpublish'; item: ApiMenuItem } | null>(null)
+  const [busy, setBusy] = useState(false)
 
   const debouncedQuery = useDebounced(query, 350)
   const sortParam = sorting[0] ?? { id: 'name', desc: false }
@@ -133,31 +137,43 @@ export function MenuPage() {
     [categories, branches],
   )
 
-  const toggleAvailability = async (item: ApiMenuItem) => {
-    const next = !item.is_available
-    setItems((current) =>
-      current.map((row) => (row.id === item.id ? { ...row, is_available: next } : row)),
-    )
+  const runPending = async () => {
+    if (!pending) return
+    setBusy(true)
+    setError(null)
+
     try {
-      await api.menuItems.setAvailability(item.id, next)
-      setToast(next ? `${item.name} tersedia kembali` : `${item.name} ditandai habis (86)`)
+      if (pending.kind === 'delete') {
+        await api.menuItems.remove(pending.item.id)
+        setItems((current) => current.filter((row) => row.id !== pending.item.id))
+        setToast(`"${pending.item.name}" dihapus (bisa dipulihkan dari recycle bin)`)
+        void load()
+      } else {
+        const next = pending.kind === 'publish'
+        await api.menuItems.setAvailability(pending.item.id, next)
+        setItems((current) =>
+          current.map((row) => (row.id === pending.item.id ? { ...row, is_available: next } : row)),
+        )
+        setToast(
+          next
+            ? `"${pending.item.name}" diterbitkan ke POS`
+            : `"${pending.item.name}" ditarik dari POS (86)`,
+        )
+      }
+      setPending(null)
     } catch (cause) {
-      setItems((current) =>
-        current.map((row) => (row.id === item.id ? { ...row, is_available: !next } : row)),
-      )
-      setError(cause instanceof Error ? cause.message : 'Gagal mengubah status menu.')
+      setError(cause instanceof Error ? cause.message : 'Aksi gagal diproses.')
+    } finally {
+      setBusy(false)
     }
   }
 
-  const remove = async (item: ApiMenuItem) => {
-    if (!window.confirm(`Hapus "${item.name}" dari menu?`)) return
-    try {
-      await api.menuItems.remove(item.id)
-      setToast('Menu dihapus')
-      void load()
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal menghapus menu.')
-    }
+  const toggleAvailability = (item: ApiMenuItem) => {
+    setPending({ kind: item.is_available ? 'unpublish' : 'publish', item })
+  }
+
+  const remove = (item: ApiMenuItem) => {
+    setPending({ kind: 'delete', item })
   }
 
   const columns = useMemo<ColumnDef<ApiMenuItem, unknown>[]>(
@@ -339,6 +355,43 @@ export function MenuPage() {
           emptyText="Belum ada menu pada filter ini."
         />
       </section>
+
+      {pending && (
+        <ConfirmModal
+          title={
+            pending.kind === 'delete'
+              ? 'Hapus menu?'
+              : pending.kind === 'publish'
+                ? 'Terbitkan menu ke POS?'
+                : 'Tarik menu dari POS?'
+          }
+          description={
+            pending.kind === 'delete'
+              ? `"${pending.item.name}" akan dihapus dari daftar. Data tidak hilang permanen — masuk recycle bin dan bisa dipulihkan.`
+              : pending.kind === 'publish'
+                ? `"${pending.item.name}" akan bisa dijual di semua cabang yang terhubung.`
+                : `"${pending.item.name}" akan ditandai habis (86) dan tidak bisa dijual sampai diterbitkan lagi.`
+          }
+          confirmLabel={
+            pending.kind === 'delete' ? 'Ya, hapus' : pending.kind === 'publish' ? 'Ya, terbitkan' : 'Ya, tarik'
+          }
+          tone={pending.kind === 'delete' ? 'danger' : pending.kind === 'publish' ? 'primary' : 'warn'}
+          loading={busy}
+          onConfirm={runPending}
+          onClose={() => setPending(null)}
+        />
+      )}
+
+      <LoadingOverlay
+        show={busy}
+        label={
+          pending?.kind === 'delete'
+            ? 'Menghapus menu…'
+            : pending?.kind === 'publish'
+              ? 'Menerbitkan menu…'
+              : 'Menarik menu dari POS…'
+        }
+      />
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </>

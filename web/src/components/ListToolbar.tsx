@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { FilterModal } from './FilterModal'
 import { Icon } from './Icon'
@@ -29,6 +29,64 @@ export function ListToolbar({
 }: ListToolbarProps) {
   const [open, setOpen] = useState(false)
   const active = countActiveFilters(fields, filters)
+
+  const chips = useMemo(() => {
+    const list: { key: string; label: string; value: string }[] = []
+
+    for (const field of fields) {
+      if (field.kind === 'range') {
+        const min = filters[field.keyMin]
+        const max = filters[field.keyMax]
+        if (min || max) {
+          list.push({
+            key: field.keyMin,
+            label: field.label,
+            value: `${min || '…'} – ${max || '…'}`,
+          })
+        }
+        continue
+      }
+
+      const value = filters[field.key]
+      if (!value) continue
+
+      if (field.kind === 'toggle') {
+        list.push({ key: field.key, label: field.label, value: '' })
+      } else {
+        const option = field.options.find((item) => item.value === value)
+        list.push({ key: field.key, label: field.label, value: option?.label ?? value })
+      }
+    }
+
+    return list
+  }, [fields, filters])
+
+  const clearFilter = (key: string) => {
+    if (!onApplyFilters) return
+
+    const field = fields.find(
+      (item) => (item.kind === 'range' ? item.keyMin === key : item.key === key),
+    )
+    const next = { ...filters }
+    next[key] = ''
+    if (field?.kind === 'range' && key === field.keyMin) next[field.keyMin] = ''
+
+    onApplyFilters(next)
+  }
+
+  const resetAll = () => {
+    if (!onApplyFilters) return
+    const next: FilterValues = {}
+    for (const field of fields) {
+      if (field.kind === 'range') {
+        next[field.keyMin] = ''
+        next[field.keyMax] = ''
+      } else {
+        next[field.key] = ''
+      }
+    }
+    onApplyFilters(next)
+  }
 
   return (
     <>
@@ -71,6 +129,30 @@ export function ListToolbar({
 
         {children}
       </div>
+
+      {chips.length > 0 && (
+        <div className="active-filters">
+          <span className="active-filters-label">Filter aktif</span>
+          {chips.map((chip) => (
+            <span key={chip.key} className="filter-chip">
+              <span>
+                {chip.label}
+                {chip.value ? `: ${chip.value}` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => clearFilter(chip.key)}
+                aria-label={`Hapus filter ${chip.label}`}
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+          <button type="button" className="reset-filters" onClick={resetAll}>
+            Reset filter
+          </button>
+        </div>
+      )}
 
       {open && onApplyFilters && (
         <FilterModal

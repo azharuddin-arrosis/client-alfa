@@ -31,8 +31,16 @@ GET    /api/menu/items/{id}
 POST   /api/menu/items
 PATCH  /api/menu/items/{id}
 PATCH  /api/menu/items/{id}/availability   { is_available: false }   → 86-ing
-DELETE /api/menu/items/{id}
+DELETE /api/menu/items/{id}                 → soft delete (masuk recycle bin)
+PATCH  /api/menu/items/{id}/restore         → pulihkan dari recycle bin
 ```
+
+**Soft delete / recycle bin**
+
+- `DELETE` hanya mengisi `deleted_at`; item hilang dari list default.
+- `GET /api/menu/items?trashed=only` → isi recycle bin.
+- `GET /api/menu/items?trashed=with` → termasuk yang terhapus.
+- `PATCH /api/menu/items/{id}/restore` → kembalikan ke daftar aktif.
 
 Pagination mengembalikan `meta`:
 

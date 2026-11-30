@@ -62,6 +62,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('menu/images/{image}/primary', [MenuImageController::class, 'setPrimary']);
     Route::patch('menu/items/{menuItem}', [MenuItemController::class, 'update']);
     Route::delete('menu/items/{menuItem}', [MenuItemController::class, 'destroy']);
+    Route::patch('menu/items/{menuItem}/restore', [MenuItemController::class, 'restore']);
 
     Route::apiResource('users', UserController::class)->only(['index', 'store', 'update']);
 });
