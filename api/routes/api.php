@@ -14,6 +14,8 @@ use App\Modules\Inventory\Controllers\StockMutationController;
 use App\Modules\Inventory\Controllers\WarehouseController;
 use App\Modules\Pos\Controllers\CatalogController;
 use App\Modules\Pos\Controllers\OrderController;
+use App\Modules\Auth\Controllers\UserBranchController;
+use App\Modules\Pos\Controllers\PosDeviceAdminController;
 use App\Modules\Pos\Controllers\PosDeviceController;
 use App\Modules\Pos\Controllers\PosShiftController;
 use App\Modules\Pos\Controllers\ServiceController;
@@ -58,10 +60,10 @@ Route::prefix('pos')->group(function () {
 
     Route::middleware(\App\Http\Middleware\EnsurePosDevice::class)->group(function () {
         Route::get('shift-users', [PosDeviceController::class, 'shiftUsers']);
-        Route::post('shifts/open', [PosShiftController::class, 'open']);
-        Route::post('shifts/{shift}/handover', [PosShiftController::class, 'handover']);
-        Route::post('waiter/session/open', [PosShiftController::class, 'waiterOpen']);
-        Route::post('kds/session/open', [PosShiftController::class, 'kdsOpen']);
+        Route::post('shifts/open', [PosShiftController::class, 'open'])->middleware('throttle:10,1');
+        Route::post('shifts/{shift}/handover', [PosShiftController::class, 'handover'])->middleware('throttle:10,1');
+        Route::post('waiter/session/open', [PosShiftController::class, 'waiterOpen'])->middleware('throttle:10,1');
+        Route::post('kds/session/open', [PosShiftController::class, 'kdsOpen'])->middleware('throttle:10,1');
     });
 });
 
@@ -100,6 +102,15 @@ Route::middleware(['auth:sanctum', 'abilities:admin'])->group(function () {
     Route::patch('menu/items/{menuItem}/restore', [MenuItemController::class, 'restore']);
 
     Route::apiResource('users', UserController::class)->only(['index', 'store', 'update']);
+    Route::get('users/{user}/branches', [UserBranchController::class, 'index']);
+    Route::put('users/{user}/branches', [UserBranchController::class, 'update']);
+
+    Route::get('pos-devices', [PosDeviceAdminController::class, 'index']);
+    Route::post('pos-devices', [PosDeviceAdminController::class, 'store']);
+    Route::patch('pos-devices/{posDevice}', [PosDeviceAdminController::class, 'update']);
+    Route::post('pos-devices/{posDevice}/regenerate', [PosDeviceAdminController::class, 'regenerate']);
+    Route::post('pos-devices/{posDevice}/revoke', [PosDeviceAdminController::class, 'revoke']);
+    Route::delete('pos-devices/{posDevice}', [PosDeviceAdminController::class, 'destroy']);
 
     Route::get('inventory/items', [InventoryItemController::class, 'index']);
     Route::get('inventory/items/{item}', [InventoryItemController::class, 'show']);

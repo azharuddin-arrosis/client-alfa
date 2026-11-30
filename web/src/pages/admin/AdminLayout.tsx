@@ -33,6 +33,7 @@ const pageTitles: Record<string, string> = {
   '/admin/inventory/stock': 'Stok gudang',
   '/admin/inventory/mutations': 'Mutasi stok',
   '/admin/sync': 'Sinkronisasi',
+  '/admin/devices': 'Perangkat POS',
 }
 
 const STORAGE_KEY = 'resto-nav-open-groups'
@@ -150,7 +151,7 @@ export function AdminLayout() {
           { label: 'Cabang & Pajak', icon: 'branch', to: '/admin/branches' },
           { label: 'Harga & Pajak', icon: 'settings', soon: true },
           { label: 'Keamanan', icon: 'settings', soon: true },
-          { label: 'Printer', icon: 'settings', soon: true },
+          { label: 'Perangkat POS', icon: 'pos', to: '/admin/devices' },
           { label: 'Sinkronisasi', icon: 'settings', to: '/admin/sync' },
           { label: 'Recycle Bin', icon: 'inventory', soon: true },
         ],

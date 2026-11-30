@@ -23,6 +23,7 @@ import { KdsPage } from './pages/pos/KdsPage'
 import { ServicePage } from './pages/pos/ServicePage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { PosOpenPage } from './pages/pos/PosOpenPage'
+import { PosDevicesPage } from './pages/admin/PosDevicesPage'
 import { PosPage } from './pages/pos/PosPage'
 import { WaiterOpenPage } from './pages/waiter/WaiterOpenPage'
 import { WaiterPage } from './pages/waiter/WaiterPage'
@@ -127,6 +128,7 @@ export default function App() {
             <Route path="inventory/mutations" element={<StockMutationsPage />} />
             <Route path="inventory/:id" element={<InventoryItemFormPage />} />
             <Route path="sync" element={<SyncPage />} />
+            <Route path="devices" element={<PosDevicesPage />} />
           </Route>
         </Route>
 

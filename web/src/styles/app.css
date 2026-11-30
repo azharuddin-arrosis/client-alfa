@@ -1381,3 +1381,15 @@ th.dt-row-number { padding: 11px 10px; text-align: center; }
   display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted);
   background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px;
 }
+
+/* Pemilih cabang untuk staf */
+.branch-picker { display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
+.branch-option {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+  padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfd;
+}
+.branch-option.is-checked { border-color: var(--gold); background: var(--gold-soft); }
+.branch-option input { width: 16px; height: 16px; accent-color: var(--gold); }
+.branch-option strong { display: block; font-size: 12.5px; }
+.branch-option small { color: var(--muted); font-size: 11px; }
+.branch-option .pill { border: 0; cursor: pointer; }

@@ -97,3 +97,32 @@ Email+password tetap dipakai untuk back-office (`/login`), bukan untuk kasir.
 
 `pos_devices`, `user_branches`, `users.employee_code`, `shifts.device_id`,
 `shifts.handover_from_shift_id`.
+
+
+## 6. Kelola perangkat (admin)
+
+```
+GET    /api/pos-devices
+POST   /api/pos-devices                 { name, mode, branch_id } → kode aktivasi baru
+PATCH  /api/pos-devices/{id}           { name?, mode?, branch_id?, is_active? }
+POST   /api/pos-devices/{id}/regenerate → kode baru + token lama gugur
+POST   /api/pos-devices/{id}/revoke     → cabut token (harus aktivasi ulang)
+DELETE /api/pos-devices/{id}
+```
+
+Halaman admin: **Pengaturan → Perangkat POS** (`/admin/devices`).
+
+## 7. Penugasan cabang (multi-cabang)
+
+```
+GET /api/users/{user}/branches
+PUT /api/users/{user}/branches   { branch_ids: [1,2], default_branch_id: 1 }
+```
+
+Halaman admin: **Pengguna → tombol "Atur cabang"**.
+
+## 8. Proteksi PIN
+
+Endpoint sesi (`/pos/shifts/open`, `/pos/shifts/{id}/handover`,
+`/pos/waiter/session/open`, `/pos/kds/session/open`) dibatasi `throttle:10,1`
+(10 percobaan per menit per IP+perangkat). PIN salah berulang → 429.

@@ -102,6 +102,7 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/inventory/stock` | Stok per gudang + badge kritis, sesuaikan & waste |
 | `/admin/inventory/mutations` | Riwayat mutasi stok (append-only) |
 | `/admin/sync` | Diagnostik antrean offline (outbox) |
+| `/admin/devices` | Perangkat POS/Waiter/KDS: kode aktivasi, regenerate, cabut token, nonaktifkan |
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
 | `/pos/open` | Gate POS: aktivasi perangkat → pilih kasir (NIP) → PIN → modal awal shift |
 | `/pos` | POS kasir: shift, katalog API, modal item + add-on, voucher & potongan langsung, pembayaran, struk, daftar transaksi shift, blind close, serah terima |

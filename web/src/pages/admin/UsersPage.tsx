@@ -44,6 +44,11 @@ export function UsersPage() {
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [branchTarget, setBranchTarget] = useState<ApiUser | null>(null)
+  const [branchIds, setBranchIds] = useState<number[]>([])
+  const [defaultBranchId, setDefaultBranchId] = useState<number | ''>('')
+  const [branchSaving, setBranchSaving] = useState(false)
+  const [branchError, setBranchError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -196,6 +201,37 @@ export function UsersPage() {
           <span className={`pill ${row.original.is_active ? 'ok' : 'neutral'}`}>
             {row.original.is_active ? 'Aktif' : 'Nonaktif'}
           </span>
+        ),
+      },
+      {
+        id: 'branches',
+        header: 'Penugasan',
+        enableSorting: false,
+        cell: ({ row }) => (
+          <button
+            type="button"
+            className="btn-ghost btn-sm"
+            onClick={async () => {
+              setBranchTarget(row.original)
+              setBranchError(null)
+              setBranchIds([])
+              setDefaultBranchId('')
+              try {
+                const response = await api.userBranches.get(row.original.id)
+                const rows = response.data.branches as {
+                  id: number
+                  is_default: boolean
+                }[]
+                setBranchIds(rows.map((item) => item.id))
+                const preset = rows.find((item) => item.is_default)
+                setDefaultBranchId(preset ? preset.id : '')
+              } catch {
+                setBranchIds(row.original.branch_id ? [row.original.branch_id] : [])
+              }
+            }}
+          >
+            Atur cabang
+          </button>
         ),
       },
       {
@@ -367,6 +403,85 @@ export function UsersPage() {
               </button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {branchTarget && (
+        <Modal
+          title={`Penugasan cabang — ${branchTarget.name}`}
+          subtitle="Satu staf bisa ditugaskan ke beberapa cabang (rotasi jaga)."
+          onClose={() => setBranchTarget(null)}
+        >
+          {branchError && (
+            <p className="form-error" role="alert">
+              {branchError}
+            </p>
+          )}
+
+          <div className="branch-picker">
+            {branches.map((branch) => {
+              const checked = branchIds.includes(branch.id)
+              return (
+                <label key={branch.id} className={`branch-option ${checked ? 'is-checked' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) =>
+                      setBranchIds((current) =>
+                        event.target.checked
+                          ? [...current, branch.id]
+                          : current.filter((id) => id !== branch.id),
+                      )
+                    }
+                  />
+                  <span>
+                    <strong>{branch.name}</strong>
+                    <small>{branch.code}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className={`pill ${defaultBranchId === branch.id ? 'ok' : 'neutral'}`}
+                    disabled={!checked}
+                    onClick={() => setDefaultBranchId(branch.id)}
+                  >
+                    {defaultBranchId === branch.id ? 'Utama' : 'Jadikan utama'}
+                  </button>
+                </label>
+              )
+            })}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
+            <button type="button" className="btn-ghost" onClick={() => setBranchTarget(null)}>
+              Batal
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={branchSaving || branchIds.length === 0}
+              onClick={async () => {
+                setBranchSaving(true)
+                setBranchError(null)
+                try {
+                  await api.userBranches.update(branchTarget.id, {
+                    branch_ids: branchIds,
+                    default_branch_id: defaultBranchId === '' ? branchIds[0] : defaultBranchId,
+                  })
+                  setToast('Penugasan cabang diperbarui')
+                  setBranchTarget(null)
+                  void load()
+                } catch (cause) {
+                  setBranchError(
+                    cause instanceof Error ? cause.message : 'Gagal menyimpan penugasan.',
+                  )
+                } finally {
+                  setBranchSaving(false)
+                }
+              }}
+            >
+              {branchSaving ? 'Menyimpan…' : 'Simpan penugasan'}
+            </button>
+          </div>
         </Modal>
       )}
 

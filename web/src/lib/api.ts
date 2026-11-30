@@ -276,6 +276,27 @@ export const api = {
       authorized(`/floor-plan/tables/${tableId}`, patch(body)),
   },
 
+  devices: {
+    list: () => authorized<{ data: unknown[] }>('/pos-devices'),
+    create: (body: unknown) => authorized('/pos-devices', json(body)),
+    update: (id: number, body: unknown) => authorized(`/pos-devices/${id}`, patch(body)),
+    regenerate: (id: number) =>
+      authorized(`/pos-devices/${id}/regenerate`, { method: 'POST', body: '{}' }),
+    revoke: (id: number) =>
+      authorized(`/pos-devices/${id}/revoke`, { method: 'POST', body: '{}' }),
+    remove: (id: number) => authorized<void>(`/pos-devices/${id}`, { method: 'DELETE' }),
+  },
+
+  userBranches: {
+    get: (userId: number) =>
+      authorized<{ data: { user_id: number; branches: unknown[] } }>(`/users/${userId}/branches`),
+    update: (userId: number, body: unknown) =>
+      authorized<{ data: unknown }>(`/users/${userId}/branches`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }),
+  },
+
   users: {
     list: () => authorized<{ data: unknown[] }>('/users'),
     create: (body: unknown) => authorized('/users', json(body)),
