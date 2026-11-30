@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import type { IconName } from '../../components/Icon'
@@ -13,29 +14,164 @@ interface NavItem {
   soon?: boolean
 }
 
+interface NavGroup {
+  key: string
+  label: string
+  items: NavItem[]
+}
+
 const pageTitles: Record<string, string> = {
   '/admin': 'Ringkasan grup',
-  '/admin/users': 'Pengguna',
-  '/admin/menu': 'Menu & harga',
-  '/admin/branches': 'Cabang',
   '/admin/orders': 'Transaksi',
   '/admin/floor-plan': 'Denah meja',
-  '/admin/inventory': 'Inventory',
+  '/admin/branches': 'Cabang',
+  '/admin/users': 'Pengguna',
+  '/admin/menu': 'Menu & harga',
+  '/admin/inventory': 'Bahan baku',
   '/admin/inventory/stock': 'Stok gudang',
   '/admin/inventory/mutations': 'Mutasi stok',
   '/admin/sync': 'Sinkronisasi',
 }
+
+const STORAGE_KEY = 'resto-nav-open-groups'
 
 export function AdminLayout() {
   const { user, logout, demo } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
+  const [openGroups, setOpenGroups] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY)
+      return saved ? (JSON.parse(saved) as string[]) : ['operasional']
+    } catch {
+      return ['operasional']
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(openGroups))
+    } catch {
+      // localStorage tidak tersedia — abaikan.
+    }
+  }, [openGroups])
+
+  const canOpenPos = user?.roles.some((role) => POS_ROLES.includes(role)) ?? false
+  const canOpenKds = user?.roles.some((role) => KDS_ROLES.includes(role)) ?? false
+  const canOpenFloor = user?.roles.some((role) => FLOOR_ROLES.includes(role)) ?? false
+
+  const groups = useMemo<NavGroup[]>(
+    () => [
+      {
+        key: 'operasional',
+        label: 'Operasional Harian',
+        items: [
+          { label: 'Dashboard', icon: 'dashboard', to: '/admin', end: true },
+          { label: 'POS (Kasir)', icon: 'pos', to: canOpenPos ? '/pos' : undefined, soon: !canOpenPos },
+          { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
+          { label: 'KDS Dapur & Bar', icon: 'pos', to: canOpenKds ? '/kds' : undefined, soon: !canOpenKds },
+          { label: 'Siap Diantar', icon: 'receipt', to: canOpenPos ? '/service' : undefined, soon: !canOpenPos },
+          { label: 'Denah Meja', icon: 'branch', to: canOpenFloor ? '/admin/floor-plan' : undefined, soon: !canOpenFloor },
+        ],
+      },
+      {
+        key: 'pelanggan-pesanan',
+        label: 'Pesanan Pelanggan',
+        items: [
+          { label: 'QR Self-Order', icon: 'menu', soon: true },
+          { label: 'Online Order', icon: 'pos', soon: true },
+          { label: 'Reservasi', icon: 'receipt', soon: true },
+          { label: 'Waiting List', icon: 'users', soon: true },
+        ],
+      },
+      {
+        key: 'katalog',
+        label: 'Katalog & Harga',
+        items: [
+          { label: 'Menu & Foto', icon: 'menu', to: '/admin/menu' },
+          { label: 'Varian & Add-on', icon: 'menu', soon: true },
+          { label: 'Promo & Voucher', icon: 'receipt', soon: true },
+          { label: 'Kategori Menu', icon: 'menu', soon: true },
+          { label: 'Meja & Area', icon: 'branch', soon: true },
+        ],
+      },
+      {
+        key: 'inventory',
+        label: 'Inventory & Biaya',
+        items: [
+          { label: 'Bahan Baku', icon: 'inventory', to: '/admin/inventory' },
+          { label: 'Stok Gudang', icon: 'inventory', to: '/admin/inventory/stock' },
+          { label: 'Mutasi Stok', icon: 'report', to: '/admin/inventory/mutations' },
+          { label: 'Resep / BOM & HPP', icon: 'menu', soon: true },
+          { label: 'Opname & Variance', icon: 'check', soon: true },
+          { label: 'Purchase & Supplier', icon: 'receipt', soon: true },
+          { label: 'Transfer Cabang', icon: 'chevron', soon: true },
+          { label: 'Waste & Staff Meal', icon: 'alert', soon: true },
+        ],
+      },
+      {
+        key: 'pelanggan',
+        label: 'Pelanggan & Loyalty',
+        items: [
+          { label: 'Pelanggan', icon: 'users', soon: true },
+          { label: 'Poin & Riwayat', icon: 'report', soon: true },
+        ],
+      },
+      {
+        key: 'tim',
+        label: 'Tim & Performa',
+        items: [
+          { label: 'Pengguna & Role', icon: 'users', to: '/admin/users' },
+          { label: 'Absensi', icon: 'check', soon: true },
+          { label: 'Performa Waiter', icon: 'report', soon: true },
+          { label: 'Service Level', icon: 'report', soon: true },
+          { label: 'Jam Sibuk', icon: 'report', soon: true },
+        ],
+      },
+      {
+        key: 'laporan',
+        label: 'Laporan',
+        items: [
+          { label: 'Penjualan', icon: 'report', soon: true },
+          { label: 'Produk Terlaris', icon: 'report', soon: true },
+          { label: 'Shift & Kas', icon: 'receipt', soon: true },
+          { label: 'Inventory', icon: 'inventory', soon: true },
+          { label: 'Multi-Outlet', icon: 'branch', soon: true },
+        ],
+      },
+      {
+        key: 'pengaturan',
+        label: 'Pengaturan',
+        items: [
+          { label: 'Cabang & Pajak', icon: 'branch', to: '/admin/branches' },
+          { label: 'Harga, Service, Rounding', icon: 'settings', soon: true },
+          { label: 'Keamanan (PIN/OTP)', icon: 'settings', soon: true },
+          { label: 'Printer & Perangkat', icon: 'settings', soon: true },
+          { label: 'Sinkronisasi', icon: 'settings', to: '/admin/sync' },
+          { label: 'Recycle Bin', icon: 'inventory', soon: true },
+        ],
+      },
+    ],
+    [canOpenFloor, canOpenKds, canOpenPos],
+  )
+
+  // Buka otomatis grup yang memuat halaman aktif.
+  useEffect(() => {
+    const active = groups.find((group) =>
+      group.items.some(
+        (item) => item.to && (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)),
+      ),
+    )
+
+    if (active && !openGroups.includes(active.key)) {
+      setOpenGroups((current) => [...current, active.key])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
+
   if (!user) return null
 
-  const canOpenPos = user.roles.some((role) => POS_ROLES.includes(role))
-  const canOpenKds = user.roles.some((role) => KDS_ROLES.includes(role))
-  const canOpenFloor = user.roles.some((role) => FLOOR_ROLES.includes(role))
   const roleName = roleLabels[user.roles[0]] ?? 'Pengguna'
   const pageTitle =
     pageTitles[location.pathname] ??
@@ -50,38 +186,10 @@ export function AdminLayout() {
     .slice(0, 2)
     .join('')
 
-  const groups: { label: string; items: NavItem[] }[] = [
-    {
-      label: 'Operasional',
-      items: [
-        { label: 'Dashboard', icon: 'dashboard', to: '/admin', end: true },
-        { label: 'POS', icon: 'pos', to: canOpenPos ? '/pos' : undefined, soon: !canOpenPos },
-        { label: 'Transaksi', icon: 'receipt', to: '/admin/orders' },
-        { label: 'KDS', icon: 'pos', to: '/kds', soon: !canOpenKds },
-        { label: 'Siap diantar', icon: 'receipt', to: '/service', soon: !canOpenPos },
-        { label: 'Denah meja', icon: 'branch', to: '/admin/floor-plan', soon: !canOpenFloor },
-      ],
-    },
-    {
-      label: 'Master data',
-      items: [
-        { label: 'Cabang', icon: 'branch', to: '/admin/branches' },
-        { label: 'Pengguna', icon: 'users', to: '/admin/users' },
-        { label: 'Menu', icon: 'menu', to: '/admin/menu' },
-        { label: 'Inventory', icon: 'inventory', to: '/admin/inventory' },
-        { label: 'Stok', icon: 'inventory', to: '/admin/inventory/stock' },
-        { label: 'Mutasi', icon: 'report', to: '/admin/inventory/mutations' },
-      ],
-    },
-    {
-      label: 'Analisis',
-      items: [
-        { label: 'Laporan', icon: 'report', soon: true },
-        { label: 'Sinkronisasi', icon: 'settings', to: '/admin/sync' },
-        { label: 'Pengaturan', icon: 'settings', soon: true },
-      ],
-    },
-  ]
+  const toggleGroup = (key: string) =>
+    setOpenGroups((current) =>
+      current.includes(key) ? current.filter((item) => item !== key) : [...current, key],
+    )
 
   const handleLogout = async () => {
     await logout()
@@ -100,30 +208,52 @@ export function AdminLayout() {
         </div>
 
         <nav className="sidebar-nav" aria-label="Navigasi utama">
-          {groups.map((group) => (
-            <div className="nav-group" key={group.label}>
-              <p className="nav-group-label">{group.label}</p>
-              {group.items.map((item) =>
-                item.to ? (
-                  <NavLink
-                    key={item.label}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}
-                  >
-                    <Icon name={item.icon} />
-                    <span>{item.label}</span>
-                  </NavLink>
-                ) : (
-                  <span key={item.label} className="nav-item is-disabled" aria-disabled="true">
-                    <Icon name={item.icon} />
-                    <span>{item.label}</span>
-                    {item.soon && <em className="soon-pill">Soon</em>}
-                  </span>
-                ),
-              )}
-            </div>
-          ))}
+          {groups.map((group) => {
+            const open = openGroups.includes(group.key)
+            const hasActive = group.items.some(
+              (item) =>
+                item.to &&
+                (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)),
+            )
+
+            return (
+              <div className={`nav-group ${open ? 'is-open' : ''}`} key={group.key}>
+                <button
+                  type="button"
+                  className={`nav-group-toggle ${hasActive ? 'has-active' : ''}`}
+                  onClick={() => toggleGroup(group.key)}
+                  aria-expanded={open}
+                >
+                  <span>{group.label}</span>
+                  <Icon name="chevron" size={14} />
+                </button>
+
+                {open && (
+                  <div className="nav-group-items">
+                    {group.items.map((item) =>
+                      item.to ? (
+                        <NavLink
+                          key={item.label}
+                          to={item.to}
+                          end={item.end}
+                          className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}
+                        >
+                          <Icon name={item.icon} />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      ) : (
+                        <span key={item.label} className="nav-item is-disabled" aria-disabled="true">
+                          <Icon name={item.icon} />
+                          <span>{item.label}</span>
+                          {item.soon && <em className="soon-pill">Soon</em>}
+                        </span>
+                      ),
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </nav>
 
         <div className="sidebar-foot">

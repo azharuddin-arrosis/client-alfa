@@ -101,6 +101,23 @@ Detail endpoint: [`api/docs/auth-rbac.md`](api/docs/auth-rbac.md) · [`api/docs/
 | `/admin/users` | Pengguna dari API, tabel bernomor + filter modal + tambah pengguna |
 | `/pos` | POS kasir: shift, katalog API, modal item + add-on, voucher & potongan langsung, pembayaran, struk, daftar transaksi shift, blind close |
 
+## Struktur menu admin
+
+Sidebar dikelompokkan per fungsi (collapsible, badge **Soon** untuk halaman yang belum ada):
+
+| Grup | Isi |
+|---|---|
+| Operasional Harian | Dashboard, POS, Transaksi, KDS, Siap Diantar, Denah Meja |
+| Pesanan Pelanggan | QR self-order, Online order, Reservasi, Waiting list |
+| Katalog & Harga | Menu & foto, Varian & add-on, Promo & voucher, Kategori, Meja |
+| Inventory & Biaya | Bahan baku, Stok, Mutasi, Resep/BOM, Opname, Purchase, Transfer, Waste |
+| Pelanggan & Loyalty | Pelanggan, Poin & riwayat |
+| Tim & Performa | Pengguna, Absensi, Performa waiter, Service level, Jam sibuk |
+| Laporan | Penjualan, Produk terlaris, Shift & kas, Inventory, Multi-outlet |
+| Pengaturan | Cabang & pajak, Harga/service/rounding, Keamanan, Printer, Sinkronisasi, Recycle bin |
+
+Detail pemetaan fitur PRD → menu: [`docs/ia-menu.md`](docs/ia-menu.md).
+
 ## Komponen list reusable
 
 Semua halaman list memakai komponen yang sama (`web/src/components/`):
