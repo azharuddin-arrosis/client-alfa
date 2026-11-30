@@ -4,6 +4,7 @@ import { api, ApiError } from './api'
 import { AuthContext } from './authContext'
 import type { AuthValue } from './authContext'
 import { mockLogin } from './mock'
+import { queryClient } from './queryClient'
 import { clearSession, getSession, saveSession } from './tokenStore'
 import type { AuthSurface } from './tokenStore'
 import type { AuthSession, User } from './types'
@@ -84,6 +85,8 @@ export function AuthProvider({
       await api.logout(token).catch(() => undefined)
     }
     await clearSession(surface)
+    // Jangan biarkan cache data user sebelumnya terbaca sesi berikutnya.
+    queryClient.clear()
     setState({ ...EMPTY, ready: true })
   }, [state.token, surface])
 

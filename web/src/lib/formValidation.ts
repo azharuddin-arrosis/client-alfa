@@ -101,21 +101,38 @@ function fieldsOf(form: HTMLFormElement): Element[] {
   )
 }
 
-/** Semua form pakai validasi custom: matikan validasi native agar submit selalu tertangkap. */
-function disableNativeValidation(root: ParentNode = document): void {
-  root.querySelectorAll('form').forEach((form) => {
-    if (!form.noValidate) form.noValidate = true
-  })
+/** Matikan validasi native pada form yang akan di-submit. */
+function markForm(el: Element | null): void {
+  const form = el?.closest?.('form')
+  if (form && !form.noValidate) form.noValidate = true
 }
 
 export function installFormValidation(): void {
-  disableNativeValidation()
-  if (typeof MutationObserver !== 'undefined' && document.body) {
-    new MutationObserver(() => disableNativeValidation()).observe(document.body, {
-      childList: true,
-      subtree: true,
-    })
+  // Catatan performa: JANGAN memakai MutationObserver di seluruh body — setiap
+  // render React akan memicu scan DOM dan membuat halaman berat/hang.
+  // Cukup set noValidate tepat sebelum submit (klik tombol / Enter).
+  const initial = () => document.querySelectorAll('form').forEach((form) => (form.noValidate = true))
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initial, { once: true })
+  } else {
+    initial()
   }
+
+  document.addEventListener(
+    'click',
+    (event) => markForm(event.target as Element | null),
+    true,
+  )
+
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Enter' || event.key === 'NumpadEnter') {
+        markForm(event.target as Element | null)
+      }
+    },
+    true,
+  )
 
   // Matikan bubble bawaan browser; kita tampilkan pesan sendiri di bawah field.
   document.addEventListener(

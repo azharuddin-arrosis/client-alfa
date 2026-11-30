@@ -1,36 +1,24 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { ExportButton } from '../../components/ExportButton'
 import { Icon } from '../../components/Icon'
 import { useAuth } from '../../lib/authContext'
 import { longDate, number, rupiah } from '../../lib/format'
+import { qk } from '../../lib/queryClient'
 import { reportsApi } from '../../lib/reports'
-import type { DashboardData } from '../../lib/reports'
 
 /** Dashboard ringkasan grup: seluruh angka diambil dari API, bukan mock. */
 export function DashboardPage() {
   const { user } = useAuth()
   const firstName = user?.name.split(' ')[0] ?? ''
 
-  const [data, setData] = useState<DashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error: queryError, isPending, isFetching, refetch } = useQuery({
+    queryKey: [...qk.dashboard],
+    queryFn: () => reportsApi.dashboard({}),
+    staleTime: 60_000,
+  })
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      setData(await reportsApi.dashboard({}))
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal memuat ringkasan.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
-
+  const loading = isPending
+  const error = queryError instanceof Error ? queryError.message : null
   const kpis = data?.kpis
   const growth = kpis?.growth_pct
 
@@ -45,8 +33,13 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="dt-head-actions">
-          <button type="button" className="btn-ghost btn-sm" onClick={() => void load()} disabled={loading}>
-            <Icon name="sync" size={14} /> Muat ulang
+          <button
+            type="button"
+            className="btn-ghost btn-sm"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+          >
+            <Icon name="sync" size={14} /> {isFetching ? 'Memuat…' : 'Muat ulang'}
           </button>
           <ExportButton
             filename="ringkasan-cabang"

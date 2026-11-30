@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { DataTable } from '../../components/DataTable'
 import { Icon } from '../../components/Icon'
@@ -7,6 +8,7 @@ import { useDebounced } from '../../components/filters'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
+import { qk } from '../../lib/queryClient'
 import type { AdminOrder, ApiBranch, PageMeta } from '../../lib/menu'
 
 const PER_PAGE = 10
@@ -49,32 +51,37 @@ const dateFromPeriod = (period: string): string | undefined => {
 }
 
 export function OrdersPage() {
-  const [orders, setOrders] = useState<AdminOrder[]>([])
-  const [branches, setBranches] = useState<ApiBranch[]>([])
-  const [meta, setMeta] = useState<PageMeta | null>(null)
+  const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PER_PAGE)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'id', desc: true }])
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState<FilterValues>({})
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [detail, setDetail] = useState<AdminOrder | null>(null)
   const [voidTarget, setVoidTarget] = useState<AdminOrder | null>(null)
   const [voidReason, setVoidReason] = useState('')
   const [voidPin, setVoidPin] = useState('')
-  const [voidBusy, setVoidBusy] = useState(false)
   const [voidError, setVoidError] = useState<string | null>(null)
 
   const debouncedQuery = useDebounced(query, 350)
   const sortParam = sorting[0] ?? { id: 'id', desc: true }
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-
-    try {
-      const response = await api.pos.orders({
+  const ordersQuery = useQuery({
+    queryKey: [
+      ...qk.orders,
+      page,
+      pageSize,
+      debouncedQuery,
+      filters.status ?? '',
+      filters.method ?? '',
+      filters.type ?? '',
+      filters.branch ?? '',
+      filters.period ?? '',
+      sortParam.id,
+      sortParam.desc ? 'desc' : 'asc',
+    ],
+    queryFn: () =>
+      api.pos.orders({
         page,
         perPage: pageSize,
         q: debouncedQuery.trim() || undefined,
@@ -85,26 +92,35 @@ export function OrdersPage() {
         dateFrom: dateFromPeriod(filters.period),
         sort: sortParam.id,
         direction: sortParam.desc ? 'desc' : 'asc',
-      })
-      setOrders(response.data as AdminOrder[])
-      setMeta(response.meta as PageMeta)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal memuat transaksi.')
-    } finally {
-      setLoading(false)
-    }
-  }, [page, debouncedQuery, filters, sortParam.id, sortParam.desc])
+      }),
+    placeholderData: keepPreviousData,
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const branchesQuery = useQuery({
+    queryKey: [...qk.branches],
+    queryFn: () => api.branches.list(),
+    staleTime: 5 * 60_000,
+  })
 
-  useEffect(() => {
-    api.branches
-      .list()
-      .then((response) => setBranches(response.data as ApiBranch[]))
-      .catch(() => setBranches([]))
-  }, [])
+  const orders = (ordersQuery.data?.data ?? []) as AdminOrder[]
+  const meta = (ordersQuery.data?.meta ?? null) as PageMeta | null
+  const branches = (branchesQuery.data?.data ?? []) as ApiBranch[]
+  const loading = ordersQuery.isPending
+  const error = ordersQuery.error instanceof Error ? ordersQuery.error.message : null
+
+  const voidMutation = useMutation({
+    mutationFn: (vars: { id: number; reason: string; pin: string }) =>
+      api.pos.voidOrder(vars.id, vars.reason, vars.pin),
+    onSuccess: () => {
+      setVoidTarget(null)
+      setVoidReason('')
+      setVoidPin('')
+      void queryClient.invalidateQueries({ queryKey: qk.orders })
+      void queryClient.invalidateQueries({ queryKey: qk.dashboard })
+    },
+  })
+
+  const voidBusy = voidMutation.isPending
 
   const filterFields = useMemo<FilterField[]>(
     () => [
@@ -160,19 +176,16 @@ export function OrdersPage() {
 
   const submitVoid = async () => {
     if (!voidTarget) return
-    setVoidBusy(true)
     setVoidError(null)
 
     try {
-      await api.pos.voidOrder(voidTarget.id, voidReason.trim() || 'Void oleh admin', voidPin)
-      setVoidTarget(null)
-      setVoidReason('')
-      setVoidPin('')
-      void load()
+      await voidMutation.mutateAsync({
+        id: voidTarget.id,
+        reason: voidReason.trim() || 'Void oleh admin',
+        pin: voidPin,
+      })
     } catch (cause) {
       setVoidError(cause instanceof Error ? cause.message : 'Gagal membatalkan transaksi.')
-    } finally {
-      setVoidBusy(false)
     }
   }
 
