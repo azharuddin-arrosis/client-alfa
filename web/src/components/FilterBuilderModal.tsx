@@ -229,9 +229,13 @@ export function FilterBuilderModal({
                   <button
                     type="button"
                     className="icon-btn icon-btn-light is-danger"
-                    onClick={() => removeRow(row.id)}
-                    aria-label="Hapus kondisi"
-                    title="Hapus kondisi"
+                    onClick={() =>
+                      rows.indexOf(row) === 0
+                        ? update(row.id, { value: '', value2: '' })
+                        : removeRow(row.id)
+                    }
+                    aria-label={rows.indexOf(row) === 0 ? 'Bersihkan nilai' : 'Hapus kondisi'}
+                    title={rows.indexOf(row) === 0 ? 'Bersihkan nilai' : 'Hapus kondisi'}
                   >
                     ✕
                   </button>
