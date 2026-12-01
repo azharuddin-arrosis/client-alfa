@@ -7,6 +7,7 @@ interface FilterBuilderModalProps {
   columns: FilterColumn[]
   value: FilterCondition[]
   max?: number
+  note?: string
   onApply: (conditions: FilterCondition[]) => void
   onClose: () => void
 }
@@ -24,6 +25,7 @@ export function FilterBuilderModal({
   columns,
   value,
   max = 5,
+  note,
   onApply,
   onClose,
 }: FilterBuilderModalProps) {
@@ -85,7 +87,10 @@ export function FilterBuilderModal({
         <header className="modal-head">
           <div>
             <h2>Filter data</h2>
-            <p>Susun kondisi dari kolom tabel. Semua kondisi digabung (AND).</p>
+            <p>
+              Susun kondisi dari kolom tabel. Semua kondisi digabung (AND).
+              {note ? ` ${note}` : ''}
+            </p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Tutup filter">
             ✕

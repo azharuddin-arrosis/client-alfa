@@ -131,20 +131,24 @@ export function DataTable<T>({
       .map((column) => {
         const accessor = (column as { accessorKey?: string }).accessorKey
         const key = column.id ?? accessor ?? ''
+        if (!key || key === 'actions') return null
         const meta = (column as { meta?: { filter?: Partial<FilterColumn> } }).meta?.filter
-        if (!meta || !key) return null
+        // Tanpa meta pun kolom tetap bisa difilter sebagai teks (default),
+        // supaya semua tabel punya filter tanpa harus menambah konfigurasi.
         return {
           key,
-          label: meta.label ?? (typeof column.header === 'string' ? column.header : key),
-          type: meta.type ?? 'text',
-          options: meta.options,
+          label: meta?.label ?? (typeof column.header === 'string' ? column.header : key),
+          type: meta?.type ?? 'text',
+          options: meta?.options,
         } as FilterColumn
       })
       .filter((column): column is FilterColumn => column !== null)
   }, [columns])
 
-  const hasBuilder = !page && filterColumns.length > 0
-  const hasFilter = (fields.length > 0 && Boolean(onApplyFilters)) || hasBuilder
+  const hasLegacyFilter = fields.length > 0 && Boolean(onApplyFilters)
+  // Legacy `fields` (filter predefined, biasanya server-side) diutamakan.
+  const hasBuilder = !hasLegacyFilter && filterColumns.length > 0
+  const hasFilter = hasLegacyFilter || hasBuilder
 
   const [conditions, setConditions] = useState<FilterCondition[]>(() => {
     try {
@@ -758,6 +762,7 @@ export function DataTable<T>({
         <FilterBuilderModal
           columns={filterColumns}
           value={conditions}
+          note={page ? 'Filter berlaku pada data halaman ini.' : undefined}
           onClose={() => setFilterOpen(false)}
           onApply={(next) => {
             setConditions(next)
