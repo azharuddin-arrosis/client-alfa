@@ -222,15 +222,20 @@ export function FilterBuilderModal({
                   <span className="fb-no-value">—</span>
                 )}
 
-                <button
-                  type="button"
-                  className="icon-btn icon-btn-light is-danger"
-                  onClick={() => removeRow(row.id)}
-                  aria-label="Hapus kondisi"
-                  title="Hapus kondisi"
-                >
-                  ✕
-                </button>
+                {rows.indexOf(row) > 0 &&
+                  (row.operator === 'empty' ||
+                    row.operator === 'not_empty' ||
+                    row.value.trim() !== '') && (
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn-light is-danger"
+                      onClick={() => removeRow(row.id)}
+                      aria-label="Hapus kondisi"
+                      title="Hapus kondisi"
+                    >
+                      ✕
+                    </button>
+                  )}
               </div>
             )
           })}
