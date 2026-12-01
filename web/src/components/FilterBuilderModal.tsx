@@ -79,7 +79,18 @@ export function FilterBuilderModal({
 
   const removeRow = (id: string) => setRows((current) => current.filter((row) => row.id !== id))
 
-  const reset = () => setRows([])
+  const reset = () => {
+    const column = columns[0]
+    setRows([
+      {
+        id: newId(),
+        key: column?.key ?? '',
+        operator: operatorsFor(column?.type ?? 'text')[0],
+        value: '',
+        connector: 'and',
+      },
+    ])
+  }
 
   const needsValue = (operator: FilterOperator) => operator !== 'empty' && operator !== 'not_empty'
 

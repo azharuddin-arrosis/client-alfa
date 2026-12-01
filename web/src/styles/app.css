@@ -2034,3 +2034,10 @@ textarea.is-invalid {
   .filter-builder .fb-row { grid-template-columns: 1fr; }
 }
 .chip-connector { font-style: normal; font-weight: 700; font-size: 10px; letter-spacing: .06em; color: var(--gold-ink); margin-right: 4px; }
+
+/* Samakan tinggi input nilai dengan dropdown di filter builder */
+.filter-builder .fb-row .combobox-input {
+  height: 36px; padding: 0 30px 0 10px; font-size: 12.5px; border-radius: 9px;
+}
+.filter-builder .fb-row .combobox-caret { height: 26px; width: 26px; right: 2px; }
+.filter-builder .fb-value input { height: 36px; }
