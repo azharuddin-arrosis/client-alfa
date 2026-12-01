@@ -202,7 +202,17 @@ export function AdminLayout() {
         key: 'katalog',
         label: 'Katalog & Harga',
         items: [
-          { label: 'Menu & Foto', icon: 'menu', to: '/admin/menu', permission: 'menu.read' },
+          {
+            label: 'Menu & Foto',
+            icon: 'menu',
+            to: '/admin/menu',
+            permission: 'menu.read',
+            children: [
+              { label: 'Menu & foto', to: '/admin/menu', end: true, permission: 'menu.read' },
+              { label: 'Kategori menu', to: '/admin/menu/categories', permission: 'menu.manage' },
+              { label: 'Varian & add-on', to: '/admin/menu/variants', permission: 'menu.manage' },
+            ],
+          },
           { label: 'Promo & Voucher', icon: 'receipt', to: '/admin/promos', permission: 'promo.manage' },
           { label: 'Meja & Area', icon: 'branch', to: '/admin/tables', permission: 'menu.manage' },
         ],

@@ -8,13 +8,11 @@ import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { Icon } from '../../components/Icon'
 import { Toast } from '../../components/Toast'
 import { useDebounced } from '../../components/filters'
-import { useCan } from '../../lib/useCan'
 import type { FilterField, FilterValues } from '../../components/filters'
 import { api } from '../../lib/api'
 import { rupiah } from '../../lib/format'
 import { qk } from '../../lib/queryClient'
 import type { ApiBranch, ApiCategory, ApiMenuItem, PageMeta } from '../../lib/menu'
-import { MenuCategoriesPanel } from './menu/MenuCategoriesPanel'
 
 const PER_PAGE = 10
 
@@ -401,9 +399,7 @@ function MenuItemsPanel() {
 }
 
 
-type MenuTab = 'menu' | 'kategori' | 'varian'
-
-function MenuVariantsPanel() {
+export function MenuVariantsPanel() {
   const [query, setQuery] = useState('')
 
   const variantsQuery = useQuery({
@@ -481,48 +477,19 @@ function MenuVariantsPanel() {
 }
 
 export function MenuPage() {
-  const [tab, setTab] = useState<MenuTab>('menu')
-  const can = useCan()
-  const tabs: { key: MenuTab; label: string; permission?: string }[] = [
-    { key: 'menu', label: 'Menu & foto', permission: 'menu.read' },
-    { key: 'kategori', label: 'Kategori menu', permission: 'menu.manage' },
-    { key: 'varian', label: 'Varian & add-on', permission: 'menu.manage' },
-  ]
-  const visibleTabs = tabs.filter((item) => can(item.permission))
-
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>Menu &amp; harga</h1>
-          <p>Menu, kategori, dan varian dalam satu tempat. Data ini yang dipakai kasir di POS.</p>
+          <h1>Menu &amp; foto</h1>
+          <p>Daftar menu, harga, promo, dan foto yang dipakai kasir di POS.</p>
         </div>
-        {tab === 'menu' && (
-          <Link to="/admin/menu/new" className="btn-primary">
-            Tambah menu
-          </Link>
-        )}
-        {tab === 'kategori' && <span />}
+        <Link to="/admin/menu/new" className="btn-primary">
+          Tambah menu
+        </Link>
       </div>
 
-      <div className="dt-tabs" role="tablist" aria-label="Bagian menu">
-        {visibleTabs.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            className={`dt-tab ${tab === key ? 'is-active' : ''}`}
-            onClick={() => setTab(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'menu' && <MenuItemsPanel />}
-      {tab === 'kategori' && <MenuCategoriesPanel />}
-      {tab === 'varian' && <MenuVariantsPanel />}
+      <MenuItemsPanel />
     </>
   )
 }
