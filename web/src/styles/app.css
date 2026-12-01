@@ -2208,3 +2208,39 @@ textarea.is-invalid {
 .sch-dot { width: 9px; height: 9px; border-radius: 999px; background: #cbd3dc; }
 .sch-person.is-on .sch-dot { background: #4f9d69; box-shadow: 0 0 0 3px rgba(79,157,105,.16); }
 .sch-person.is-off .sch-dot { background: #b6c0cc; }
+
+/* Kalender jadwal (mirip Google Calendar) */
+.sch-cal { border-top: 1px solid var(--line); }
+.sch-cal-head { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line); background: #fbfcfd; }
+.sch-cal-gutter { border-right: 1px solid var(--line); }
+.sch-cal-day { padding: 8px 6px; text-align: center; border-left: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.sch-cal-day strong { display: block; text-transform: uppercase; font-size: 10.5px; letter-spacing: .08em; }
+.sch-cal-day span { font-family: var(--font-display); font-size: 17px; color: var(--ink); }
+.sch-cal-day.is-today span { color: #fff; background: var(--gold); border-radius: 999px; padding: 0 8px; display: inline-block; }
+
+.sch-cal-body { display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); max-height: 560px; overflow-y: auto; position: relative; }
+.sch-cal-hours { border-right: 1px solid var(--line); }
+.sch-cal-hour { height: 48px; font-size: 10px; color: var(--muted); text-align: right; padding: 2px 6px 0 0; border-top: 1px solid #f0f2f5; }
+.sch-cal-col { position: relative; border-left: 1px solid var(--line); }
+.sch-cal-slot { height: 48px; border-top: 1px solid #f0f2f5; }
+.sch-cal-event {
+  position: absolute; left: 4px; right: 4px; border-radius: 8px; padding: 5px 7px;
+  display: grid; gap: 1px; text-align: left; border: 1px solid transparent; overflow: hidden;
+  font-size: 10.5px; line-height: 1.25; color: #1f2a1f;
+}
+.sch-cal-event strong { font-size: 11px; }
+.sch-cal-event span { color: inherit; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sch-cal-event small { opacity: .7; font-size: 9.5px; }
+.sch-cal-event.is-pagi { background: #e5f3ea; border-color: #bfe0cb; color: #24603d; }
+.sch-cal-event.is-siang { background: #fdf2e0; border-color: #f0dcb6; color: #7a5312; }
+.sch-cal-event.is-malam { background: #eceff8; border-color: #cdd5ea; color: #3c4a70; }
+.sch-cal-event:hover { box-shadow: 0 4px 12px rgba(20,24,29,.12); }
+.sch-cal-off {
+  position: absolute; left: 4px; right: 4px; bottom: 2px; font-size: 9.5px; color: var(--muted);
+  background: #f6f7fa; border: 1px dashed var(--line); border-radius: 6px; padding: 2px 5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 900px) {
+  .sch-cal-body { max-height: 420px; }
+  .sch-cal-event span { display: none; }
+}

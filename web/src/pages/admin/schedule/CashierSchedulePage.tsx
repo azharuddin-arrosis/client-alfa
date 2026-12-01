@@ -55,6 +55,9 @@ const dayLabel = (value: string) =>
 
 export function CashierSchedulePage() {
   const [tab, setTab] = useState<Tab>('jadwal')
+  const [calendarView, setCalendarView] = useState<'kalender' | 'grid'>('kalender')
+  const [block, setBlock] = useState<null | { date: string; shift: WorkShift; people: ScheduleRow[] }>(null)
+  const [addUser, setAddUser] = useState('')
   const [branches, setBranches] = useState<ApiBranch[]>([])
   const [branchId, setBranchId] = useState('')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
@@ -151,8 +154,60 @@ export function CashierSchedulePage() {
 
   const days = useMemo(() => (board ? shiftRange(board) : []), [board])
 
+  useEffect(() => {
+    if (tab !== 'jadwal' || calendarView !== 'kalender') return
+    const body = document.querySelector('.sch-cal-body')
+    if (body) body.scrollTop = 6 * 48
+  }, [tab, calendarView, board])
+
+  const calendar = useMemo(() => {
+    const map = new Map<string, { shift: WorkShift; people: ScheduleRow[] }[]>()
+    if (!board) return map
+    for (const row of board.schedules) {
+      if (row.status !== 'scheduled' || !row.work_shift) continue
+      const shift = shifts.find((item) => item.id === row.work_shift!.id)
+      if (!shift) continue
+      const list = map.get(row.date) ?? []
+      const existing = list.find((entry) => entry.shift.id === shift.id)
+      if (existing) existing.people.push(row)
+      else list.push({ shift, people: [row] })
+      map.set(row.date, list)
+    }
+    return map
+  }, [board, shifts])
+
+  const offByDate = useMemo(() => {
+    const map = new Map<string, ScheduleRow[]>()
+    for (const row of board?.schedules ?? []) {
+      if (row.status === 'scheduled') continue
+      map.set(row.date, [...(map.get(row.date) ?? []), row])
+    }
+    return map
+  }, [board])
+
+  const employeeName = (userId: number) =>
+    board?.employees.find((employee) => employee.id === userId)?.name ?? `#${userId}`
+
   const cellFor = (userId: number, date: string) =>
     board?.schedules.find((row) => row.user_id === userId && row.date === date)
+
+  const addToShift = async () => {
+    if (!block || !addUser) return
+    try {
+      await scheduleApi.save({
+        user_id: Number(addUser),
+        date: block.date,
+        status: 'scheduled',
+        work_shift_id: block.shift.id,
+      })
+      setToast('Karyawan ditambahkan ke shift')
+      setAddUser('')
+      setBlock(null)
+      await loadBoard()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal menambahkan ke shift.')
+    }
+  }
 
   const openEditor = (employee: ScheduleEmployee, date: string) => {
     const row = cellFor(employee.id, date)
@@ -308,12 +363,82 @@ export function CashierSchedulePage() {
         <section className="card sch-board">
           <div className="card-head">
             <h2>Rotasi shift · 3 × 8 jam</h2>
-            <span className="hint">
-              {shifts.map((shift) => `${shift.name} ${shift.start_time}–${shift.end_time}`).join(' · ')}
-            </span>
+            <div className="seg seg-light" role="group" aria-label="Tampilan jadwal">
+              <button type="button" className={calendarView === 'kalender' ? 'is-active' : ''} onClick={() => setCalendarView('kalender')}>
+                Kalender
+              </button>
+              <button type="button" className={calendarView === 'grid' ? 'is-active' : ''} onClick={() => setCalendarView('grid')}>
+                Grid
+              </button>
+            </div>
           </div>
 
-          {loading ? (
+          {calendarView === 'kalender' ? (
+            loading ? (
+              <p style={{ padding: 16, color: 'var(--muted)', display: 'flex', gap: 8 }}>
+                <Spinner size={16} /> Memuat kalender…
+              </p>
+            ) : (
+              <div className="sch-cal">
+                <div className="sch-cal-head">
+                  <span className="sch-cal-gutter" />
+                  {days.map((day) => (
+                    <div key={day} className={`sch-cal-day ${day === isoDate(new Date()) ? 'is-today' : ''}`}>
+                      <strong>{new Date(day).toLocaleDateString('id-ID', { weekday: 'short' })}</strong>
+                      <span>{new Date(day).getDate()}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="sch-cal-body">
+                  <div className="sch-cal-hours">
+                    {Array.from({ length: 24 }, (_, hour) => (
+                      <div key={hour} className="sch-cal-hour">
+                        {String(hour).padStart(2, '0')}:00
+                      </div>
+                    ))}
+                  </div>
+
+                  {days.map((day) => (
+                    <div key={day} className="sch-cal-col">
+                      {Array.from({ length: 24 }, (_, hour) => (
+                        <div key={hour} className="sch-cal-slot" />
+                      ))}
+
+                      {(calendar.get(day) ?? []).map(({ shift, people }) => {
+                        const startHour = Number(shift.start_time.slice(0, 2))
+                        const endHour = shift.end_time === '00:00' ? 24 : Number(shift.end_time.slice(0, 2))
+                        const height = Math.max(1, endHour - startHour)
+                        return (
+                          <button
+                            key={shift.id}
+                            type="button"
+                            className={`sch-cal-event is-${shift.name.toLowerCase()}`}
+                            style={{ top: `${startHour * 48}px`, height: `${height * 48}px` }}
+                            onClick={() => setBlock({ date: day, shift, people })}
+                          >
+                            <strong>
+                              {shift.name} · {people.length}
+                            </strong>
+                            <span>{people.map((row) => employeeName(row.user_id)).join(', ')}</span>
+                            <small>
+                              {shift.start_time}–{shift.end_time}
+                            </small>
+                          </button>
+                        )
+                      })}
+
+                      {(offByDate.get(day) ?? []).length > 0 && (
+                        <div className="sch-cal-off">
+                          Off: {(offByDate.get(day) ?? []).map((row) => employeeName(row.user_id)).join(', ')}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          ) : loading ? (
             <p style={{ padding: 16, color: 'var(--muted)', display: 'flex', gap: 8 }}>
               <Spinner size={16} /> Memuat jadwal…
             </p>
@@ -433,6 +558,65 @@ export function CashierSchedulePage() {
           loading={reportLoading}
           emptyText="Belum ada jadwal pada rentang ini."
         />
+      )}
+
+      {block && (
+        <Drawer
+          title={`${block.shift.name} · ${block.shift.start_time}–${block.shift.end_time}`}
+          subtitle={new Date(block.date).toLocaleDateString('id-ID', {
+            weekday: 'long',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+          })}
+          size="md"
+          onClose={() => setBlock(null)}
+        >
+          <div className="sch-people" style={{ padding: 0 }}>
+            {block.people.map((row) => (
+              <div key={row.id} className="sch-person is-on">
+                <span className="sch-dot" />
+                <div style={{ flex: 1 }}>
+                  <strong>{employeeName(row.user_id)}</strong>
+                  <small>{row.work_shift ? `${row.work_shift.start_time}–${row.work_shift.end_time}` : ''}</small>
+                </div>
+                <button
+                  type="button"
+                  className="btn-ghost btn-sm"
+                  onClick={() => {
+                    const employee = board?.employees.find((item) => item.id === row.user_id)
+                    if (employee) {
+                      setBlock(null)
+                      openEditor(employee, block.date)
+                    }
+                  }}
+                >
+                  Ubah
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="field" style={{ marginTop: 14 }}>
+            <label htmlFor="sch-add">Tambahkan karyawan ke shift ini</label>
+            <Select id="sch-add" value={addUser} onChange={(event) => setAddUser(event.target.value)}>
+              <option value="">Pilih karyawan…</option>
+              {(board?.employees ?? [])
+                .filter((employee) => !block.people.some((row) => row.user_id === employee.id))
+                .map((employee) => (
+                  <option key={employee.id} value={employee.id}>
+                    {employee.name}
+                  </option>
+                ))}
+            </Select>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
+            <button type="button" className="btn-primary" disabled={!addUser} onClick={() => void addToShift()}>
+              Tambahkan
+            </button>
+          </div>
+        </Drawer>
       )}
 
       {editing && (
