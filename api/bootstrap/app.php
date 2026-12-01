@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('api')
                 ->group(base_path('routes/pos-advanced.php'));
 
-            foreach (['crm', 'order-v2', 'reservation', 'attendance', 'public', 'reports', 'admin-extra', 'monitoring', 'recipes', 'opname', 'purchase', 'rbac', 'security'] as $file) {
+            foreach (['crm', 'order-v2', 'reservation', 'attendance', 'public', 'reports', 'admin-extra', 'monitoring', 'recipes', 'opname', 'purchase', 'rbac', 'security', 'schedule'] as $file) {
                 if (file_exists(base_path("routes/{$file}.php"))) {
                     Route::middleware('api')
                         ->prefix('api')

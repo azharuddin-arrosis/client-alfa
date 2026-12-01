@@ -17,6 +17,7 @@ import { InventoryPage } from './pages/admin/InventoryPage'
 import { OrdersPage } from './pages/admin/OrdersPage'
 import { StockMutationsPage } from './pages/admin/StockMutationsPage'
 import { StockPage } from './pages/admin/StockPage'
+import { CashierSchedulePage } from './pages/admin/schedule/CashierSchedulePage'
 import { SecurityPage } from './pages/admin/SecurityPage'
 import { SyncPage } from './pages/admin/SyncPage'
 import { FloorPlanPage } from './pages/pos/FloorPlanPage'
@@ -198,6 +199,7 @@ export default function App() {
             <Route path="reservations" element={<ReservationsPage />} />
             <Route path="waiting-list" element={<WaitingListPage />} />
             <Route path="attendance" element={<AttendancePage />} />
+            <Route path="schedule" element={<CashierSchedulePage />} />
             <Route path="menu/:id/variants" element={<VariantsPage />} />
             <Route path="tables" element={<TablesPage />} />
             <Route path="promos" element={<PromosPage />} />

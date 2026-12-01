@@ -95,6 +95,7 @@ const ROUTE_PERMISSIONS: Record<string, string> = {
   '/admin/users': 'user.manage',
   '/admin/rbac': 'user.manage',
   '/admin/attendance': 'attendance.manage',
+  '/admin/schedule': 'shift.open',
   '/admin/reports': 'report.sales',
   '/admin/branches': 'branch.manage',
   '/admin/settings': 'settings.manage',
@@ -256,6 +257,7 @@ export function AdminLayout() {
             ],
           },
           { label: 'Absensi', icon: 'check', to: '/admin/attendance', permission: 'attendance.manage' },
+          { label: 'Jadwal kasir', icon: 'receipt', to: '/admin/schedule', permission: 'shift.open' },
         ],
       },
       {
