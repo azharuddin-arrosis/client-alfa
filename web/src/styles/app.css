@@ -1982,7 +1982,7 @@ textarea.is-invalid {
 }
 
 /* Builder filter dinamis */
-.filter-builder { width: min(720px, 100%); }
+.filter-builder { width: min(780px, 100%); }
 .fb-head {
   display: grid; grid-template-columns: 1.2fr 1fr 1.4fr 32px; gap: 10px;
   font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
@@ -1992,7 +1992,14 @@ textarea.is-invalid {
   display: grid; grid-template-columns: 1.2fr 1fr 1.4fr 32px; gap: 10px;
   align-items: center; padding: 8px 0; border-top: 1px dashed var(--line);
 }
-.fb-row .combobox-input { height: 36px; padding: 0 30px 0 10px; font-size: 12.5px; }
+.fb-select {
+  height: 36px; width: 100%; min-width: 0; padding: 0 30px 0 10px;
+  border: 1px solid var(--line); border-radius: 9px; background: #fff;
+  font: inherit; font-size: 12.5px; color: var(--ink); appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7684' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+}
+.fb-select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(200,162,75,.16); }
 .fb-value { display: flex; gap: 6px; }
 .fb-value input {
   flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line);
@@ -2013,6 +2020,8 @@ textarea.is-invalid {
 }
 
 /* Connector AND/OR pada filter builder */
+.filter-builder .modal-body { max-height: min(56vh, 420px); overflow-y: auto; padding-bottom: 10px; }
+.filter-builder .modal-foot { flex: 0 0 auto; }
 .filter-builder .fb-head,
 .filter-builder .fb-row { grid-template-columns: 76px 1.2fr 1fr 1.4fr 32px; }
 .fb-connector.is-first {
