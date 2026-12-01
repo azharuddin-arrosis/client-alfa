@@ -3,6 +3,9 @@ import type { ColumnDef, SortingState } from '@tanstack/react-table'
 import { cloneElement, isValidElement, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { FilterModal } from './FilterModal'
+import { FilterBuilderModal } from './FilterBuilderModal'
+import { applyConditions } from './filterBuilder'
+import type { FilterColumn, FilterCondition } from './filterBuilder'
 import { Icon } from './Icon'
 import { countActiveFilters } from './filters'
 import type { FilterField, FilterValues } from './filters'
@@ -122,6 +125,46 @@ export function DataTable<T>({
   const exportRef = useRef<HTMLDivElement>(null)
 
   const activeFilters = countActiveFilters(fields, filters)
+
+  const filterColumns = useMemo<FilterColumn[]>(() => {
+    return columns
+      .map((column) => {
+        const accessor = (column as { accessorKey?: string }).accessorKey
+        const key = column.id ?? accessor ?? ''
+        const meta = (column as { meta?: { filter?: Partial<FilterColumn> } }).meta?.filter
+        if (!meta || !key) return null
+        return {
+          key,
+          label: meta.label ?? (typeof column.header === 'string' ? column.header : key),
+          type: meta.type ?? 'text',
+          options: meta.options,
+        } as FilterColumn
+      })
+      .filter((column): column is FilterColumn => column !== null)
+  }, [columns])
+
+  const hasBuilder = !page && filterColumns.length > 0
+  const hasFilter = (fields.length > 0 && Boolean(onApplyFilters)) || hasBuilder
+
+  const [conditions, setConditions] = useState<FilterCondition[]>(() => {
+    try {
+      const raw = localStorage.getItem(`dt-filters:${tableId ?? (typeof window !== 'undefined' ? window.location.pathname : '')}`)
+      return raw ? (JSON.parse(raw) as FilterCondition[]) : []
+    } catch {
+      return []
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        `dt-filters:${tableId ?? (typeof window !== 'undefined' ? window.location.pathname : '')}`,
+        JSON.stringify(conditions),
+      )
+    } catch {
+      // abaikan
+    }
+  }, [conditions, tableId])
   const canSearch = Boolean(onQueryChange) || !page
   const hasToolbar = true
 
@@ -129,11 +172,12 @@ export function DataTable<T>({
   const activeQuery = serverSearch ? (query ?? '') : internalQuery
 
   const rows = useMemo(() => {
-    if (serverSearch) return data
+    const base = hasBuilder ? applyConditions(data, conditions, filterColumns) : data
+    if (serverSearch) return base
     const term = activeQuery.trim().toLowerCase()
-    if (!term) return data
+    if (!term) return base
 
-    return data.filter((row) =>
+    return base.filter((row) =>
       Object.values(row as Record<string, unknown>).some((value) => {
         if (value === null || value === undefined) return false
         if (typeof value === 'string') return value.toLowerCase().includes(term)
@@ -142,7 +186,7 @@ export function DataTable<T>({
         return false
       }),
     )
-  }, [data, activeQuery, serverSearch])
+  }, [data, activeQuery, serverSearch, conditions, filterColumns, hasBuilder])
 
   const size = pageSize ?? page?.perPage ?? 10
   const viewPage = page ?? {
@@ -400,22 +444,22 @@ export function DataTable<T>({
                   ✕
                 </button>
               )}
+              {hasFilter && (
+                <button
+                  type="button"
+                  className={`dt-search-caret ${(hasBuilder ? conditions.length : activeFilters) > 0 ? 'is-active' : ''}`}
+                  onClick={() => setFilterOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label="Buka filter"
+                  title="Filter"
+                >
+                  <Icon name="chevron" size={15} />
+                  {(hasBuilder ? conditions.length : activeFilters) > 0 && (
+                    <span className="filter-count">{hasBuilder ? conditions.length : activeFilters}</span>
+                  )}
+                </button>
+              )}
             </div>
-          )}
-
-          {fields.length > 0 && onApplyFilters && (
-            <button
-              type="button"
-              className={`dt-filter ${activeFilters > 0 ? 'is-active' : ''}`}
-              onClick={() => setFilterOpen(true)}
-              aria-haspopup="dialog"
-              title={activeFilters > 0 ? `Filter (${activeFilters} aktif)` : 'Filter'}
-              aria-label="Buka filter"
-            >
-              <Icon name="filter" size={15} />
-              <span className="dt-filter-label">Filter</span>
-              {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
-            </button>
           )}
 
           {toolbarExtra}
@@ -517,6 +561,32 @@ export function DataTable<T>({
 
             {actions ? <div className="dt-actions">{renderActions(actions)}</div> : null}
           </div>
+        </div>
+      )}
+
+      {hasBuilder && conditions.length > 0 && (
+        <div className="dt-chips">
+          <span className="dt-chips-label">Filter aktif</span>
+          {conditions.map((condition) => {
+            const column = filterColumns.find((item) => item.key === condition.key)
+            return (
+              <span key={condition.id} className="filter-chip">
+                <span>
+                  {column?.label ?? condition.key}: {condition.value || condition.operator}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setConditions((current) => current.filter((row) => row.id !== condition.id))}
+                  aria-label="Hapus filter"
+                >
+                  ✕
+                </button>
+              </span>
+            )
+          })}
+          <button type="button" className="reset-filters" onClick={() => setConditions([])}>
+            Reset filter
+          </button>
         </div>
       )}
 
@@ -684,7 +754,19 @@ export function DataTable<T>({
         )}
       </div>
 
-      {filterOpen && onApplyFilters && (
+      {filterOpen && hasBuilder && (
+        <FilterBuilderModal
+          columns={filterColumns}
+          value={conditions}
+          onClose={() => setFilterOpen(false)}
+          onApply={(next) => {
+            setConditions(next)
+            setFilterOpen(false)
+          }}
+        />
+      )}
+
+      {filterOpen && !hasBuilder && onApplyFilters && fields.length > 0 && (
         <FilterModal
           title="Filter"
           fields={fields}

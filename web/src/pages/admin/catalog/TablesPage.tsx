@@ -122,22 +122,35 @@ export function TablesPage() {
 
   const columns = useMemo<ColumnDef<DiningTable, unknown>[]>(
     () => [
-      { accessorKey: 'code', header: 'Kode meja', cell: ({ row }) => <span className="strong">{row.original.code}</span> },
+      {
+        accessorKey: 'code',
+        header: 'Kode meja',
+        meta: { filter: { type: 'text', label: 'Kode meja' } },
+        cell: ({ row }) => <span className="strong">{row.original.code}</span>,
+      },
       {
         accessorKey: 'capacity',
         header: 'Kapasitas',
+        meta: { filter: { type: 'number', label: 'Kapasitas' } },
         cell: ({ row }) => <span className="numeric">{number(row.original.capacity)} orang</span>,
       },
       {
         id: 'area',
         header: 'Area',
         enableSorting: false,
+        meta: { filter: { type: 'text', label: 'Area' } },
         cell: ({ row }) => row.original.area ?? <span style={{ color: 'var(--muted)' }}>—</span>,
       },
       {
         id: 'status',
         header: 'Status',
         enableSorting: false,
+        meta: {
+          filter: {
+            type: 'boolean',
+            label: 'Status aktif',
+          },
+        },
         cell: ({ row }) => (
           <span className={`pill ${row.original.is_active ? 'ok' : 'neutral'}`}>
             {row.original.is_active ? 'Aktif' : 'Nonaktif'}
