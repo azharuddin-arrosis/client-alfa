@@ -222,7 +222,10 @@ export function FilterBuilderModal({
                   <span className="fb-no-value">—</span>
                 )}
 
-                {rows.indexOf(row) > 0 && (
+                {(rows.indexOf(row) > 0 ||
+                  row.operator === 'empty' ||
+                  row.operator === 'not_empty' ||
+                  row.value.trim() !== '') && (
                   <button
                     type="button"
                     className="icon-btn icon-btn-light is-danger"
