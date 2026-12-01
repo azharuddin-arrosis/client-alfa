@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { LoadingOverlay } from '../../components/LoadingOverlay'
 import { ThermalReceipt } from '../../components/ThermalReceipt'
+import { scheduleApi } from '../../lib/schedule'
 import { SyncBadge } from '../../components/SyncBadge'
 import { Spinner } from '../../components/LoadingOverlay'
 import { Toast } from '../../components/Toast'
@@ -122,6 +123,12 @@ export function PosPage() {
   const [shiftOpen, setShiftOpen] = useState(false)
   const [floatCash, setFloatCash] = useState('500000')
   const [closingCash, setClosingCash] = useState('')
+  const [depositCash, setDepositCash] = useState('')
+  const [leftCash, setLeftCash] = useState('')
+  const [handoverTo, setHandoverTo] = useState('')
+  const [closingNote, setClosingNote] = useState('')
+  const [handoverOptions, setHandoverOptions] = useState<{ id: number; name: string; shift: string }[]>([])
+  const [onDuty, setOnDuty] = useState<{ name: string; shift: string }[]>([])
   const [closeReport, setCloseReport] = useState<PosShift | null>(null)
   const [activeItem, setActiveItem] = useState<PosCatalogItem | null>(null)
   const [modalQty, setModalQty] = useState(1)
@@ -752,15 +759,64 @@ export function PosPage() {
     }
   }
 
+  useEffect(() => {
+    if (!shift) {
+      setOnDuty([])
+      return
+    }
+    scheduleApi
+      .now(shift.branch_id)
+      .then((data) =>
+        setOnDuty(
+          data.on_duty
+            .filter((person) => person.user_id !== user?.id)
+            .map((person) => ({ name: person.name, shift: person.shift })),
+        ),
+      )
+      .catch(() => setOnDuty([]))
+  }, [shift, user?.id])
+
+  useEffect(() => {
+    if (!shiftOpen || !shift) return
+    const today = new Date().toISOString().slice(0, 10)
+    scheduleApi
+      .board({ branchId: shift.branch_id, dateFrom: today, dateTo: today })
+      .then((board) => {
+        const byId = new Map(board.employees.map((employee) => [employee.id, employee.name]))
+        setHandoverOptions(
+          board.schedules
+            .filter((row) => row.status === 'scheduled' && row.user_id !== user?.id)
+            .map((row) => ({
+              id: row.user_id,
+              name: byId.get(row.user_id) ?? `#${row.user_id}`,
+              shift: row.work_shift ? `${row.work_shift.name} ${row.work_shift.start_time}–${row.work_shift.end_time}` : 'Shift',
+            })),
+        )
+      })
+      .catch(() => setHandoverOptions([]))
+  }, [shiftOpen, shift, user?.id])
+
   const closeShift = async () => {
     if (!shift) return
+    const counted = Number(closingCash.replace(/\D/g, '') || 0)
+    const deposit = Number(depositCash.replace(/\D/g, '') || 0)
+    const left = Number(leftCash.replace(/\D/g, '') || 0)
+
+    if (deposit + left > counted) {
+      setError('Setoran + sisa laci tidak boleh melebihi fisik uang dihitung.')
+      return
+    }
+
     setBusy(true)
     setError(null)
     try {
-      const response = (await api.pos.closeShift(
-        shift.id,
-        Number(closingCash.replace(/\D/g, '') || 0),
-      )) as { data: PosShift }
+      const response = (await api.pos.closeShift(shift.id, {
+        counted_cash: counted,
+        deposit_amount: deposit,
+        left_cash: left,
+        handover_to: handoverTo ? Number(handoverTo) : null,
+        notes: closingNote.trim() || undefined,
+      })) as { data: PosShift }
       setCloseReport(response.data)
       setShift(null)
     } catch (cause) {
@@ -860,6 +916,11 @@ export function PosPage() {
         <span className="status-sep" />
         <span className="status-item" title="Kasir aktif">
           <Icon name="users" size={14} /> <strong>{user?.name ?? '—'}</strong>
+          {onDuty.length > 0 && (
+            <small style={{ color: 'var(--muted)' }}>
+              · jaga: {onDuty.map((person) => person.name).join(', ')}
+            </small>
+          )}
         </span>
         {demo && <span className="pill warn">Mode demo</span>}
         <span className="grow" />
@@ -2088,6 +2149,56 @@ export function PosPage() {
                     </div>
                   </div>
 
+                  <div className="pay-grid" style={{ marginTop: 10 }}>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="deposit">Disetor ke kasir pusat (Rp)</label>
+                      <input
+                        id="deposit"
+                        inputMode="numeric"
+                        placeholder="0"
+                        value={depositCash}
+                        onChange={(event) => setDepositCash(event.target.value.replace(/\D/g, ''))}
+                      />
+                    </div>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="left">Sisa di laci / mesin (Rp)</label>
+                      <input
+                        id="left"
+                        inputMode="numeric"
+                        placeholder="0"
+                        value={leftCash}
+                        onChange={(event) => setLeftCash(event.target.value.replace(/\D/g, ''))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pay-grid" style={{ marginTop: 10 }}>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="handover">Serah terima ke</label>
+                      <Select
+                        id="handover"
+                        value={handoverTo}
+                        onChange={(event) => setHandoverTo(event.target.value)}
+                      >
+                        <option value="">Pilih kasir berikutnya…</option>
+                        {handoverOptions.map((option) => (
+                          <option key={option.id} value={option.id}>
+                            {option.name} · {option.shift}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="field" style={{ marginBottom: 0 }}>
+                      <label htmlFor="closing-note">Catatan serah terima</label>
+                      <input
+                        id="closing-note"
+                        value={closingNote}
+                        onChange={(event) => setClosingNote(event.target.value)}
+                        placeholder="Contoh: uang kecil kurang, minta tukar"
+                      />
+                    </div>
+                  </div>
+
                   <div className="shift-grid">
                     <div className="shift-row">
                       <span>Penjualan tunai</span>
@@ -2223,6 +2334,20 @@ export function PosPage() {
                 Expected {rupiah(closeReport.expected_cash ?? 0)} · Fisik{' '}
                 {rupiah(closeReport.counted_cash ?? 0)}
               </p>
+              <div className="shift-grid" style={{ width: '100%', textAlign: 'left' }}>
+                <div className="shift-row">
+                  <span>Disetor</span>
+                  <strong>{rupiah(closeReport.deposit_amount ?? 0)}</strong>
+                </div>
+                <div className="shift-row">
+                  <span>Sisa di laci</span>
+                  <strong>{rupiah(closeReport.left_cash ?? 0)}</strong>
+                </div>
+                <div className="shift-row">
+                  <span>Serah terima</span>
+                  <strong>{closeReport.handover_to_name ?? '—'}</strong>
+                </div>
+              </div>
               <div className="receipt-actions">
                 <button type="button" className="btn-ghost" onClick={() => setCloseReport(null)}>
                   Selesai

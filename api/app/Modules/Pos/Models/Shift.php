@@ -12,7 +12,7 @@ class Shift extends Model
 {
     protected $fillable = [
         'branch_id', 'device_id', 'handover_from_shift_id', 'user_id', 'status', 'opening_float', 'opened_at', 'closed_at',
-        'counted_cash', 'expected_cash', 'difference', 'notes',
+        'counted_cash', 'expected_cash', 'difference', 'deposit_amount', 'left_cash', 'handover_to', 'notes',
     ];
 
     protected function casts(): array
@@ -24,6 +24,8 @@ class Shift extends Model
             'counted_cash' => 'integer',
             'expected_cash' => 'integer',
             'difference' => 'integer',
+            'deposit_amount' => 'integer',
+            'left_cash' => 'integer',
         ];
     }
 

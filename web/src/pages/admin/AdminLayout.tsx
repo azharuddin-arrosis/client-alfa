@@ -174,11 +174,19 @@ export function AdminLayout() {
         items: [
           { label: 'Dashboard', icon: 'dashboard', to: '/admin', end: true },
           { label: 'POS (Kasir)', icon: 'pos', to: '/pos/open', external: true, permission: 'order.create' },
-          { label: 'Transaksi', icon: 'receipt', to: '/admin/orders', permission: 'order.read' },
           { label: 'KDS Dapur & Bar', icon: 'pos', to: '/kds/open', external: true, permission: 'order.read' },
           { label: 'Siap Diantar', icon: 'receipt', to: canOpenPos ? '/service' : undefined, soon: !canOpenPos, external: true, permission: 'order.read' },
           { label: 'Waiter (handheld)', icon: 'users', to: '/waiter/open', external: true, permission: 'order.create' },
           { label: 'Denah Meja', icon: 'branch', to: canOpenFloor ? '/admin/floor-plan' : undefined, soon: !canOpenFloor, external: true, permission: 'order.read' },
+        ],
+      },
+      {
+        key: 'kasir',
+        label: 'Kasir & Shift',
+        items: [
+          { label: 'Transaksi', icon: 'receipt', to: '/admin/orders', permission: 'order.read' },
+          { label: 'Jadwal kasir', icon: 'receipt', to: '/admin/schedule', permission: 'shift.open' },
+          { label: 'Rekap shift & kas', icon: 'report', to: '/admin/reports/shifts', permission: 'report.sales' },
         ],
       },
       {
@@ -257,7 +265,6 @@ export function AdminLayout() {
             ],
           },
           { label: 'Absensi', icon: 'check', to: '/admin/attendance', permission: 'attendance.manage' },
-          { label: 'Jadwal kasir', icon: 'receipt', to: '/admin/schedule', permission: 'shift.open' },
         ],
       },
       {

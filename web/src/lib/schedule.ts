@@ -44,7 +44,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
 }
 
 async function authorized<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const session = await getSession('admin')
+  const session = await getSession()
   if (!session) throw new ScheduleError('Sesi berakhir. Silakan masuk lagi.', 401)
   try {
     return await request<T>(path, init, session.token)

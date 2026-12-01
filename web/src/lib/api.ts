@@ -183,8 +183,16 @@ export const api = {
     currentShift: () => authorized<{ data: unknown }>('/shifts/current'),
     openShift: (branchId: number, openingFloat: number) =>
       authorized('/shifts', json({ branch_id: branchId, opening_float: openingFloat })),
-    closeShift: (shiftId: number, countedCash: number, notes?: string) =>
-      authorized(`/shifts/${shiftId}/close`, json({ counted_cash: countedCash, notes })),
+    closeShift: (
+      shiftId: number,
+      payload: {
+        counted_cash: number
+        deposit_amount?: number
+        left_cash?: number
+        handover_to?: number | null
+        notes?: string
+      },
+    ) => authorized(`/shifts/${shiftId}/close`, json(payload)),
     cashMovement: (shiftId: number, type: 'in' | 'out', amount: number, reason: string) =>
       authorized(`/shifts/${shiftId}/cash-movements`, json({ type, amount, reason })),
     orders: (params: {

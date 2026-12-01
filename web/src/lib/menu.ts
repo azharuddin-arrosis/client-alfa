@@ -154,6 +154,10 @@ export interface PosShiftSummary {
 }
 
 export interface PosShift {
+  deposit_amount?: number
+  left_cash?: number
+  handover_to?: number | null
+  handover_to_name?: string | null
   id: number
   branch_id: number
   branch_name?: string | null

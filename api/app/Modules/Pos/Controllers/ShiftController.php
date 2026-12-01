@@ -100,18 +100,33 @@ class ShiftController extends Controller
 
         $data = $request->validate([
             'counted_cash' => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'deposit_amount' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'left_cash' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'handover_to' => ['nullable', 'integer', 'exists:users,id'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $deposit = (int) ($data['deposit_amount'] ?? 0);
+        $left = (int) ($data['left_cash'] ?? 0);
+
+        if (($deposit + $left) > $data['counted_cash']) {
+            return response()->json([
+                'message' => 'Setoran + sisa laci tidak boleh melebihi kas dihitung.',
+            ], 422);
+        }
+
         $expected = $this->shifts->expectedCash($shift);
 
-        DB::transaction(function () use ($shift, $data, $expected) {
+        DB::transaction(function () use ($shift, $data, $expected, $deposit, $left) {
             $shift->update([
                 'status' => 'closed',
                 'closed_at' => now(),
                 'counted_cash' => $data['counted_cash'],
                 'expected_cash' => $expected,
                 'difference' => $data['counted_cash'] - $expected,
+                'deposit_amount' => $deposit,
+                'left_cash' => $left,
+                'handover_to' => $data['handover_to'] ?? null,
                 'notes' => $data['notes'] ?? null,
             ]);
         });
@@ -151,6 +166,12 @@ class ShiftController extends Controller
             'counted_cash' => $shift->counted_cash,
             'expected_cash' => $shift->expected_cash ?? $summary['expected_cash'],
             'difference' => $shift->difference,
+            'deposit_amount' => $shift->deposit_amount,
+            'left_cash' => $shift->left_cash,
+            'handover_to' => $shift->handover_to,
+            'handover_to_name' => $shift->handover_to
+                ? \App\Models\User::query()->whereKey($shift->handover_to)->value('name')
+                : null,
             'notes' => $shift->notes,
             'movements' => $shift->movements()->latest()->get()->map(fn ($movement) => [
                 'id' => $movement->id,
