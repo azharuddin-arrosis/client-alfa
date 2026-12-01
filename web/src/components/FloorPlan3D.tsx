@@ -66,8 +66,24 @@ function SpriteLabel({ lines, accent, position, scale }: { lines: string[]; acce
   )
 }
 
-const COLUMNS = 2
-const SPACING = 3.1
+// Slot meja mengelilingi ruangan, bagian tengah dibiarkan kosong (lorong).
+const SLOTS: [number, number][] = [
+  [-4.4, -3.6],
+  [-4.4, -0.2],
+  [-4.4, 3.2],
+  [4.4, -3.6],
+  [4.4, -0.2],
+  [4.4, 3.2],
+  [-1.8, -4.4],
+  [1.8, -4.4],
+  [-1.8, 4.2],
+  [1.8, 4.2],
+  [-2.2, 1.8],
+  [2.2, 1.8],
+]
+
+const ROOM_W = 12
+const ROOM_D = 12
 
 function chairs(capacity: number) {
   const count = Math.min(6, Math.max(2, Math.ceil(capacity / 2)))
@@ -141,38 +157,78 @@ export default function FloorPlan3D({ tables, display = false, onSelect }: Floor
 
   return (
     <div className={`fp3d ${display ? 'is-display' : ''}`}>
-      <Canvas shadows camera={{ position: [0, 9, 12], fov: 45 }} dpr={[1, 1.75]}>
+      <Canvas
+        shadows
+        camera={{ position: [(Math.max(1, rooms.length) - 1) * 7.5, 12, 17], fov: 45 }}
+        dpr={[1, 1.75]}
+      >
         <color attach="background" args={['#f4f6f9']} />
-        <fog attach="fog" args={['#f4f6f9', 26, 44]} />
+        <fog attach="fog" args={['#f4f6f9', 34, 60]} />
 
         <ambientLight intensity={0.85} />
         <directionalLight position={[8, 14, 6]} intensity={1.15} castShadow shadow-mapSize={[1024, 1024]} />
 
         <Suspense fallback={null}>
           {rooms.map(([area, rows], roomIndex) => {
-            const offsetX = roomIndex * (COLUMNS * SPACING + 4)
-            const rowsCount = Math.ceil(rows.length / COLUMNS)
-            const depth = Math.max(6, rowsCount * SPACING + 2.5)
+            const offsetX = roomIndex * (ROOM_W + 3)
 
             return (
               <group key={area} position={[offsetX, 0, 0]}>
-                <mesh position={[0, -0.12, (depth - 2.5) / 2 - 1]} receiveShadow>
-                  <boxGeometry args={[COLUMNS * SPACING + 2.6, 0.24, depth]} />
-                  <meshStandardMaterial color="#efe9dc" roughness={0.95} />
+                {/* Lantai ruangan */}
+                <mesh position={[0, -0.12, 0]} receiveShadow>
+                  <boxGeometry args={[ROOM_W, 0.24, ROOM_D]} />
+                  <meshStandardMaterial color="#efe6d4" roughness={0.95} />
                 </mesh>
+
+                {/* Karpet/lorong tengah sebagai ruang kosong */}
+                <mesh position={[0, 0.005, 0]} receiveShadow>
+                  <boxGeometry args={[3.4, 0.02, ROOM_D - 3]} />
+                  <meshStandardMaterial color="#e7dcc6" roughness={1} />
+                </mesh>
+
+                {/* Dinding belakang & samping */}
+                <mesh position={[0, 0.9, -ROOM_D / 2 + 0.1]} castShadow receiveShadow>
+                  <boxGeometry args={[ROOM_W, 1.8, 0.18]} />
+                  <meshStandardMaterial color="#d9cfbb" roughness={0.95} />
+                </mesh>
+                <mesh position={[-ROOM_W / 2 + 0.1, 0.9, 0]} castShadow receiveShadow>
+                  <boxGeometry args={[0.18, 1.8, ROOM_D]} />
+                  <meshStandardMaterial color="#d9cfbb" roughness={0.95} />
+                </mesh>
+                <mesh position={[ROOM_W / 2 - 0.1, 0.9, 0]} castShadow receiveShadow>
+                  <boxGeometry args={[0.18, 1.8, ROOM_D]} />
+                  <meshStandardMaterial color="#d9cfbb" roughness={0.95} />
+                </mesh>
+
+                {/* Meja kasir / bar di depan */}
+                <mesh position={[-ROOM_W / 2 + 1.6, 0.55, ROOM_D / 2 - 1]} castShadow receiveShadow>
+                  <boxGeometry args={[2.4, 1.1, 0.9]} />
+                  <meshStandardMaterial color="#7c6440" roughness={0.8} />
+                </mesh>
+                <SpriteLabel
+                  lines={['KASIR', 'Bar', '']}
+                  accent="#8a6a1d"
+                  position={[-ROOM_W / 2 + 1.6, 2, ROOM_D / 2 - 1]}
+                  scale={[2, 1.05, 1]}
+                />
+
+                {/* Pintu masuk ditandai */}
+                <SpriteLabel
+                  lines={['MASUK', 'Pintu', '']}
+                  accent="#4f9d69"
+                  position={[ROOM_W / 2 - 2.2, 1.3, ROOM_D / 2 + 0.3]}
+                  scale={[2, 1.05, 1]}
+                />
 
                 <SpriteLabel
                   lines={[area, 'Area', '']}
                   accent="#d8b25a"
-                  position={[0, 1.4, -2.4]}
+                  position={[0, 2.1, -ROOM_D / 2 + 0.6]}
                   scale={[2.6, 1.35, 1]}
                 />
 
                 {rows.map((table, index) => {
-                  const col = index % COLUMNS
-                  const row = Math.floor(index / COLUMNS)
-                  const x = (col - (COLUMNS - 1) / 2) * SPACING
-                  const z = row * SPACING - 1
+                  const [x, z] = SLOTS[index % SLOTS.length]
                   return (
                     <TableMesh
                       key={table.id}
@@ -194,7 +250,7 @@ export default function FloorPlan3D({ tables, display = false, onSelect }: Floor
           makeDefault
           enablePan={false}
           minDistance={8}
-          maxDistance={26}
+          maxDistance={40}
           maxPolarAngle={Math.PI / 2.15}
           autoRotate={display}
           autoRotateSpeed={0.35}
