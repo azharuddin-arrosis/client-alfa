@@ -1,4 +1,5 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useCombobox } from 'downshift'
 import { Icon } from './Icon'
 
@@ -46,6 +47,8 @@ export function SearchSelect({
   const generatedId = useId()
   const id = providedId ?? generatedId
   const [inputValue, setInputValue] = useState('')
+  const controlRef = useRef<HTMLDivElement>(null)
+  const [menuStyle, setMenuStyle] = useState<React.CSSProperties>({})
   const selected = options.find((option) => option.value === value) ?? null
 
   const filtered = useMemo(() => {
@@ -81,6 +84,37 @@ export function SearchSelect({
     },
   })
 
+  useEffect(() => {
+    if (!isOpen) return
+
+    const place = () => {
+      const rect = controlRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const maxHeight = 240
+      const spaceBelow = window.innerHeight - rect.bottom
+      const openUp = spaceBelow < maxHeight + 12 && rect.top > spaceBelow
+
+      setMenuStyle({
+        position: 'fixed',
+        left: rect.left,
+        width: rect.width,
+        zIndex: 2000,
+        maxHeight,
+        ...(openUp
+          ? { bottom: window.innerHeight - rect.top + 6, top: 'auto' }
+          : { top: rect.bottom + 6, bottom: 'auto' }),
+      })
+    }
+
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [isOpen])
+
   return (
     <div className="combobox">
       {hideLabel ? (
@@ -97,7 +131,7 @@ export function SearchSelect({
         </span>
       )}
 
-      <div className="combobox-control">
+      <div className="combobox-control" ref={controlRef}>
         <input
           {...getInputProps({
             id,
@@ -117,27 +151,35 @@ export function SearchSelect({
         </button>
       </div>
 
-      <ul {...getMenuProps()} className={`combobox-menu ${isOpen ? 'is-open' : ''}`}>
-        {isOpen && filtered.length === 0 && (
-          <li className="combobox-empty">
-            <Icon name="kitchen" size={20} />
-            <span>{emptyText}</span>
-          </li>
-        )}
-        {isOpen &&
-          filtered.map((option, index) => (
-            <li
-              key={option.value}
-              {...getItemProps({ item: option, index })}
-              className={`combobox-item ${highlightedIndex === index ? 'is-active' : ''} ${
-                option.value === value ? 'is-selected' : ''
-              }`}
-            >
-              <span>{option.label}</span>
-              {option.hint && <small>{option.hint}</small>}
+      {createPortal(
+        <ul
+          {...getMenuProps({}, { suppressRefError: true })}
+          style={menuStyle}
+          className={`combobox-menu ${isOpen ? 'is-open' : ''} combobox-menu-portal`}
+        >
+          {isOpen && filtered.length === 0 && (
+            <li className="combobox-empty">
+              <Icon name="kitchen" size={20} />
+              <span>{emptyText}</span>
             </li>
-          ))}
-      </ul>
+          )}
+          {isOpen &&
+            filtered.map((option, index) => (
+              <li
+                key={option.value}
+                {...getItemProps({ item: option, index })}
+                onMouseDown={(event) => event.preventDefault()}
+                className={`combobox-item ${highlightedIndex === index ? 'is-active' : ''} ${
+                  option.value === value ? 'is-selected' : ''
+                }`}
+              >
+                <span>{option.label}</span>
+                {option.hint && <small>{option.hint}</small>}
+              </li>
+            ))}
+        </ul>,
+        document.body,
+      )}
     </div>
   )
 }
