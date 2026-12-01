@@ -8,6 +8,8 @@ import {
   ClipboardCheck,
   Columns3,
   Filter,
+  Pencil,
+  Trash2,
   Coins,
   CookingPot,
   CreditCard,
@@ -64,6 +66,8 @@ export type IconName =
   | 'user'
   | 'filter'
   | 'columns'
+  | 'edit'
+  | 'trash'
 
 const icons: Record<IconName, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -95,6 +99,8 @@ const icons: Record<IconName, LucideIcon> = {
   user: CircleUserRound,
   filter: Filter,
   columns: Columns3,
+  edit: Pencil,
+  trash: Trash2,
 }
 
 /**

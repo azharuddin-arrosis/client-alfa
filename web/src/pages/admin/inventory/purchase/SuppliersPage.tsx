@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { DataTable } from '../../../../components/DataTable'
+import { Icon } from '../../../../components/Icon'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
 import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
@@ -25,6 +26,7 @@ export function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [branches, setBranches] = useState<BranchOption[]>([])
   const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -110,6 +112,16 @@ export function SuppliersPage() {
     }
   }
 
+  const visibleRows = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    if (!term) return suppliers
+    return suppliers.filter((row) =>
+      [row.code, row.name, row.phone, row.email ?? ''].some((value) =>
+        value.toLowerCase().includes(term),
+      ),
+    )
+  }, [suppliers, query])
+
   const columns = useMemo<ColumnDef<Supplier, unknown>[]>(
     () => [
       {
@@ -168,11 +180,23 @@ export function SuppliersPage() {
         enableSorting: false,
         cell: ({ row }) => (
           <div className="inv-actions">
-            <button type="button" className="btn-ghost inv-btn-sm" onClick={() => openEdit(row.original)}>
-              Ubah
+            <button
+              type="button"
+              className="icon-btn icon-btn-light"
+              onClick={() => openEdit(row.original)}
+              title="Ubah supplier"
+              aria-label={`Ubah ${row.original.name}`}
+            >
+              <Icon name="edit" size={16} />
             </button>
-            <button type="button" className="btn-ghost inv-btn-sm" onClick={() => void remove(row.original)}>
-              Hapus
+            <button
+              type="button"
+              className="icon-btn icon-btn-light is-danger"
+              onClick={() => void remove(row.original)}
+              title="Hapus supplier"
+              aria-label={`Hapus ${row.original.name}`}
+            >
+              <Icon name="trash" size={16} />
             </button>
           </div>
         ),
@@ -188,9 +212,6 @@ export function SuppliersPage() {
           <h1>Purchasing &amp; transfer</h1>
           <p>Master pemasok bahan: kontak, tempo pembayaran, dan cabang pemakai.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={openCreate}>
-          Tambah supplier
-        </button>
       </div>
 
       {error && !creating && (
@@ -200,10 +221,21 @@ export function SuppliersPage() {
       )}
 
         <DataTable
+          title="Daftar supplier"
+          subtitle="Master pemasok bahan: kontak, tempo pembayaran, dan cakupan cabang."
+          tableId="suppliers"
           rowNumber
           columns={columns}
-          data={suppliers}
+          data={visibleRows}
           loading={loading}
+          query={query}
+          onQueryChange={setQuery}
+          placeholder="Cari kode, nama, telepon, atau email…"
+          actions={
+            <button type="button" className="btn-primary" onClick={openCreate}>
+              Tambah supplier
+            </button>
+          }
           emptyText="Belum ada supplier."
         />
 
