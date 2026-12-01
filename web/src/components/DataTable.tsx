@@ -150,6 +150,7 @@ export function DataTable<T>({
   const hasBuilder = !hasLegacyFilter && filterColumns.length > 0
   const hasFilter = hasLegacyFilter || hasBuilder
 
+  const [applyingFilters, setApplyingFilters] = useState(false)
   const [conditions, setConditions] = useState<FilterCondition[]>(() => {
     try {
       const raw = localStorage.getItem(`dt-filters:${tableId ?? (typeof window !== 'undefined' ? window.location.pathname : '')}`)
@@ -388,7 +389,7 @@ export function DataTable<T>({
   }
 
   const refreshing = loading
-  const showSkeleton = loading && !error
+  const showSkeleton = (loading || applyingFilters) && !error
   const skeletonRows = Math.min(
     Math.max(loadingRows, 3),
     Math.max(3, Math.min(page?.perPage ?? size ?? 10, 10)),
@@ -770,8 +771,10 @@ export function DataTable<T>({
           note={page ? 'Filter berlaku pada data halaman ini.' : undefined}
           onClose={() => setFilterOpen(false)}
           onApply={(next) => {
+            setApplyingFilters(true)
             setConditions(next)
             setFilterOpen(false)
+            window.setTimeout(() => setApplyingFilters(false), 350)
           }}
         />
       )}

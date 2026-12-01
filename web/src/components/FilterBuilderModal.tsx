@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Select } from './Select'
 import { OPERATORS, operatorsFor } from './filterBuilder'
 import type { FilterColumn, FilterCondition, FilterOperator } from './filterBuilder'
 
@@ -124,8 +125,7 @@ export function FilterBuilderModal({
                 {rows.indexOf(row) === 0 ? (
                   <span className="fb-connector is-first">Jika</span>
                 ) : (
-                  <select
-                    className="fb-select"
+                  <Select
                     value={row.connector ?? 'and'}
                     onChange={(event) =>
                       update(row.id, { connector: event.target.value as 'and' | 'or' })
@@ -134,11 +134,10 @@ export function FilterBuilderModal({
                   >
                     <option value="and">DAN</option>
                     <option value="or">ATAU</option>
-                  </select>
+                  </Select>
                 )}
 
-                <select
-                  className="fb-select"
+                <Select
                   value={row.key}
                   onChange={(event) => {
                     const next = columnOf(event.target.value)
@@ -155,10 +154,9 @@ export function FilterBuilderModal({
                       {option.label}
                     </option>
                   ))}
-                </select>
+                </Select>
 
-                <select
-                  className="fb-select"
+                <Select
                   value={row.operator}
                   onChange={(event) => update(row.id, { operator: event.target.value as FilterOperator })}
                 >
@@ -167,12 +165,11 @@ export function FilterBuilderModal({
                       {OPERATORS[operator]}
                     </option>
                   ))}
-                </select>
+                </Select>
 
                 {needsValue(row.operator) ? (
                   type === 'enum' || type === 'boolean' ? (
-                    <select
-                      className="fb-select"
+                    <Select
                       value={row.value}
                       onChange={(event) => update(row.id, { value: event.target.value })}
                     >
@@ -191,7 +188,7 @@ export function FilterBuilderModal({
                               {option.label}
                             </option>
                           ))}
-                    </select>
+                    </Select>
                   ) : (
                     <div className="fb-value">
                       <input

@@ -2020,8 +2020,10 @@ textarea.is-invalid {
 }
 
 /* Connector AND/OR pada filter builder */
-.filter-builder .modal-body { max-height: min(56vh, 420px); overflow-y: auto; padding-bottom: 10px; }
-.filter-builder .modal-foot { flex: 0 0 auto; }
+.filter-builder .modal-body { overflow: visible; padding-bottom: 10px; position: relative; z-index: 3; }
+.filter-builder .modal-foot { flex: 0 0 auto; position: relative; z-index: 1; }
+.filter-builder .combobox-menu { z-index: 80; max-height: 220px; }
+.filter-builder { max-height: 92vh; }
 .filter-builder .fb-head,
 .filter-builder .fb-row { grid-template-columns: 76px 1.2fr 1fr 1.4fr 32px; }
 .fb-connector.is-first {
