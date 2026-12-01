@@ -39,6 +39,7 @@ export function FloorPlanPage() {
   const [pax, setPax] = useState(2)
   const [zone, setZone] = useState<'all' | string>('all')
   const [now, setNow] = useState(Date.now())
+  const [display, setDisplay] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -117,18 +118,48 @@ export function FloorPlanPage() {
     }
   }
 
+  const toggleDisplay = async () => {
+    try {
+      if (!display) {
+        await document.documentElement.requestFullscreen?.()
+        setDisplay(true)
+      } else {
+        await document.exitFullscreen?.().catch(() => undefined)
+        setDisplay(false)
+      }
+    } catch {
+      setDisplay((current) => !current)
+    }
+  }
+
   return (
-    <div className="standalone-page floor-page">
+    <div className={`standalone-page floor-page ${display ? 'is-display' : ''}`}>
       <header className="floor-head">
-        <div>
-          <p className="eyebrow">Denah & status meja</p>
-          <h1>Denah meja</h1>
-          <p className="floor-sub">
-            {tables.length} meja · diperbarui otomatis tiap 15 detik · {new Date(now).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-          </p>
+        <div className="floor-brand">
+          <span className="floor-brand-mark">S</span>
+          <div>
+            <p className="eyebrow">Denah &amp; status meja</p>
+            <h1>{display ? 'Status Meja' : 'Denah meja'}</h1>
+            <p className="floor-sub">
+              {tables.length} meja · {typeof user?.branch === 'string' ? user.branch : 'Semua cabang'}
+            </p>
+          </div>
         </div>
 
-        <div className="floor-controls">
+        <div className="floor-clock" aria-live="polite">
+          <strong>
+            {new Date(now).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+          </strong>
+          <span>
+            {new Date(now).toLocaleDateString('id-ID', {
+              weekday: 'long',
+              day: '2-digit',
+              month: 'long',
+            })}
+          </span>
+        </div>
+
+        <div className="floor-controls" hidden={display}>
           <div className="seg seg-light" role="group" aria-label="Zona">
             <button
               type="button"
@@ -151,7 +182,16 @@ export function FloorPlanPage() {
           <button type="button" className="btn-ghost" onClick={() => void load()}>
             Muat ulang
           </button>
+          <button type="button" className="btn-ghost floor-display-btn" onClick={() => void toggleDisplay()}>
+            <Icon name="pos" size={15} /> Mode layar
+          </button>
         </div>
+
+        {display && (
+          <button type="button" className="btn-ghost floor-exit-btn" onClick={() => void toggleDisplay()}>
+            Keluar mode layar
+          </button>
+        )}
       </header>
 
       <section className="floor-summary" aria-label="Ringkasan meja">
@@ -206,8 +246,8 @@ export function FloorPlanPage() {
                         <Icon name="users" size={13} /> {table.pax ?? 0}/{table.capacity} tamu
                       </span>
                       {minutes !== null && <span>{minutes} menit</span>}
-                      {table.current_order_code && <span>{table.current_order_code}</span>}
-                      {(table.bill_total ?? 0) > 0 && (
+                      {!display && table.current_order_code && <span>{table.current_order_code}</span>}
+                      {!display && (table.bill_total ?? 0) > 0 && (
                         <span className="floor-bill">
                           {rupiah(table.bill_total ?? 0)} · {table.bill_items ?? 0} item
                         </span>
@@ -216,7 +256,7 @@ export function FloorPlanPage() {
 
                     <p className="floor-hint">{meta.hint}</p>
 
-                    <div className="floor-actions">
+                    <div className="floor-actions" hidden={display}>
                       {table.status === 'available' && (
                         <button
                           type="button"

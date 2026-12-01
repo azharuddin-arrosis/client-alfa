@@ -2041,3 +2041,105 @@ textarea.is-invalid {
 }
 .filter-builder .fb-row .combobox-caret { height: 26px; width: 26px; right: 2px; }
 .filter-builder .fb-value input { height: 36px; }
+
+/* ============================================================
+   Denah meja — redesign (admin + mode layar pengunjung)
+   ============================================================ */
+.floor-page {
+  min-height: 100dvh; padding: 22px 26px 40px;
+  background: radial-gradient(circle at 12% 0%, #f7f4ea 0%, #f7f9fb 45%, #f4f6f9 100%);
+}
+.floor-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+  gap: 18px; margin-bottom: 18px;
+}
+.floor-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.floor-brand-mark {
+  width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center;
+  background: linear-gradient(145deg, #d8b25a, #b98f37); color: #201a0a; font-weight: 700; font-size: 20px;
+  box-shadow: 0 6px 16px rgba(185, 143, 55, 0.28);
+}
+.floor-head h1 { font-family: var(--font-display); font-size: 26px; line-height: 1.15; }
+.floor-head .eyebrow { margin: 0; }
+.floor-sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.floor-clock { text-align: right; line-height: 1.05; }
+.floor-clock strong { display: block; font-family: var(--font-display); font-size: 30px; letter-spacing: −0.5px; }
+.floor-clock span { font-size: 11.5px; color: var(--muted); text-transform: capitalize; }
+.floor-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.floor-display-btn, .floor-exit-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+.floor-summary {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px;
+}
+.floor-stat {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-sm);
+}
+.floor-stat strong { font-family: var(--font-display); font-size: 26px; line-height: 1; }
+.floor-stat span:last-child { font-size: 12px; color: var(--muted); }
+.floor-stat-dot { width: 10px; height: 10px; border-radius: 999px; }
+.floor-stat.is-ok .floor-stat-dot { background: #4f9d69; }
+.floor-stat.is-warn .floor-stat-dot { background: #d9a441; }
+.floor-stat.is-neutral .floor-stat-dot { background: #7b8899; }
+.floor-stat.is-danger .floor-stat-dot { background: #c0492f; }
+
+.floor-zone { margin-bottom: 22px; }
+.floor-zone-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px;
+}
+.floor-zone-head h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+.floor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.floor-tile {
+  position: relative; background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 16px 14px; display: grid; gap: 8px; min-height: 158px;
+  border-top: 4px solid #cbd3dc; box-shadow: var(--shadow-sm);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.floor-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(20, 24, 29, .1); }
+.floor-tile header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.floor-tile header strong { font-family: var(--font-display); font-size: 24px; line-height: 1; }
+.floor-tile.is-available { border-top-color: #4f9d69; background: linear-gradient(180deg, #f2faf5 0%, #fff 42%); }
+.floor-tile.is-occupied { border-top-color: #d9a441; background: linear-gradient(180deg, #fdf6e8 0%, #fff 42%); }
+.floor-tile.is-bill_printed { border-top-color: #6b7c93; background: linear-gradient(180deg, #f2f5f9 0%, #fff 42%); }
+.floor-tile.is-dirty { border-top-color: #c0492f; background: linear-gradient(180deg, #fdf1ee 0%, #fff 42%); }
+.floor-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 12px; color: var(--muted); }
+.floor-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.floor-bill { color: var(--gold-ink); font-weight: 600; }
+.floor-hint { font-size: 11.5px; color: var(--muted); margin: 0; }
+.floor-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+
+/* Mode layar untuk pengunjung */
+.floor-page.is-display { padding: 30px 38px 48px; }
+.floor-page.is-display .floor-head { grid-template-columns: minmax(0, 1fr) auto auto; margin-bottom: 26px; }
+.floor-page.is-display .floor-head h1 { font-size: 36px; }
+.floor-page.is-display .floor-brand-mark { width: 58px; height: 58px; font-size: 24px; border-radius: 16px; }
+.floor-page.is-display .floor-clock strong { font-size: 48px; }
+.floor-page.is-display .floor-clock span { font-size: 14px; }
+.floor-page.is-display .floor-sub { font-size: 14px; }
+.floor-page.is-display .floor-summary { gap: 16px; margin-bottom: 28px; }
+.floor-page.is-display .floor-stat { padding: 18px 22px; border-radius: 16px; }
+.floor-page.is-display .floor-stat strong { font-size: 34px; }
+.floor-page.is-display .floor-stat span:last-child { font-size: 14px; }
+.floor-page.is-display .floor-zone-head h2 { font-size: 15px; }
+.floor-page.is-display .floor-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+.floor-page.is-display .floor-tile { min-height: 172px; padding: 20px; }
+.floor-page.is-display .floor-tile header strong { font-size: 30px; }
+.floor-page.is-display .floor-meta { font-size: 13.5px; }
+.floor-page.is-display .floor-hint { font-size: 12.5px; }
+
+@media (max-width: 1100px) {
+  .floor-head { grid-template-columns: 1fr; }
+  .floor-clock { text-align: left; }
+  .floor-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .floor-page { padding: 16px; }
+  .floor-head h1 { font-size: 22px; }
+  .floor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .floor-tile { min-height: 140px; padding: 12px; }
+  .floor-tile header strong { font-size: 19px; }
+}
+
+/* Pastikan atribut hidden menang atas display:flex */
+.floor-page [hidden] { display: none !important; }
