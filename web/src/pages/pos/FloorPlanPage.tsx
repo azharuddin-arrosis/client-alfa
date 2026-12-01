@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { Icon } from '../../components/Icon'
 import { Spinner } from '../../components/LoadingOverlay'
@@ -9,6 +9,7 @@ import { rupiah } from '../../lib/format'
 import type { FloorTable } from '../../lib/menu'
 
 const REFRESH_MS = 15_000
+const FloorPlan3D = lazy(() => import('../../components/FloorPlan3D'))
 
 const STATUS_META: Record<
   FloorTable['status'],
@@ -40,6 +41,8 @@ export function FloorPlanPage() {
   const [zone, setZone] = useState<'all' | string>('all')
   const [now, setNow] = useState(Date.now())
   const [display, setDisplay] = useState(false)
+  const [view, setView] = useState<'3d' | 'kartu'>('3d')
+  const [selected, setSelected] = useState<FloorTable | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -182,6 +185,14 @@ export function FloorPlanPage() {
           <button type="button" className="btn-ghost" onClick={() => void load()}>
             Muat ulang
           </button>
+          <div className="seg seg-light" role="group" aria-label="Tampilan denah">
+            <button type="button" className={view === '3d' ? 'is-active' : ''} onClick={() => setView('3d')}>
+              3D
+            </button>
+            <button type="button" className={view === 'kartu' ? 'is-active' : ''} onClick={() => setView('kartu')}>
+              Kartu
+            </button>
+          </div>
           <button type="button" className="btn-ghost floor-display-btn" onClick={() => void toggleDisplay()}>
             <Icon name="pos" size={15} /> Mode layar
           </button>
@@ -221,6 +232,74 @@ export function FloorPlanPage() {
         <p style={{ color: 'var(--muted)', display: 'flex', gap: 8 }}>
           <Spinner size={16} /> Memuat denah…
         </p>
+      ) : view === '3d' ? (
+        <>
+          <Suspense
+            fallback={
+              <p style={{ color: 'var(--muted)', display: 'flex', gap: 8 }}>
+                <Spinner size={16} /> Menyiapkan tampilan 3D…
+              </p>
+            }
+          >
+            <FloorPlan3D
+              tables={visible}
+              display={display}
+              onSelect={(table) => setSelected(table)}
+            />
+          </Suspense>
+
+          {!display && <p className="fp3d-hint">Geser untuk memutar · scroll untuk zoom · klik meja untuk aksi</p>}
+
+          {selected && !display && (
+            <aside className="fp3d-panel">
+              <header>
+                <strong>{selected.code}</strong>
+                <button type="button" className="icon-btn" onClick={() => setSelected(null)} aria-label="Tutup">
+                  <Icon name="close" size={16} />
+                </button>
+              </header>
+              <p>
+                {STATUS_META[selected.status].label} · {selected.pax ?? 0}/{selected.capacity} tamu
+              </p>
+              {selected.bill_total ? <p className="floor-bill">{rupiah(selected.bill_total)}</p> : null}
+              <div className="fp3d-panel-actions">
+                {selected.status === 'available' && (
+                  <button
+                    type="button"
+                    className="btn-primary btn-sm"
+                    onClick={() => {
+                      setOccupyTarget(selected)
+                      setPax(2)
+                      setSelected(null)
+                    }}
+                  >
+                    Buka meja
+                  </button>
+                )}
+                {selected.status === 'occupied' && (
+                  <>
+                    <button type="button" className="btn-ghost btn-sm" disabled={busy === selected.id} onClick={() => void act(selected, 'bill')}>
+                      Cetak bill
+                    </button>
+                    <button type="button" className="btn-ghost btn-sm" disabled={busy === selected.id} onClick={() => void act(selected, 'release')}>
+                      Kosongkan
+                    </button>
+                  </>
+                )}
+                {selected.status === 'bill_printed' && (
+                  <button type="button" className="btn-ghost btn-sm" disabled={busy === selected.id} onClick={() => void act(selected, 'release')}>
+                    Selesai &amp; kosongkan
+                  </button>
+                )}
+                {selected.status === 'dirty' && (
+                  <button type="button" className="btn-primary btn-sm" disabled={busy === selected.id} onClick={() => void act(selected, 'clean')}>
+                    Sudah bersih
+                  </button>
+                )}
+              </div>
+            </aside>
+          )}
+        </>
       ) : (
         grouped.map(([area, rows]) => (
           <section className="floor-zone" key={area}>
@@ -229,13 +308,18 @@ export function FloorPlanPage() {
               <span className="hint">{rows.length} meja</span>
             </header>
 
-            <div className="floor-grid">
+            <div className="floor-room">
+              <div className="floor-room-tag">{area}</div>
+              <div className="floor-grid">
               {rows.map((table) => {
                 const meta = STATUS_META[table.status]
                 const minutes = elapsed(table.occupied_at, now)
 
                 return (
-                  <article key={table.id} className={`floor-tile is-${table.status}`}>
+                  <article
+                    key={table.id}
+                    className={`floor-tile is-${table.status} ${table.capacity <= 4 ? 'is-round' : ''}`}
+                  >
                     <header>
                       <strong>{table.code}</strong>
                       <span className={`pill ${meta.tone}`}>{meta.label}</span>
@@ -317,6 +401,7 @@ export function FloorPlanPage() {
                   </article>
                 )
               })}
+              </div>
             </div>
           </section>
         ))

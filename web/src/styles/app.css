@@ -2143,3 +2143,46 @@ textarea.is-invalid {
 
 /* Pastikan atribut hidden menang atas display:flex */
 .floor-page [hidden] { display: none !important; }
+
+/* ============================================================
+   Denah 3D (Three.js)
+   ============================================================ */
+.fp3d {
+  height: min(66vh, 640px); min-height: 420px; width: 100%;
+  border-radius: 18px; overflow: hidden; border: 1px solid var(--line);
+  background: #f4f6f9; box-shadow: var(--shadow-sm);
+}
+.fp3d.is-display { height: min(76vh, 820px); }
+.fp3d canvas { display: block; }
+
+.fp3d-label {
+  display: grid; justify-items: center; gap: 1px; padding: 6px 10px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94); border: 1px solid var(--line);
+  box-shadow: 0 6px 16px rgba(20, 24, 29, 0.14); font-family: var(--font-body, inherit);
+  white-space: nowrap; pointer-events: none; transform: translateZ(0);
+}
+.fp3d-label strong { font-size: 13px; line-height: 1.1; }
+.fp3d-label span { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.fp3d-label small { font-size: 10px; color: var(--muted); }
+.fp3d-label.is-available span { color: #2f6b45; }
+.fp3d-label.is-occupied span { color: #7a5312; }
+.fp3d-label.is-bill_printed span { color: #44546b; }
+.fp3d-label.is-dirty span { color: #8c2f29; }
+.fp3d-label.is-hover { border-color: var(--gold); }
+
+.fp3d-room {
+  padding: 4px 12px; border-radius: 999px; background: rgba(20, 24, 29, 0.78);
+  color: #f4efe4; font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
+  pointer-events: none;
+}
+.fp3d-hint { margin-top: 8px; font-size: 11.5px; color: var(--muted); text-align: center; }
+
+.fp3d-panel {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 240px;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+  box-shadow: var(--shadow-md); display: grid; gap: 8px;
+}
+.fp3d-panel header { display: flex; align-items: center; justify-content: space-between; }
+.fp3d-panel header strong { font-family: var(--font-display); font-size: 18px; }
+.fp3d-panel p { font-size: 12.5px; color: var(--muted); }
+.fp3d-panel-actions { display: flex; flex-wrap: wrap; gap: 6px; }
