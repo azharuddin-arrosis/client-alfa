@@ -24,12 +24,16 @@ export type FilterOperator =
   | 'before'
   | 'after'
 
+export type FilterConnector = 'and' | 'or'
+
 export interface FilterCondition {
   id: string
   key: string
   operator: FilterOperator
   value: string
   value2?: string
+  /** Penghubung dengan kondisi sebelumnya (kondisi pertama diabaikan). */
+  connector?: FilterConnector
 }
 
 export const OPERATORS: Record<FilterOperator, string> = {
@@ -104,12 +108,19 @@ export function applyConditions<T>(rows: T[], conditions: FilterCondition[], col
   if (conditions.length === 0) return rows
   const byKey = new Map(columns.map((column) => [column.key, column]))
 
-  return rows.filter((row) =>
-    conditions.every((condition) => {
+  return rows.filter((row) => {
+    let result: boolean | null = null
+
+    for (const condition of conditions) {
       const column = byKey.get(condition.key)
-      if (!column) return true
+      if (!column) continue
       const raw = (row as Record<string, unknown>)[condition.key]
-      return matchesCondition(raw, condition.operator, condition.value, condition.value2)
-    }),
-  )
+      const match = matchesCondition(raw, condition.operator, condition.value, condition.value2)
+      const connector = condition.connector ?? 'and'
+
+      result = result === null ? match : connector === 'or' ? result || match : result && match
+    }
+
+    return result ?? true
+  })
 }

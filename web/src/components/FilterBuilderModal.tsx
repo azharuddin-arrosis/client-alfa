@@ -38,6 +38,7 @@ export function FilterBuilderModal({
             key: columns[0]?.key ?? '',
             operator: operatorsFor(columns[0]?.type ?? 'text')[0],
             value: '',
+            connector: 'and',
           },
         ],
   )
@@ -66,7 +67,13 @@ export function FilterBuilderModal({
       if (!column) return current
       return [
         ...current,
-        { id: newId(), key: column.key, operator: operatorsFor(column.type)[0], value: '' },
+        {
+          id: newId(),
+          key: column.key,
+          operator: operatorsFor(column.type)[0],
+          value: '',
+          connector: 'and',
+        },
       ]
     })
 
@@ -99,6 +106,7 @@ export function FilterBuilderModal({
 
         <div className="modal-body">
           <div className="fb-head">
+            <span />
             <span>Kolom</span>
             <span>Operator</span>
             <span>Nilai</span>
@@ -114,6 +122,21 @@ export function FilterBuilderModal({
 
             return (
               <div className="fb-row" key={row.id}>
+                {rows.indexOf(row) === 0 ? (
+                  <span className="fb-connector is-first">Jika</span>
+                ) : (
+                  <Select
+                    value={row.connector ?? 'and'}
+                    onChange={(event) =>
+                      update(row.id, { connector: event.target.value as 'and' | 'or' })
+                    }
+                    aria-label="Penghubung kondisi"
+                  >
+                    <option value="and">DAN</option>
+                    <option value="or">ATAU</option>
+                  </Select>
+                )}
+
                 <Select
                   value={row.key}
                   onChange={(event) => {

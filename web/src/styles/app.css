@@ -2011,3 +2011,15 @@ textarea.is-invalid {
   .fb-row { grid-template-columns: 1fr; gap: 6px; }
   .fb-row > .icon-btn { justify-self: end; }
 }
+
+/* Connector AND/OR pada filter builder */
+.filter-builder .fb-head,
+.filter-builder .fb-row { grid-template-columns: 76px 1.2fr 1fr 1.4fr 32px; }
+.fb-connector.is-first {
+  font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em;
+}
+@media (max-width: 640px) {
+  .filter-builder .fb-head { display: none; }
+  .filter-builder .fb-row { grid-template-columns: 1fr; }
+}
+.chip-connector { font-style: normal; font-weight: 700; font-size: 10px; letter-spacing: .06em; color: var(--gold-ink); margin-right: 4px; }

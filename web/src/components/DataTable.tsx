@@ -571,11 +571,16 @@ export function DataTable<T>({
       {hasBuilder && conditions.length > 0 && (
         <div className="dt-chips">
           <span className="dt-chips-label">Filter aktif</span>
-          {conditions.map((condition) => {
+          {conditions.map((condition, index) => {
             const column = filterColumns.find((item) => item.key === condition.key)
             return (
               <span key={condition.id} className="filter-chip">
                 <span>
+                  {index > 0 && (
+                    <em className="chip-connector">
+                      {(condition.connector ?? 'and') === 'or' ? 'ATAU' : 'DAN'}{' '}
+                    </em>
+                  )}
                   {column?.label ?? condition.key}: {condition.value || condition.operator}
                 </span>
                 <button
