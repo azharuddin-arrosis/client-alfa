@@ -61,6 +61,7 @@ export function CashierSchedulePage() {
   const [branches, setBranches] = useState<ApiBranch[]>([])
   const [branchId, setBranchId] = useState('')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [board, setBoard] = useState<ScheduleBoard | null>(null)
   const [shifts, setShifts] = useState<WorkShift[]>([])
   const [loading, setLoading] = useState(true)
@@ -95,8 +96,14 @@ export function CashierSchedulePage() {
     setLoading(true)
     setError(null)
     try {
-      const from = isoDate(weekStart)
-      const to = isoDate(new Date(weekStart.getTime() + 6 * 86400000))
+      const from =
+        calendarView === 'kalender'
+          ? isoDate(new Date(month.getFullYear(), month.getMonth(), 1))
+          : isoDate(weekStart)
+      const to =
+        calendarView === 'kalender'
+          ? isoDate(new Date(month.getFullYear(), month.getMonth() + 1, 0))
+          : isoDate(new Date(weekStart.getTime() + 6 * 86400000))
       const [boardData, shiftData] = await Promise.all([
         scheduleApi.board({ branchId: Number(branchId), dateFrom: from, dateTo: to }),
         scheduleApi.shifts(Number(branchId)),
@@ -108,7 +115,7 @@ export function CashierSchedulePage() {
     } finally {
       setLoading(false)
     }
-  }, [branchId, weekStart])
+  }, [branchId, weekStart, month, calendarView])
 
   useEffect(() => {
     void loadBoard()
@@ -153,6 +160,18 @@ export function CashierSchedulePage() {
   }, [tab, loadReport])
 
   const days = useMemo(() => (board ? shiftRange(board) : []), [board])
+
+  const monthCells = useMemo(() => {
+    const first = new Date(month.getFullYear(), month.getMonth(), 1)
+    const last = new Date(month.getFullYear(), month.getMonth() + 1, 0)
+    const offset = (first.getDay() + 6) % 7
+    const cells: (string | null)[] = Array.from({ length: offset }, () => null)
+    for (let day = 1; day <= last.getDate(); day++) {
+      cells.push(isoDate(new Date(month.getFullYear(), month.getMonth(), day)))
+    }
+    while (cells.length % 7 !== 0) cells.push(null)
+    return cells
+  }, [month])
 
   useEffect(() => {
     if (tab !== 'jadwal' || calendarView !== 'kalender') return
@@ -298,7 +317,27 @@ export function CashierSchedulePage() {
           </Select>
         </div>
 
-        {tab === 'jadwal' && (
+        {tab === 'jadwal' && calendarView === 'kalender' && (
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label>Bulan</label>
+            <div className="sch-week-nav">
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+                «
+              </button>
+              <span>
+                {month.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
+              </span>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+                »
+              </button>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>
+                Bulan ini
+              </button>
+            </div>
+          </div>
+        )}
+
+        {tab === 'jadwal' && calendarView === 'grid' && (
           <div className="field" style={{ marginBottom: 0 }}>
             <label>Minggu</label>
             <div className="sch-week-nav">
@@ -379,62 +418,47 @@ export function CashierSchedulePage() {
                 <Spinner size={16} /> Memuat kalender…
               </p>
             ) : (
-              <div className="sch-cal">
-                <div className="sch-cal-head">
-                  <span className="sch-cal-gutter" />
-                  {days.map((day) => (
-                    <div key={day} className={`sch-cal-day ${day === isoDate(new Date()) ? 'is-today' : ''}`}>
-                      <strong>{new Date(day).toLocaleDateString('id-ID', { weekday: 'short' })}</strong>
-                      <span>{new Date(day).getDate()}</span>
-                    </div>
+              <div className="sch-month">
+                <div className="sch-month-head">
+                  {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((label) => (
+                    <span key={label}>{label}</span>
                   ))}
                 </div>
+                <div className="sch-month-grid">
+                  {monthCells.map((day, index) =>
+                    day === null ? (
+                      <div key={`blank-${index}`} className="sch-month-day is-blank" />
+                    ) : (
+                      <div
+                        key={day}
+                        className={`sch-month-day ${day === isoDate(new Date()) ? 'is-today' : ''}`}
+                      >
+                        <header>
+                          <span>{new Date(day).getDate()}</span>
+                          {(offByDate.get(day) ?? []).length > 0 && (
+                            <em title={(offByDate.get(day) ?? []).map((row) => employeeName(row.user_id)).join(', ')}>
+                              off {(offByDate.get(day) ?? []).length}
+                            </em>
+                          )}
+                        </header>
 
-                <div className="sch-cal-body">
-                  <div className="sch-cal-hours">
-                    {Array.from({ length: 24 }, (_, hour) => (
-                      <div key={hour} className="sch-cal-hour">
-                        {String(hour).padStart(2, '0')}:00
-                      </div>
-                    ))}
-                  </div>
-
-                  {days.map((day) => (
-                    <div key={day} className="sch-cal-col">
-                      {Array.from({ length: 24 }, (_, hour) => (
-                        <div key={hour} className="sch-cal-slot" />
-                      ))}
-
-                      {(calendar.get(day) ?? []).map(({ shift, people }) => {
-                        const startHour = Number(shift.start_time.slice(0, 2))
-                        const endHour = shift.end_time === '00:00' ? 24 : Number(shift.end_time.slice(0, 2))
-                        const height = Math.max(1, endHour - startHour)
-                        return (
-                          <button
-                            key={shift.id}
-                            type="button"
-                            className={`sch-cal-event is-${shift.name.toLowerCase()}`}
-                            style={{ top: `${startHour * 48}px`, height: `${height * 48}px` }}
-                            onClick={() => setBlock({ date: day, shift, people })}
-                          >
-                            <strong>
-                              {shift.name} · {people.length}
-                            </strong>
-                            <span>{people.map((row) => employeeName(row.user_id)).join(', ')}</span>
-                            <small>
-                              {shift.start_time}–{shift.end_time}
-                            </small>
-                          </button>
-                        )
-                      })}
-
-                      {(offByDate.get(day) ?? []).length > 0 && (
-                        <div className="sch-cal-off">
-                          Off: {(offByDate.get(day) ?? []).map((row) => employeeName(row.user_id)).join(', ')}
+                        <div className="sch-month-events">
+                          {(calendar.get(day) ?? []).map(({ shift, people }) => (
+                            <button
+                              key={shift.id}
+                              type="button"
+                              className={`sch-month-event is-${shift.name.toLowerCase()}`}
+                              onClick={() => setBlock({ date: day, shift, people })}
+                              title={people.map((row) => employeeName(row.user_id)).join(', ')}
+                            >
+                              <strong>{shift.name}</strong>
+                              <span>{people.length} org</span>
+                            </button>
+                          ))}
                         </div>
-                      )}
-                    </div>
-                  ))}
+                      </div>
+                    ),
+                  )}
                 </div>
               </div>
             )

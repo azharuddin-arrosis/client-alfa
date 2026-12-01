@@ -2244,3 +2244,48 @@ textarea.is-invalid {
   .sch-cal-body { max-height: 420px; }
   .sch-cal-event span { display: none; }
 }
+
+/* Kalender jadwal — tampilan bulan */
+.sch-month { border-top: 1px solid var(--line); }
+.sch-month-head {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: #fbfcfd; border-bottom: 1px solid var(--line);
+}
+.sch-month-head span {
+  padding: 8px 8px; text-align: center; font-size: 10.5px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); border-left: 1px solid var(--line);
+}
+.sch-month-head span:first-child { border-left: 0; }
+
+.sch-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.sch-month-day {
+  min-height: 96px; padding: 6px; border-left: 1px solid var(--line); border-top: 1px solid #f0f2f5;
+  display: flex; flex-direction: column; gap: 4px; background: #fff;
+}
+.sch-month-day:nth-child(7n + 1) { border-left: 0; }
+.sch-month-day.is-blank { background: #fafbfc; }
+.sch-month-day.is-today { background: #fffaef; box-shadow: inset 0 0 0 2px var(--gold); }
+.sch-month-day header { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.sch-month-day header span { font-family: var(--font-display); font-weight: 600; }
+.sch-month-day.is-today header span {
+  background: var(--gold); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 11.5px;
+}
+.sch-month-day header em { font-style: normal; font-size: 9.5px; color: var(--muted); }
+
+.sch-month-events { display: grid; gap: 3px; }
+.sch-month-event {
+  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  padding: 3px 6px; border-radius: 6px; border: 1px solid transparent;
+  font-size: 10.5px; text-align: left; line-height: 1.2;
+}
+.sch-month-event strong { font-size: 10.5px; }
+.sch-month-event span { opacity: .8; font-size: 9.5px; white-space: nowrap; }
+.sch-month-event.is-pagi { background: #e5f3ea; border-color: #bfe0cb; color: #24603d; }
+.sch-month-event.is-siang { background: #fdf2e0; border-color: #f0dcb6; color: #7a5312; }
+.sch-month-event.is-malam { background: #eceff8; border-color: #cdd5ea; color: #3c4a70; }
+.sch-month-event:hover { filter: brightness(0.97); box-shadow: 0 2px 8px rgba(20,24,29,.1); }
+
+@media (max-width: 900px) {
+  .sch-month-day { min-height: 78px; padding: 4px; }
+  .sch-month-event span { display: none; }
+}
