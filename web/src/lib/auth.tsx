@@ -47,7 +47,20 @@ export function AuthProvider({
         if (!cancelled) {
           setState({ user, token: session.token, ready: true, demo: false })
         }
-      } catch {
+      } catch (cause) {
+        // Admin: strict — kegagalan validasi apa pun (401 / 5xx / jaringan) = logout.
+        // POS/waiter/KDS: toleran offline — token hanya dibuang bila ditolak server (401/403);
+        // gangguan jaringan/5xx tetap memakai sesi lokal agar kasir bisa lanjut.
+        const status = cause instanceof ApiError ? cause.status : 0
+        const offlineTolerant = surface !== 'admin' && (status === 0 || status >= 500)
+
+        if (offlineTolerant) {
+          if (!cancelled) {
+            setState({ user: session.user, token: session.token, ready: true, demo: false })
+          }
+          return
+        }
+
         await clearSession(surface)
         if (!cancelled) setState({ ...EMPTY, ready: true })
       }
