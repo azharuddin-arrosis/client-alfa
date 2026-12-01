@@ -10,6 +10,15 @@
 */
 
 return [
+    // Masa berlaku token per surface (menit). Token Sanctum otomatis ditolak
+    // setelah expires_at lewat; FE akan menerima 401 → logout / gate login.
+    'auth' => [
+        'admin_ttl_minutes' => (int) env('RESTO_ADMIN_TOKEN_TTL', 720),   // 12 jam
+        'pos_ttl_minutes' => (int) env('RESTO_POS_TOKEN_TTL', 960),       // 16 jam (satu shift panjang)
+        'waiter_ttl_minutes' => (int) env('RESTO_WAITER_TOKEN_TTL', 720), // 12 jam
+        'kds_ttl_minutes' => (int) env('RESTO_KDS_TOKEN_TTL', 720),       // 12 jam
+    ],
+
     'loyalty' => [
         'earn_per_rupiah' => 1,   // 1 poin per Rp 1 belanja
         'redeem_per_point' => 1,  // 1 poin = Rp 1 diskon

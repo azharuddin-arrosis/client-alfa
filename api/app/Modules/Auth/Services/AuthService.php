@@ -39,7 +39,13 @@ class AuthService
             throw new AuthorizationException('Akun dinonaktifkan, hubungi admin.');
         }
 
-        $token = $user->createToken($credentials['device_name'] ?? 'admin', ['admin'])->plainTextToken;
+        $token = $user
+            ->createToken(
+                $credentials['device_name'] ?? 'admin',
+                ['admin'],
+                now()->addMinutes((int) config('resto.auth.admin_ttl_minutes', 720)),
+            )
+            ->plainTextToken;
 
         $this->events->log('info', 'auth.login', [
             'device' => $credentials['device_name'] ?? 'admin',

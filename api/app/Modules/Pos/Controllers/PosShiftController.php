@@ -64,7 +64,13 @@ class PosShiftController extends Controller
             'opened_at' => now(),
         ]);
 
-        $token = $user->createToken('pos-shift', ['pos'])->plainTextToken;
+        $token = $user
+            ->createToken(
+                'pos-shift',
+                ['pos'],
+                now()->addMinutes((int) config('resto.auth.pos_ttl_minutes', 960)),
+            )
+            ->plainTextToken;
 
         return response()->json([
             'token' => $token,
@@ -129,7 +135,13 @@ class PosShiftController extends Controller
             'opened_at' => now(),
         ]);
 
-        $token = $user->createToken('pos-shift', ['pos'])->plainTextToken;
+        $token = $user
+            ->createToken(
+                'pos-shift',
+                ['pos'],
+                now()->addMinutes((int) config('resto.auth.pos_ttl_minutes', 960)),
+            )
+            ->plainTextToken;
 
         return response()->json([
             'token' => $token,
@@ -181,7 +193,13 @@ class PosShiftController extends Controller
             ]);
         }
 
-        $token = $user->createToken('waiter-session', ['waiter'])->plainTextToken;
+        $token = $user
+            ->createToken(
+                'waiter-session',
+                ['waiter'],
+                now()->addMinutes((int) config('resto.auth.waiter_ttl_minutes', 720)),
+            )
+            ->plainTextToken;
 
         return response()->json([
             'token' => $token,
@@ -221,7 +239,13 @@ class PosShiftController extends Controller
 
         $this->recordPresence($user, $device, 'in');
 
-        $token = $user->createToken('kds-session', ['kds'])->plainTextToken;
+        $token = $user
+            ->createToken(
+                'kds-session',
+                ['kds'],
+                now()->addMinutes((int) config('resto.auth.kds_ttl_minutes', 720)),
+            )
+            ->plainTextToken;
 
         return response()->json([
             'token' => $token,

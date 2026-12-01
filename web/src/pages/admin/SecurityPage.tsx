@@ -137,6 +137,17 @@ export function SecurityPage() {
         cell: ({ row }) => formatWhen(row.original.created_at),
       },
       {
+        id: 'expires',
+        header: 'Kedaluwarsa',
+        cell: ({ row }) => {
+          if (!row.original.expires_at) return <span style={{ color: 'var(--muted)' }}>Tanpa batas</span>
+          const expired = new Date(row.original.expires_at).getTime() < Date.now()
+          return (
+            <span className={`pill ${expired ? 'danger' : 'neutral'}`}>{formatWhen(row.original.expires_at)}</span>
+          )
+        },
+      },
+      {
         id: 'actions',
         header: '',
         enableSorting: false,
