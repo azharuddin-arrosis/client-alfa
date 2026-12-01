@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { FormEvent } from 'react'
 import { DataTable } from '../../../../components/DataTable'
+import { useDebounced } from '../../../../components/filters'
 import { Icon } from '../../../../components/Icon'
 import { LoadingOverlay } from '../../../../components/LoadingOverlay'
 import { Drawer } from '../../../../components/Drawer'
 import { Toast } from '../../../../components/Toast'
 import { purchaseApi } from '../../../../lib/purchase'
-import type { BranchOption, Supplier, SupplierPayload } from '../../../../lib/purchase'
+import type { BranchOption, PageMeta, Supplier, SupplierPayload } from '../../../../lib/purchase'
 import '../purchase.css'
 import { Select } from '../../../../components/Select'
 
@@ -24,9 +25,13 @@ const emptyForm = (): SupplierPayload => ({
 
 export function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
+  const [meta, setMeta] = useState<PageMeta | null>(null)
   const [branches, setBranches] = useState<BranchOption[]>([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const debouncedQuery = useDebounced(query, 350)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -39,14 +44,20 @@ export function SuppliersPage() {
     setLoading(true)
     setError(null)
     try {
-      const response = await purchaseApi.suppliers.list()
+      const response = await purchaseApi.suppliers.list({
+        q: debouncedQuery.trim() || undefined,
+        activeOnly: false,
+        page,
+        perPage: pageSize,
+      })
       setSuppliers(response.data)
+      setMeta(response.meta ?? null)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal memuat supplier.')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [debouncedQuery, page, pageSize])
 
   useEffect(() => {
     void load()
@@ -111,16 +122,6 @@ export function SuppliersPage() {
       setBusy(false)
     }
   }
-
-  const visibleRows = useMemo(() => {
-    const term = query.trim().toLowerCase()
-    if (!term) return suppliers
-    return suppliers.filter((row) =>
-      [row.code, row.name, row.phone, row.email ?? ''].some((value) =>
-        value.toLowerCase().includes(term),
-      ),
-    )
-  }, [suppliers, query])
 
   const columns = useMemo<ColumnDef<Supplier, unknown>[]>(
     () => [
@@ -226,11 +227,30 @@ export function SuppliersPage() {
           tableId="suppliers"
           rowNumber
           columns={columns}
-          data={visibleRows}
+          data={suppliers}
           loading={loading}
           query={query}
-          onQueryChange={setQuery}
+          onQueryChange={(value) => {
+            setQuery(value)
+            setPage(1)
+          }}
           placeholder="Cari kode, nama, telepon, atau email…"
+          page={
+            meta
+              ? {
+                  current: meta.current_page,
+                  last: meta.last_page,
+                  total: meta.total,
+                  perPage: meta.per_page ?? pageSize,
+                }
+              : undefined
+          }
+          onPageChange={setPage}
+          pageSize={pageSize}
+          onPageSizeChange={(value) => {
+            setPageSize(value)
+            setPage(1)
+          }}
           actions={
             <button type="button" className="btn-primary" onClick={openCreate}>
               Tambah supplier

@@ -261,9 +261,14 @@ export const purchaseApi = {
   },
 
   suppliers: {
-    list: (params: { q?: string; activeOnly?: boolean } = {}) =>
-      authorized<{ data: Supplier[] }>(
-        `/suppliers${query({ q: params.q, is_active: params.activeOnly ? 1 : undefined })}`,
+    list: (params: { q?: string; activeOnly?: boolean; page?: number; perPage?: number } = {}) =>
+      authorized<{ data: Supplier[]; meta?: PageMeta }>(
+        `/suppliers${query({
+          q: params.q,
+          is_active: params.activeOnly ? 1 : undefined,
+          page: params.page,
+          per_page: params.perPage,
+        })}`,
       ),
     create: (body: SupplierPayload) => authorized<{ data: Supplier }>('/suppliers', post(body)),
     update: (id: number, body: SupplierPayload) =>

@@ -30,7 +30,7 @@ class SupplierController extends Controller
                     ->orWhereLike('code', "%{$q}%", caseSensitive: false)
             ))
             ->orderBy('name')
-            ->get();
+            ->paginate(min(100, max(1, $request->integer('per_page', 10))));
 
         return SupplierResource::collection($suppliers);
     }

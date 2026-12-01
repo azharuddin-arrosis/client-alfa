@@ -1953,3 +1953,16 @@ textarea.is-invalid {
   }
   .receipt-paper { background: none; border: 0; padding: 0; max-height: none; }
 }
+
+/* Empty state DataTable */
+.dt-empty-state {
+  display: grid; justify-items: center; gap: 4px; padding: 18px 12px;
+  color: var(--muted);
+}
+.dt-empty-icon {
+  width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--gold-soft); color: var(--gold-ink); border: 1px solid #ecdcb6;
+  margin-bottom: 4px;
+}
+.dt-empty-state strong { color: var(--ink); font-size: 13px; font-weight: 600; }
+.dt-empty-state p { font-size: 12px; color: var(--muted); max-width: 360px; text-align: center; }

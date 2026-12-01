@@ -625,7 +625,13 @@ export function DataTable<T>({
             {!showSkeleton && !error && table.getRowModel().rows.length === 0 && (
               <tr>
                 <td colSpan={columns.length + (rowNumber ? 1 : 0)} className="dt-empty">
-                  {emptyText}
+                  <div className="dt-empty-state">
+                    <span className="dt-empty-icon">
+                      <Icon name="kitchen" size={22} />
+                    </span>
+                    <strong>{emptyText}</strong>
+                    <p>Data belum bisa disajikan. Coba ubah pencarian/filter atau muat ulang halaman.</p>
+                  </div>
                 </td>
               </tr>
             )}
